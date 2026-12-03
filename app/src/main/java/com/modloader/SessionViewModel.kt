@@ -359,6 +359,13 @@ internal class SessionViewModel @JvmOverloads constructor(
     private val stagingRestoreWorkflow = StagingRestoreWorkflow()
 
     private fun saveStagingFolderPath(path: String) {
+        // Dismiss the prompt immediately: migration and profile restore can be
+        // slow, and the prompt must not reappear once the folder is chosen.
+        runOnUiThread {
+            stagingPromptDismissed = true
+            stagingFolderSetupRequired = false
+        }
+
         val newRoot = File(path)
         val previousRoot = stagingFolderPreferences.getStagingRootPath()?.let(::File)
         stagingStorageMigrator.migrateInto(newRoot, previousRoot)
@@ -444,6 +451,14 @@ internal class SessionViewModel @JvmOverloads constructor(
             requestAllFilesAccess = { settingsRequested = true },
             handlePickedFolder = { mode, path ->
                 folderPickerWorkflowController.handlePickedFolder(mode, path)
+            },
+            onFolderSelectionAccepted = { mode ->
+                if (mode == FolderPickMode.StagingFolder) {
+                    // Hide the prompt before the browser closes and the slow
+                    // migration/restore runs in the background.
+                    stagingPromptDismissed = true
+                    stagingFolderSetupRequired = false
+                }
             },
             gameInstallationResolver = gameInstallationResolver,
             selectedGameIdProvider = { mode ->

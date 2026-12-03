@@ -120,6 +120,35 @@ class DirectFolderSelectionCoordinatorTest {
     }
 
     @Test
+    fun `accepting the staging folder dismisses the prompt before the background save`() {
+        val root = Files.createTempDirectory("ml2-folder-staging").toFile()
+        try {
+            val validator = DirectPathValidator()
+            val order = mutableListOf<String>()
+            val coordinator = DirectFolderSelectionCoordinator(
+                accessGrantedProvider = { true },
+                browser = DirectFolderBrowser(listOf(root), validator),
+                pathValidator = validator,
+                currentPathProvider = { root.absolutePath },
+                requestAllFilesAccess = {},
+                handlePickedFolder = { _, _ -> order += "picked" },
+                onFolderSelectionAccepted = { mode -> order += "accepted:$mode" }
+            )
+
+            coordinator.open(FolderPickMode.StagingFolder)
+            coordinator.selectCurrent()
+
+            assertEquals(
+                listOf("accepted:StagingFolder", "picked"),
+                order
+            )
+            assertFalse(coordinator.showBrowser)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `missing access requests settings without opening browser`() {
         var requests = 0
         val root = Files.createTempDirectory("ml2-folder-access").toFile()

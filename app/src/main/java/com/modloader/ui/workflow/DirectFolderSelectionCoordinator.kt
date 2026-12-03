@@ -19,6 +19,8 @@ internal class DirectFolderSelectionCoordinator(
     private val currentPathProvider: (FolderPickMode) -> String,
     private val requestAllFilesAccess: () -> Unit,
     private val handlePickedFolder: (FolderPickMode, String) -> Unit,
+    /** Called on the UI thread when a folder is accepted, before the browser closes. */
+    private val onFolderSelectionAccepted: (FolderPickMode) -> Unit = {},
     private val gameInstallationResolver: GameInstallationResolver? = null,
     private val selectedGameIdProvider: (FolderPickMode) -> String? = { null },
     private val handlePickedGameInstallation: (FolderPickMode, ResolvedGameInstallation) -> Unit = { _, _ -> },
@@ -101,6 +103,7 @@ internal class DirectFolderSelectionCoordinator(
         }
 
         showBrowser = false
+        onFolderSelectionAccepted(folderPickMode)
         handlePickedFolder(folderPickMode, validation.canonicalPath)
     }
 
@@ -143,6 +146,7 @@ internal class DirectFolderSelectionCoordinator(
         }
 
         showBrowser = false
+        onFolderSelectionAccepted(folderPickMode)
         handlePickedGameInstallation(folderPickMode, installation)
     }
 
