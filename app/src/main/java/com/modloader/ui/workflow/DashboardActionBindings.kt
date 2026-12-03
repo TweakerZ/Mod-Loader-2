@@ -141,7 +141,19 @@ internal class DashboardActionBindings(
                 }
             },
             onCreateAdditionalProfile = profileWorkflowController::createProfile,
-            onOpenProfileDialog = { state.showProfileDialog = true },
+            onOpenProfileDialog = {
+                // Prefill the add-profile game folder from the last folder set
+                // for the currently chosen game, without clobbering typed input.
+                loadStoredGameFolder(state.newProfileGameId)?.let { folder ->
+                    if (state.newProfileRootPathText.isBlank()) {
+                        state.newProfileRootPathText = folder.gameRootPath
+                    }
+                    if (state.newProfileDataPathText.isBlank()) {
+                        state.newProfileDataPathText = folder.dataPath
+                    }
+                }
+                state.showProfileDialog = true
+            },
             onCloseProfileDialog = { state.showProfileDialog = false },
             onPickNewProfileTargetFolder = {
                 directFolderSelectionCoordinator.open(FolderPickMode.NewProfileGameFolder)
