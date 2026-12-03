@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+      The in-app UI is Material You (dynamic colour). The native window only
+      covers the cold-start frame, so it follows the system light/dark mode
+      instead of the old fixed near-black palette.
+    -->
+    <style name="Theme.ModLoader2" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ml2_window_background</item>
+        <item name="android:colorBackground">@color/ml2_window_background</item>
+        <item name="android:statusBarColor">@color/ml2_window_background</item>
+        <item name="android:navigationBarColor">@color/ml2_window_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

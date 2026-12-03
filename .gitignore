@@ -1,0 +1,44 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+/app/release/
+*.apk
+*.aab
+# Android/Gradle build output
+.gradle/
+.kotlin/
+/.android/
+build/
+app/build/
+# Signing/private files
+*.jks
+*.keystore
+keystore.properties
+
+# Temporary/backup files
+*.save
+*.bak
+*.tmp
+*~
+
+# Private local notes
+private-notes/
+/dist/
+/nexus-upload/
+/release-artifacts/
+
+# Local screenshots and generated support reports
+/ss/
+ml2-support-report-*.txt

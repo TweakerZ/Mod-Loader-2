@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Suite dark fallback surface; matches SuiteDarkScheme.background. -->
+    <color name="ml2_window_background">#FF0F1512</color>
+</resources>
