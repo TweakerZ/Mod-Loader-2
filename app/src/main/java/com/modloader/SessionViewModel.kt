@@ -366,16 +366,23 @@ internal class SessionViewModel @JvmOverloads constructor(
             stagingFolderSetupRequired = false
         }
 
-        val newRoot = File(path)
-        val previousRoot = stagingFolderPreferences.getStagingRootPath()?.let(::File)
-        stagingStorageMigrator.migrateInto(newRoot, previousRoot)
-        stagingFolderPreferences.saveStagingRootPath(newRoot.absolutePath)
-        restoreStagingProfiles(newRoot)
+        // Drive the app-wide busy bar and grey out actions while the folder is
+        // scanned and any existing profiles are restored.
+        operationReporter.beginOperation("Detecting profiles in the storage folder...")
+        try {
+            val newRoot = File(path)
+            val previousRoot = stagingFolderPreferences.getStagingRootPath()?.let(::File)
+            stagingStorageMigrator.migrateInto(newRoot, previousRoot)
+            stagingFolderPreferences.saveStagingRootPath(newRoot.absolutePath)
+            restoreStagingProfiles(newRoot)
 
-        runOnUiThread {
-            stagingPromptDismissed = true
-            refreshStagingFolderState()
-            operationReporter.appendLog("Mod storage folder set to ${newRoot.absolutePath}")
+            runOnUiThread {
+                stagingPromptDismissed = true
+                refreshStagingFolderState()
+                operationReporter.appendLog("Mod storage folder set to ${newRoot.absolutePath}")
+            }
+        } finally {
+            operationReporter.finishOperation("Storage folder ready.")
         }
 
         // Rebuild the engine graph against the new location so the dashboard and

@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -120,6 +121,7 @@ fun SetupScreen(
     state: DashboardUiState,
     actions: DashboardActions
 ) {
+    val contentAlpha = if (state.operationInProgress) 0.55f else 1f
     SuiteScreen(
         title = "MOD Loader 2",
         subtitle = "First setup",
@@ -131,9 +133,11 @@ fun SetupScreen(
             label = "Create Profile",
             onClick = actions.onCompleteSetup,
             enabled = state.setupInstallationResolved
-        )
+        ),
+        busy = state.operationInProgress,
+        busyText = state.activeOperationText
     ) {
-        SuiteCard {
+        SuiteCard(modifier = Modifier.alpha(contentAlpha)) {
             Text(
                 text = "Create your first game profile",
                 style = MaterialTheme.typography.titleLarge
@@ -162,7 +166,7 @@ fun SetupScreen(
             )
         }
 
-        SuiteCard {
+        SuiteCard(modifier = Modifier.alpha(contentAlpha)) {
             Text(
                 text = "Game folder",
                 style = MaterialTheme.typography.titleLarge

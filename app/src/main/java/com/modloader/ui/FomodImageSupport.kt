@@ -4,9 +4,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -99,9 +99,9 @@ internal fun FomodOptionImage(
             bitmap = bitmap,
             contentDescription = null,
             modifier = modifier
-                .fillMaxWidth()
                 .padding(vertical = 4.dp)
-                .heightIn(max = 180.dp)
+                .widthIn(max = 360.dp)
+                .heightIn(max = 140.dp)
                 .clip(MaterialTheme.shapes.small),
             contentScale = ContentScale.Fit
         )

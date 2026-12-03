@@ -28,6 +28,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TriStateCheckbox
@@ -38,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -50,8 +52,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.modloader.engine.install.ExistingModAction
+import com.modloader.engine.install.InstallerGroup
 import com.modloader.engine.install.InstallerGroupType
+import com.modloader.engine.install.InstallerOption
+import com.modloader.engine.install.InstallerOptionSelector
 import com.modloader.engine.install.InstallerOptionType
+import com.modloader.engine.install.selectorFor
 import com.modloader.ui.theme.Ml2Colors
 import com.modloader.engine.install.PreparedArchiveInstall
 import com.skyrimsuite.ui.SuiteScaledContainer
@@ -106,7 +112,9 @@ fun InstallerChoiceDialog(
                         LazyColumn(
                             Modifier.weight(1f).fillMaxWidth()
                                 .border(1.dp, Ml2Colors.BorderDim, MaterialTheme.shapes.small)
-                                .padding(horizontal = 4.dp)
+                                .padding(horizontal = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            contentPadding = PaddingValues(vertical = 6.dp)
                         ) {
                             if (files) {
                                 item {
@@ -174,38 +182,14 @@ fun InstallerChoiceDialog(
                                 currentStepGroups.forEach { group ->
                                     item { Text(group.name, Modifier.padding(8.dp), fontWeight = FontWeight.Bold) }
                                     items(group.options, key = { it.id }) { option ->
-                                        val selectAll = group.type == InstallerGroupType.SELECT_ALL
-                                        val checked = option.required ||
-                                                (option.type.isUsable &&
-                                                        (selectAll || option.id in selectedOptionIds))
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Checkbox(checked = checked,
-                                                enabled = !busy && !option.required && option.type.isUsable && !selectAll,
-                                                onCheckedChange = { onToggleOption(option.id) })
-                                            Column(Modifier.weight(1f)) {
-                                                Text(option.name)
-                                                if (option.description.isNotBlank()) Text(option.description,
-                                                    style = MaterialTheme.typography.bodySmall)
-                                                if (option.imagePath.isNotBlank()) {
-                                                    FomodOptionImage(
-                                                        prepared = prepared,
-                                                        imagePath = option.imagePath
-                                                    )
-                                                }
-                                                when {
-                                                    option.type == InstallerOptionType.REQUIRED -> {
-                                                        Text("Required",
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = MaterialTheme.colorScheme.primary)
-                                                    }
-                                                    option.type == InstallerOptionType.NOT_USABLE -> {
-                                                        Text("Not usable with the current selection",
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = MaterialTheme.colorScheme.error)
-                                                    }
-                                                }
-                                            }
-                                        }
+                                        FomodOptionRow(
+                                            group = group,
+                                            option = option,
+                                            prepared = prepared,
+                                            selectedOptionIds = selectedOptionIds,
+                                            busy = busy,
+                                            onToggleOption = onToggleOption
+                                        )
                                     }
                                 }
                                 if (visibleSteps.isEmpty()) {
@@ -227,10 +211,19 @@ fun InstallerChoiceDialog(
                             }
                         }
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = onCancel) { Text("Cancel", maxLines = 1) }
                         // Step navigation only applies on the options page; the name page
                         // always installs (advancing to options for choice-requiring plans).
                         val showStepNav = editor && !files && visibleSteps.size > 1
+                        if (showStepNav && stepIndex > 0) {
+                            TextButton(
+                                enabled = !busy,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                                onClick = { finishNameInput(); onAction(InstallerDialogAction.StepBack) }
+                            ) {
+                                Text("Previous", maxLines = 1)
+                            }
+                        }
+                        TextButton(onClick = onCancel) { Text("Cancel", maxLines = 1) }
                         if (showStepNav && stepIndex < lastStepIndex) {
                             Button(enabled = !busy && choices.layoutError == null,
                                 onClick = { finishNameInput(); onAction(InstallerDialogAction.StepNext) }) {
@@ -276,6 +269,107 @@ fun InstallerChoiceDialog(
 private fun InstallerModName(name: String, busy: Boolean, onAction: (InstallerDialogAction) -> Unit, modifier: Modifier) {
     OutlinedTextField(value = name, onValueChange = { onAction(InstallerDialogAction.Name(it)) },
         label = { Text("Mod name") }, singleLine = true, enabled = !busy, modifier = modifier)
+}
+
+/**
+ * One FOMOD option. Single-choice groups use radio buttons and multi-choice
+ * groups use checkboxes; the whole row toggles the option so the control never
+ * double-fires. Required and SELECT_ALL options render checked but not
+ * selectable.
+ */
+@Composable
+private fun FomodOptionRow(
+    group: InstallerGroup,
+    option: InstallerOption,
+    prepared: PreparedArchiveInstall,
+    selectedOptionIds: Set<String>,
+    busy: Boolean,
+    onToggleOption: (String) -> Unit
+) {
+    val singleChoice = selectorFor(group.type) == InstallerOptionSelector.RADIO
+    val selectAll = group.type == InstallerGroupType.SELECT_ALL
+    val checked = option.required ||
+        (option.type.isUsable && (selectAll || option.id in selectedOptionIds))
+    val selectable = !busy && !option.required && option.type.isUsable && !selectAll
+
+    val hasDetails = option.description.isNotBlank() ||
+        option.imagePath.isNotBlank() ||
+        option.type == InstallerOptionType.REQUIRED ||
+        option.type == InstallerOptionType.NOT_USABLE
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .clickable(enabled = selectable) { onToggleOption(option.id) }
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        // Selector and option name share the first line; everything else is
+        // indented beneath the name, never centring the selector on the block.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (singleChoice) {
+                RadioButton(
+                    selected = checked,
+                    onClick = null,
+                    enabled = selectable
+                )
+            } else {
+                Checkbox(
+                    checked = checked,
+                    onCheckedChange = null,
+                    enabled = selectable
+                )
+            }
+            Text(
+                text = option.name,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        if (hasDetails) {
+            // Align details under the name, past the selector's 48 dp target.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 56.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                if (option.description.isNotBlank()) {
+                    Text(
+                        text = option.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (option.imagePath.isNotBlank()) {
+                    FomodOptionImage(
+                        prepared = prepared,
+                        imagePath = option.imagePath,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+                when {
+                    option.type == InstallerOptionType.REQUIRED -> Text(
+                        "Required",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    option.type == InstallerOptionType.NOT_USABLE -> Text(
+                        "Not usable with the current selection",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
