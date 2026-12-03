@@ -448,6 +448,20 @@ internal class ProfileManagementWorkflow(
         appendLog("Saved active profile: $updatedProfile")
     }
 
+    /** Records the last successful deploy for the active profile. */
+    fun markActiveProfileDeployed() {
+        val repo = repositoryProvider() ?: return
+        val currentProfileId = activeProfileIdProvider() ?: return
+        val profiles = repo.loadProfiles().toMutableList()
+        val index = profiles.indexOfFirst { it.profileId == currentProfileId }
+        if (index == -1) return
+
+        val updated = profiles[index].copy(lastDeployedAtMillis = currentTimeMillis())
+        profiles[index] = updated
+        repo.saveProfiles(profiles)
+        applySavedProfileUiState(profiles, updated)
+    }
+
     fun deleteProfile(profileId: String) {
         val repo = repositoryProvider() ?: return
 

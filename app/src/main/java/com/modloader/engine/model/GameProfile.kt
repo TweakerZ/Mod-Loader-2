@@ -10,5 +10,7 @@ data class GameProfile(
     val targetRootPath: String = "",
     val dataPathReselectionRequired: Boolean = false,
     val rootPathReselectionRequired: Boolean = false,
-    val iniPresetId: String? = null
+    val iniPresetId: String? = null,
+    /** Last recorded deployment for this profile, if any. */
+    val lastDeployedAtMillis: Long? = null
 )

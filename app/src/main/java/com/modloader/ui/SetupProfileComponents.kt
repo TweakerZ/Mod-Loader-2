@@ -393,6 +393,10 @@ private fun ProfileCard(
                         }",
                         style = MaterialTheme.typography.bodySmall
                     )
+                    Text(
+                        text = "Last deployed: ${formatLastDeployed(profile.lastDeployedAtMillis)}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
 
                     if (isActive) {
                         Text(
@@ -416,4 +420,12 @@ private fun ProfileCard(
             }
         }
     }
+}
+
+private fun formatLastDeployed(timestampMillis: Long?): String {
+    if (timestampMillis == null || timestampMillis <= 0L) return "Never"
+    return java.text.DateFormat.getDateTimeInstance(
+        java.text.DateFormat.MEDIUM,
+        java.text.DateFormat.SHORT
+    ).format(java.util.Date(timestampMillis))
 }

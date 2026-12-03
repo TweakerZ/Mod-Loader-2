@@ -69,6 +69,7 @@ internal class DeploymentExecutionWorkflow(
     private val appendLog: (String) -> Unit,
     private val appendError: (String, Throwable?) -> Unit,
     private val refreshDashboard: () -> Unit,
+    private val markDeployed: () -> Unit = {},
     private val showToast: (String) -> Unit = {}
 ) {
     fun deploy() {
@@ -162,6 +163,7 @@ internal class DeploymentExecutionWorkflow(
             engine.syncPlugins()
             appendLog("RESULT: PASS")
             operation.succeed("Deploy succeeded ($effectiveMode).")
+            markDeployed()
             showToast("Mods deployed.")
         } catch (e: DeploymentPreflightException) {
             appendPreflightFailure(
@@ -233,6 +235,7 @@ internal class DeploymentExecutionWorkflow(
 
             appendLog("RESULT: PASS")
             operation.succeed("Full redeploy succeeded.")
+            markDeployed()
             showToast("Full redeploy complete.")
         } catch (e: DeploymentPreflightException) {
             appendPreflightFailure(

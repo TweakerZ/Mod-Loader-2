@@ -40,7 +40,9 @@ class ProfileRepository(
                         "rootPathReselectionRequired",
                         targetRootPath.isBlank() && legacyRootUri.isNotBlank()
                     ),
-                    iniPresetId = obj.optString("iniPresetId").ifBlank { null }
+                    iniPresetId = obj.optString("iniPresetId").ifBlank { null },
+                    lastDeployedAtMillis = obj.optLong("lastDeployedAtMillis", 0L)
+                        .takeIf { it > 0L }
                 )
             )
         }
@@ -63,6 +65,7 @@ class ProfileRepository(
             obj.put("dataPathReselectionRequired", profile.dataPathReselectionRequired)
             obj.put("rootPathReselectionRequired", profile.rootPathReselectionRequired)
             obj.put("iniPresetId", profile.iniPresetId)
+            obj.put("lastDeployedAtMillis", profile.lastDeployedAtMillis ?: JSONObject.NULL)
             array.put(obj)
         }
 

@@ -43,6 +43,7 @@ import com.modloader.ui.MutableMainActivityUiState
 import com.modloader.ui.updateInstallRecoveryAttention
 import com.modloader.ui.FullscreenPanel
 import com.modloader.engine.profile.ProfileRepositoryFactory
+import com.modloader.engine.profile.StagingProfileScanner
 import java.io.File
 import android.os.Looper
 import com.modloader.ui.workflow.OperationReporter
@@ -57,6 +58,8 @@ import com.modloader.ui.workflow.GameCatalog
 import com.modloader.ui.workflow.GameConfigurationWorkflow
 import com.modloader.ui.workflow.ProfileConfigUiMapper
 import com.modloader.ui.workflow.ProfileStartupWorkflow
+import com.modloader.ui.workflow.StagingRestoreRepositoryAdapter
+import com.modloader.ui.workflow.StagingRestoreWorkflow
 import com.modloader.ui.workflow.PriorityNormalizationEngineAdapter
 import com.modloader.ui.workflow.PriorityNormalizationWorkflow
 import com.modloader.ui.workflow.PluginSyncWorkflowController
@@ -352,11 +355,15 @@ internal class SessionViewModel @JvmOverloads constructor(
         )
     }
 
+    private val stagingProfileScanner = StagingProfileScanner()
+    private val stagingRestoreWorkflow = StagingRestoreWorkflow()
+
     private fun saveStagingFolderPath(path: String) {
         val newRoot = File(path)
         val previousRoot = stagingFolderPreferences.getStagingRootPath()?.let(::File)
         stagingStorageMigrator.migrateInto(newRoot, previousRoot)
         stagingFolderPreferences.saveStagingRootPath(newRoot.absolutePath)
+        restoreStagingProfiles(newRoot)
 
         runOnUiThread {
             stagingPromptDismissed = true
@@ -367,6 +374,37 @@ internal class SessionViewModel @JvmOverloads constructor(
         // Rebuild the engine graph against the new location so the dashboard and
         // mod library read the data that was just moved.
         dashboardRefreshCoordinator.refresh()
+    }
+
+    /**
+     * Scans the chosen staging folder for profiles that already exist there and
+     * merges them into the saved list, restoring the last active profile. Also
+     * records each profile's last deployment so the profile list can show it.
+     */
+    private fun restoreStagingProfiles(root: File) {
+        val discovered = runCatching { stagingProfileScanner.scan(root) }.getOrElse { failure ->
+            operationReporter.appendError(
+                "Could not scan ${root.absolutePath} for existing profiles: ${failure.message}",
+                failure
+            )
+            return
+        }
+        if (discovered.isEmpty()) {
+            operationReporter.appendLog("No existing profiles found in ${root.absolutePath}.")
+            return
+        }
+
+        val repository = profileRepositoryFactory.create() ?: return
+        val result = stagingRestoreWorkflow.restore(
+            repository = StagingRestoreRepositoryAdapter(repository),
+            discovered = discovered.map { it.profile }
+        )
+        result.messages.forEach(operationReporter::appendLog)
+
+        if (result.profiles.isNotEmpty() && result.setupComplete) {
+            // Rehydrate the profile list and active profile against the new root.
+            profileSessionCoordinator.loadSetupState()
+        }
     }
 
     private fun runOnUiThread(action: () -> Unit) {
@@ -1410,6 +1448,7 @@ internal class SessionViewModel @JvmOverloads constructor(
             appendLog = { message -> operationReporter.appendLog(message) },
             appendError = { message, throwable -> operationReporter.appendError(message, throwable) },
             refreshDashboard = dashboardRefreshCoordinator::refresh,
+            markDeployed = { profileManagementWorkflow.markActiveProfileDeployed() },
             showToast = ::notifyToast
         )
     }
