@@ -20,8 +20,8 @@ local.properties
 .gradle/
 .kotlin/
 /.android/
-build/
-app/build/
+/build/
+/app/build/
 # Signing/private files
 *.jks
 *.keystore

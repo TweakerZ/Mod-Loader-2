@@ -1,11 +1,11 @@
-# Droid Mod Loader User Guide
+# MOD Loader 2 User Guide
 
-Droid Mod Loader manages mod archives, installed mods, profiles, plugin state,
+MOD Loader 2 manages mod archives, installed mods, profiles, plugin state,
 and physical deployment for supported Bethesda games on Android.
 
 This guide describes the development version. Some features below are not in the
 current public release. For `v0.7.0-beta`, use the
-[released guide](https://github.com/CyberShonk/ModLoader2/blob/v0.7.0-beta/docs/user-guide.md).
+[released guide](https://github.com/CyberShonk/DroidModLoader/blob/v0.7.0-beta/docs/user-guide.md).
 See the [releases](https://github.com/TweakerZ/Skyrim-Mod-Loader/releases) for version changes.
 
 ## Before you begin

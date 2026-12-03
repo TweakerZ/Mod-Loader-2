@@ -1,6 +1,6 @@
 Third party notices
 
-Droid Mod Loader includes the following runtime libraries.
+MOD Loader 2 includes the following runtime libraries.
 The licenses below apply to those libraries, not to ML2 source as a whole.
 
 Resolved components:

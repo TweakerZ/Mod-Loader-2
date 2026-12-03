@@ -1,7 +1,8 @@
 # Credits
 
-MOD Loader 2 (ML2) is a Skyrim Legendary Edition fork of Droid Mod Loader
-(ML2) by CyberShonk. ML2 adapts ML2 for the Skyrim static Android port.
+MOD Loader 2 (ML2) is a general mod manager for Bethesda games on a static
+Android port. It is a fork of Droid Mod Loader by CyberShonk, generalised from
+Skyrim Legendary Edition to a multi-game catalog.
 
 ML2 would not exist without the projects below, and their authors deserve the
 credit for the foundations, reference behaviour and tooling used here.
@@ -13,14 +14,13 @@ credit for the foundations, reference behaviour and tooling used here.
 
 ### Droid Mod Loader
 
-- Repository: https://github.com/CyberShonk/ModLoader2
-- Role: upstream project. ML2 manages Bethesda game mods for Windows
-  compatibility environments hosted on Android, such as Winlator, GameHub and
-  similar tools. ML2 keeps ML2's archive import, installation, profile, plugin
-  and deployment pipeline and adapts it for the Skyrim static Android port.
+- Repository: https://github.com/CyberShonk/DroidModLoader
+- Role: upstream project. Droid Mod Loader manages Bethesda game mods for
+  Windows compatibility environments hosted on Android, such as Winlator,
+  GameHub and similar tools. ML2 keeps its archive import, installation,
+  profile, plugin and deployment pipeline and generalises the game model.
 - License: MIT.
-- Note: ML2 is a fork of ML2. ML2 is not this project, and this project is not
-  ML2.
+- Note: ML2 is a fork of Droid Mod Loader and not the same project.
 
 ## Reference projects
 

@@ -64,7 +64,7 @@ class PluginConfigurationApplierTest {
 
     @Test
     fun unsupportedGamesAreRejected() {
-        listOf("fallout_nv", "oblivion", "ttw").forEach { gameId ->
+        listOf("fallout_4", "unsupported_game").forEach { gameId ->
             try {
                 rules.require(gameId)
                 throw AssertionError("Expected unsupported game rejection: $gameId")

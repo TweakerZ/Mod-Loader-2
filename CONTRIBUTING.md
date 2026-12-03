@@ -1,4 +1,4 @@
-# Contributing to Droid Mod Loader
+# Contributing to MOD Loader 2
 
 Focused bug reports, compatibility findings, documentation corrections, tests,
 and code changes are welcome.

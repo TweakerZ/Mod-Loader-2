@@ -21,7 +21,7 @@ Download `ModLoader2-<version>.apk` and install it over the existing app. Androi
 **Notes**
 
 - Signed with a release key.
-- Fork of [Droid Mod Loader](https://github.com/CyberShonk/ModLoader2) by CyberShonk. See `CREDITS.md` for third-party credits.
+- Fork of [Droid Mod Loader](https://github.com/CyberShonk/DroidModLoader) by CyberShonk. See `CREDITS.md` for third-party credits.
 - Yes, AI was used in building this.
 
 Keep entries user-visible. Do not list internal refactors, file paths, or

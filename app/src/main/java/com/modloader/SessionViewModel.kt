@@ -23,6 +23,7 @@ import com.modloader.engine.companion.CompanionToolCatalog
 import com.modloader.engine.companion.CompanionToolDetector
 import com.modloader.engine.companion.CompanionToolLauncher
 import com.modloader.engine.companion.CompanionToolStatus
+import com.modloader.engine.companion.CurrentGameManifest
 import com.modloader.ui.workflow.editManualInstallerChoices
 import android.os.Bundle
 import android.util.Log
@@ -285,6 +286,35 @@ internal class SessionViewModel @JvmOverloads constructor(
 
     private fun storedGameFolder(gameId: String): StoredGameFolder? =
         gameFolderPreferences.get(gameId)
+
+    private var lastPublishedManifestSignature: String? = null
+
+    /**
+     * Publishes the current game and folder for the companion apps. Called when
+     * a game folder is set and on resume; unchanged selections are not rewritten.
+     */
+    private fun publishCurrentGame() {
+        val root = rootTargetPathText
+        if (root.isBlank()) return
+        val sharedRoot = runCatching { android.os.Environment.getExternalStorageDirectory() }
+            .getOrNull() ?: return
+        val manifest = CurrentGameManifest(
+            gameId = selectedGameId,
+            gameDisplayName = GameCatalog.displayName(selectedGameId),
+            gameRootPath = root,
+            dataPath = targetPathText,
+            portPath = File(root, "port").absolutePath,
+            pluginsFolderPath = File(
+                File(root, "port"),
+                "save/AppData/Local/${GamePlatforms.portPluginsFolderName(selectedGameId)}"
+            ).absolutePath,
+            updatedAtMillis = System.currentTimeMillis()
+        )
+        val signature = manifest.signature()
+        if (signature == lastPublishedManifestSignature) return
+        lastPublishedManifestSignature = signature
+        Thread { CurrentGameManifest.write(sharedRoot, manifest) }.start()
+    }
 
     /** True once the user dismissed the storage-folder prompt for this session. */
     private var stagingPromptDismissed = false
@@ -1571,6 +1601,7 @@ internal class SessionViewModel @JvmOverloads constructor(
                     gameId,
                     StoredGameFolder(gameRootPath = gameRootPath, dataPath = dataPath)
                 )
+                publishCurrentGame()
             }
         )
     }
@@ -2084,6 +2115,7 @@ internal class SessionViewModel @JvmOverloads constructor(
     fun onResume() {
         refreshAccessState()
         refreshCompanionTools()
+        publishCurrentGame()
         archiveBrowserWorkflow.refreshIfOpen()
     }
 

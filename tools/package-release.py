@@ -105,7 +105,7 @@ def provenance(apk, version, code, commit):
     except ValueError:
         raise ValueError('Invalid public build timestamp') from None
     ci = record['ciRunUrl']
-    require(isinstance(ci, str) and (ci == '' or re.fullmatch(r'https://github\.com/CyberShonk/ModLoader2/actions/runs/[0-9]+', ci)),
+    require(isinstance(ci, str) and (ci == '' or re.fullmatch(r'https://github\.com/CyberShonk/DroidModLoader/actions/runs/[0-9]+', ci)),
             'Invalid public CI URL')
     return record
 
