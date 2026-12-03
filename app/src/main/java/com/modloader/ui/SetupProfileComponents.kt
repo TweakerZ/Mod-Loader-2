@@ -1,5 +1,7 @@
 package com.modloader.ui
 
+import com.skyrimsuite.ui.SuiteScaledAlertDialog
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,9 +15,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,37 +43,73 @@ import com.skyrimsuite.ui.SuitePrimaryButton
 import com.skyrimsuite.ui.SuiteScreen
 import com.skyrimsuite.ui.SuiteTextField
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GameOptionChips(
+private fun GameOptionList(
     gameOptions: List<String>,
     selectedGameId: String,
     onSelectGame: (String) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        gameOptions.chunked(2).forEach { rowGames ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                rowGames.forEach { gameId ->
-                    val available = GameCatalog.isAvailable(gameId)
-                    FilterChip(
-                        selected = selectedGameId == gameId,
-                        enabled = available,
-                        onClick = { onSelectGame(gameId) },
-                        modifier = Modifier.weight(1f),
-                        label = {
-                            Text(
-                                if (available) {
-                                    GameCatalog.displayName(gameId)
-                                } else {
-                                    "${GameCatalog.displayName(gameId)} (coming soon)"
-                                }
-                            )
-                        }
-                    )
-                }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        gameOptions.forEach { gameId ->
+            GameOptionRow(
+                gameId = gameId,
+                selected = selectedGameId == gameId,
+                available = GameCatalog.isAvailable(gameId),
+                onClick = { onSelectGame(gameId) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun GameOptionRow(
+    gameId: String,
+    selected: Boolean,
+    available: Boolean,
+    onClick: () -> Unit
+) {
+    val container = if (selected) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val border = if (selected) MaterialTheme.colorScheme.primary else Ml2Colors.BorderDim
+
+    Surface(
+        onClick = onClick,
+        enabled = available,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = container,
+        border = BorderStroke(if (selected) 2.dp else 1.dp, border)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            RadioButton(selected = selected, onClick = null, enabled = available)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = GameCatalog.displayName(gameId),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    color = if (available) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+                Text(
+                    text = if (available) "Supported" else "Coming soon",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -117,7 +155,7 @@ fun SetupScreen(
                 style = MaterialTheme.typography.titleSmall
             )
 
-            GameOptionChips(
+            GameOptionList(
                 gameOptions = state.gameOptions,
                 selectedGameId = state.setupGameId,
                 onSelectGame = actions.onSetupGameChanged
@@ -179,7 +217,7 @@ fun ProfileManagerDialog(
 ) {
     var profilePendingDelete by remember { mutableStateOf<GameProfile?>(null) }
 
-    AlertDialog(
+    SuiteScaledAlertDialog(
         onDismissRequest = onClose,
         confirmButton = {
             TextButton(onClick = onClose) {
@@ -221,7 +259,7 @@ fun ProfileManagerDialog(
                     label = "Profile name"
                 )
 
-                GameOptionChips(
+                GameOptionList(
                     gameOptions = gameOptions,
                     selectedGameId = newProfileGameId,
                     onSelectGame = onNewProfileGameChanged
@@ -258,7 +296,7 @@ fun ProfileManagerDialog(
     )
 
     profilePendingDelete?.let { profile ->
-        AlertDialog(
+        SuiteScaledAlertDialog(
             onDismissRequest = { profilePendingDelete = null },
             title = {
                 Text("Delete profile?")

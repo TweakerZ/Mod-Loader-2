@@ -1,5 +1,7 @@
 package com.modloader.ui
 
+import com.skyrimsuite.ui.SuiteScaledAlertDialog
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -448,7 +450,7 @@ private fun MainDashboardScreen(
     }
 
     if (state.showDeployRecoveryDialog) {
-        AlertDialog(
+        SuiteScaledAlertDialog(
             onDismissRequest = actions.onCloseDeployRecoveryDetails,
             title = {
                 Text("Recovery Details")
@@ -595,7 +597,7 @@ fun ModLoader2Screen(
     }
 
     if (state.showForceFullRedeployConfirmDialog) {
-        AlertDialog(
+        SuiteScaledAlertDialog(
             onDismissRequest = actions.onCancelForceFullRedeploy,
             title = {
                 Text("Force Full Redeploy")

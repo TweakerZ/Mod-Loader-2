@@ -1,5 +1,7 @@
 package com.modloader.ui
 
+import com.skyrimsuite.ui.SuiteScaledAlertDialog
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -37,7 +39,7 @@ internal fun ArchiveInspectionSummary(report: ArchiveInspectionReport) {
         }
     }
     if (showDetails) {
-        AlertDialog(
+        SuiteScaledAlertDialog(
             onDismissRequest = { showDetails = false },
             title = { Text("Archive details from install attempt") },
             text = {

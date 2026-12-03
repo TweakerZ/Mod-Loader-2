@@ -47,7 +47,7 @@ fun ModsPanelDialog(
     onClose: () -> Unit,
     listState: LazyListState
 ) {
-    Dialog(
+    ScaledDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
@@ -130,7 +130,7 @@ fun PluginsPanelDialog(
     onClose: () -> Unit,
     listState: LazyListState
 ) {
-    Dialog(
+    ScaledDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {

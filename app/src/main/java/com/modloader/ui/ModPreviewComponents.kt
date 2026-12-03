@@ -36,7 +36,7 @@ fun ModFilePreviewDialog(
     onClose: () -> Unit,
     onToggleFullscreen: () -> Unit
 ) {
-    Dialog(
+    ScaledDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {

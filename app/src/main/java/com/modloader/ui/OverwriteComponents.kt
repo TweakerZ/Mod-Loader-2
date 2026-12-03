@@ -32,7 +32,7 @@ fun OverwriteDialog(
     message: String,
     onClose: () -> Unit
 ) {
-    Dialog(
+    ScaledDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {

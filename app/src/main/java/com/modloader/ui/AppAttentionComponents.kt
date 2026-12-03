@@ -1,5 +1,7 @@
 package com.modloader.ui
 
+import com.skyrimsuite.ui.SuiteScaledAlertDialog
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -100,7 +102,7 @@ fun AppAttentionPromptDialog(
         return
     }
 
-    AlertDialog(
+    SuiteScaledAlertDialog(
         onDismissRequest = onNotNow,
         title = {
             Text(presentation.title)

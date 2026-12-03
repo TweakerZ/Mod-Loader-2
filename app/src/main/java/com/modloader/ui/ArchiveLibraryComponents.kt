@@ -1,5 +1,7 @@
 package com.modloader.ui
 
+import com.skyrimsuite.ui.SuiteScaledAlertDialog
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -47,7 +49,7 @@ fun ArchiveFolderSetupDialog(
     onChooseFolder: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    SuiteScaledAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text("Choose your mod archive folder")
@@ -107,7 +109,7 @@ fun ArchiveLibraryPanelDialog(
 
     val controlsEnabled = !operationInProgress && !state.isLoading
 
-    Dialog(
+    ScaledDialog(
         onDismissRequest = {
             if (!archiveImportInProgress) {
                 onClose()
@@ -249,7 +251,7 @@ fun ArchiveLibraryPanelDialog(
     }
 
     if (showCleanupConfirmation) {
-        AlertDialog(
+        SuiteScaledAlertDialog(
             onDismissRequest = { showCleanupConfirmation = false },
             title = { Text("Remove old ML2 archive copies?") },
             text = {

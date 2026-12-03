@@ -47,6 +47,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.delay
+import com.skyrimsuite.ui.SuiteScaledContainer
 
 private data class InfoPopoverEntry(val identity: Any, val text: String, val anchor: Rect)
 private class InfoPopoverState {
@@ -85,6 +86,7 @@ fun InfoPopoverHost(modifier: Modifier = Modifier, content: @Composable () -> Un
             }) {
             content()
             state.active?.let { entry ->
+                SuiteScaledContainer {
                 Popup(
                     popupPositionProvider = remember(entry.anchor, gap) { InfoPopoverPosition(entry.anchor, gap) },
                     // Native input goes directly to the screen, even when it starts over the box.
@@ -105,6 +107,7 @@ fun InfoPopoverHost(modifier: Modifier = Modifier, content: @Composable () -> Un
                         Text(entry.text, modifier = Modifier.padding(12.dp),
                             color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
                     }
+                }
                 }
             }
         }

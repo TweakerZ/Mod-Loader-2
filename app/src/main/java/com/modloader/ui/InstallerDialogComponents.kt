@@ -1,5 +1,7 @@
 package com.modloader.ui
 
+import com.skyrimsuite.ui.SuiteScaledAlertDialog
+
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +54,7 @@ import com.modloader.engine.install.InstallerGroupType
 import com.modloader.engine.install.InstallerOptionType
 import com.modloader.ui.theme.Ml2Colors
 import com.modloader.engine.install.PreparedArchiveInstall
+import com.skyrimsuite.ui.SuiteScaledContainer
 
 @Composable
 fun InstallerChoiceDialog(
@@ -67,7 +70,7 @@ fun InstallerChoiceDialog(
     val editor = choices.page != InstallerPage.NAME
     val files = choices.page == InstallerPage.FILES
     var warningsExpanded by remember { mutableStateOf(false) }
-    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    ScaledDialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val focusManager = LocalFocusManager.current
         val keyboard = LocalSoftwareKeyboardController.current
         val finishNameInput = { focusManager.clearFocus(); keyboard?.hide(); Unit }
@@ -247,13 +250,13 @@ fun InstallerChoiceDialog(
         }
     }
     if (choices.showUnrecognized) {
-        AlertDialog(onDismissRequest = { onAction(InstallerDialogAction.DismissConfirmation) },
+        SuiteScaledAlertDialog(onDismissRequest = { onAction(InstallerDialogAction.DismissConfirmation) },
             text = { Text("This mod's file structure is unrecognized.") },
             confirmButton = { TextButton(onClick = { onAction(InstallerDialogAction.InstallAnyway) }) { Text("Install Anyway") } },
             dismissButton = { TextButton(onClick = { onAction(InstallerDialogAction.DismissConfirmation) }) { Text("Cancel") } })
     }
     if (choices.showExisting) {
-        AlertDialog(onDismissRequest = { onAction(InstallerDialogAction.DismissConfirmation) },
+        SuiteScaledAlertDialog(onDismissRequest = { onAction(InstallerDialogAction.DismissConfirmation) },
             title = { Text("A mod named “${choices.modName}” already exists.") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -314,11 +317,13 @@ private fun ManualInstallerEntryRow(
                         onAction(InstallerDialogAction.SelectFolder(row.path))
                         menuOpen = true
                     }) { Text("⋮", fontSize = 22.sp) }
+                SuiteScaledContainer {
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(text = { Text("Use as Data Folder") }, onClick = {
                         menuOpen = false
                         onAction(InstallerDialogAction.Root(row.path))
                     })
+                }
                 }
             }
         } else Spacer(Modifier.width(48.dp))
