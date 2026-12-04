@@ -23,6 +23,8 @@ import com.modloader.engine.companion.CompanionToolCatalog
 import com.modloader.engine.companion.CompanionToolDetector
 import com.modloader.engine.companion.CompanionToolLauncher
 import com.modloader.engine.companion.CompanionToolStatus
+import com.modloader.engine.companion.CurrentGameIntent
+import com.modloader.engine.companion.CurrentGameIntentData
 import com.modloader.engine.companion.CurrentGameManifest
 import com.modloader.ui.workflow.editManualInstallerChoices
 import android.os.Bundle
@@ -316,7 +318,15 @@ internal class SessionViewModel @JvmOverloads constructor(
         val signature = manifest.signature()
         if (signature == lastPublishedManifestSignature) return
         lastPublishedManifestSignature = signature
-        Thread { CurrentGameManifest.write(sharedRoot, manifest) }.start()
+        Thread {
+            CurrentGameManifest.write(sharedRoot, manifest)
+            // Second access path: broadcast the same data to the companions.
+            CurrentGameIntent.broadcast(
+                applicationContext,
+                CurrentGameIntentData.from(manifest, sharedRoot),
+                CompanionToolCatalog.tools.map { it.packageName }
+            )
+        }.start()
     }
 
     /** True once the user dismissed the storage-folder prompt for this session. */

@@ -7,8 +7,9 @@ import java.io.File
  * The game MOD Loader 2 is currently addressing, published for the companion
  * apps. Companions read the shared file instead of guessing the game or folder.
  *
- * The file lives at `<shared storage>/ModLoader2/current-game.json`, which both
- * ML2 and the companions can reach once all-files access is granted.
+ * The file lives at `/sdcard/.modloader2/current-game.json` (the dot-folder is
+ * hidden from file managers). Companions can also receive the same data as an
+ * Android broadcast — see [CurrentGameIntent].
  */
 data class CurrentGameManifest(
     val gameId: String,
@@ -37,7 +38,9 @@ data class CurrentGameManifest(
     companion object {
         const val SCHEMA_VERSION = 1
         const val LOADER_PACKAGE = "com.modloader"
-        const val SHARED_DIRECTORY_NAME = "ModLoader2"
+
+        /** Hidden dot-folder at the shared-storage root: `/sdcard/.modloader2`. */
+        const val SHARED_DIRECTORY_NAME = ".modloader2"
         const val FILE_NAME = "current-game.json"
 
         fun sharedDirectory(sharedStorageRoot: File): File =

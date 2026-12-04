@@ -21,7 +21,7 @@ class CompanionToolCatalogTest {
     fun `anim tool launches its renamed namespace activity`() {
         val tool = CompanionToolCatalog.byId("anim")!!
 
-        assertEquals("com.skyrimandroid.animtool", tool.packageName)
+        assertEquals("com.modloader.animtool", tool.packageName)
         assertEquals("com.fnis.android.ui.MainActivity", tool.knownActivity)
         assertNull(tool.launchAction)
     }
@@ -30,16 +30,16 @@ class CompanionToolCatalogTest {
     fun `body tool keeps its legacy launch action`() {
         val tool = CompanionToolCatalog.byId("body")!!
 
-        assertEquals("com.skyrimandroid.bodytool", tool.packageName)
+        assertEquals("com.modloader.bodytool", tool.packageName)
         assertEquals("com.bodyslide.android.MainActivity", tool.knownActivity)
-        assertEquals("com.skyrimandroid.bodytool.LAUNCH", tool.launchAction)
+        assertEquals("com.modloader.bodytool.LAUNCH", tool.launchAction)
     }
 
     @Test
     fun `loot launches its renamed namespace activity`() {
         val tool = CompanionToolCatalog.byId("loot")!!
 
-        assertEquals("com.skyrimandroid.loot", tool.packageName)
+        assertEquals("com.modloader.loot", tool.packageName)
         assertEquals("com.lootandroid.MainActivity", tool.knownActivity)
         assertNull(tool.launchAction)
     }

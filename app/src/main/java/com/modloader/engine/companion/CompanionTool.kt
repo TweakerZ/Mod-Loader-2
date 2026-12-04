@@ -60,7 +60,7 @@ object CompanionToolCatalog {
             id = "anim",
             displayName = "Anim Tool",
             description = "Generates animation behaviour for FNIS and Nemesis mods.",
-            packageName = "com.skyrimandroid.animtool",
+            packageName = "com.modloader.animtool",
             knownActivity = "com.fnis.android.ui.MainActivity",
             releaseUrl = "https://github.com/TweakerZ/skyrim-anim-tool/releases"
         ),
@@ -68,16 +68,16 @@ object CompanionToolCatalog {
             id = "body",
             displayName = "Body Tool",
             description = "Builds BodySlide and Outfit Studio projects.",
-            packageName = "com.skyrimandroid.bodytool",
+            packageName = "com.modloader.bodytool",
             knownActivity = "com.bodyslide.android.MainActivity",
-            launchAction = "com.skyrimandroid.bodytool.LAUNCH",
+            launchAction = "com.modloader.bodytool.LAUNCH",
             releaseUrl = "https://github.com/TweakerZ/skyrim-body-tool/releases"
         ),
         CompanionTool(
             id = "loot",
             displayName = "Loot",
             description = "Sorts plugin load order with LOOT.",
-            packageName = "com.skyrimandroid.loot",
+            packageName = "com.modloader.loot",
             knownActivity = "com.lootandroid.MainActivity",
             releaseUrl = "https://github.com/TweakerZ/loot-android/releases"
         ),

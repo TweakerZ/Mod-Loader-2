@@ -45,6 +45,11 @@ class CurrentGameManifestTest {
 
         val file = CurrentGameManifest.sharedFile(sharedRoot)
         assertTrue(file.isFile)
+        assertEquals(".modloader2", CurrentGameManifest.SHARED_DIRECTORY_NAME)
+        assertEquals(
+            java.io.File(sharedRoot, ".modloader2/current-game.json"),
+            file
+        )
         assertEquals("oblivion", JSONObject(file.readText()).getString("gameId"))
         // The temporary file must not be left behind.
         assertEquals(false, file.resolveSibling("current-game.json.tmp").exists())

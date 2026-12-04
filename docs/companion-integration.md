@@ -2,36 +2,48 @@
 
 MOD Loader 2 (ML2, package `com.modloader`) is the source of truth for which
 game and which game folder the user is currently working on. Companion apps
-(Anim Tool, Body Tool, LOOT, ReSaver and future tools) should read that
-selection instead of discovering a game folder themselves.
+read that selection instead of discovering a game folder themselves.
+
+There are **two ways** to get it, and companions can use either or both:
+
+1. **Manifest file** at `/sdcard/.modloader2/current-game.json` — pull, works
+   even while your app was closed.
+2. **Android intent broadcast** — push, ML2 sends it when the game changes and
+   on resume; your app can also request a fresh copy.
 
 This is the contract for the companion apps' game-selection section.
 
-## How it works
-
-ML2 writes a small JSON manifest to shared storage whenever the user picks or
-changes a game folder, and again when the app resumes:
+## Shared location
 
 ```
-<shared storage>/ModLoader2/current-game.json
+/sdcard/.modloader2/current-game.json
 ```
 
-On a normal device `<shared storage>` is `/storage/emulated/0`, so the full
-path is:
+`/sdcard` is `/storage/emulated/0`. The folder is a **hidden dot-folder**
+(`.modloader2`), so it does not appear in file managers. Both ML2 and the
+companion apps reach it once **all-files access** (`MANAGE_EXTERNAL_STORAGE`)
+is granted. A companion without that permission cannot read the file and must
+fall back to its own folder picker or to the intent.
 
-```
-/storage/emulated/0/ModLoader2/current-game.json
-```
+## Companion packages
 
-Both ML2 and the companion apps reach this path once **all-files access**
-(`MANAGE_EXTERNAL_STORAGE`) is granted. A companion without that permission
-cannot read the manifest; it should fall back to its own folder picker.
+ML2 targets these packages for the intent broadcast. ReSaver keeps its existing
+package id.
 
-The write is atomic: ML2 writes `current-game.json.tmp` and renames it, so a
-companion never reads a half-written file. If ML2 cannot write (permission
-missing, storage unmounted), it leaves the previous manifest in place.
+| Tool | Package |
+| --- | --- |
+| Anim Tool | `com.modloader.animtool` |
+| Body Tool | `com.modloader.bodytool` |
+| LOOT | `com.modloader.loot` |
+| ReSaver | `com.skyrimandroid.resaver` |
 
-## Manifest schema
+## Way 1 — manifest file
+
+ML2 writes the file atomically (`current-game.json.tmp` then rename) whenever
+the user picks or changes a game folder, and again when the app resumes. If ML2
+cannot write, it leaves the previous manifest in place.
+
+### Schema
 
 ```json
 {
@@ -59,7 +71,81 @@ missing, storage unmounted), it leaves the previous manifest in place.
 | `pluginsFolderPath` | Where the port reads `Plugins.txt` (and `loadorder.txt` for Skyrim). |
 | `loaderPackage` | Always `com.modloader`; lets a companion confirm the writer. |
 
-### Game ids
+### Reading rules
+
+1. Read `/sdcard/.modloader2/current-game.json`.
+2. If it does not exist, ML2 has not set a game folder yet: fall back to your
+   own picker and say so.
+3. If `schemaVersion` is not `1` or `loaderPackage` is not `com.modloader`,
+   ignore the file.
+4. Treat `updatedAtMillis` older than a few minutes as stale (the user may have
+   switched games while your app was closed). Re-read on resume.
+5. Validate that `gameRootPath` exists before using it. A game folder can be
+   moved or deleted after ML2 wrote the manifest.
+
+## Way 2 — Android intent broadcast
+
+ML2 broadcasts the same data as intent extras.
+
+| Action | Direction | Meaning |
+| --- | --- | --- |
+| `com.modloader.action.CURRENT_GAME` | ML2 → companions | Current game changed (or resumed). |
+| `com.modloader.action.REQUEST_CURRENT_GAME` | companion → ML2 | Ask ML2 to re-broadcast. |
+
+ML2 sends `CURRENT_GAME` **explicitly** to each package above (via
+`Intent.setPackage`), so it works on API 26+ where implicit broadcasts are not
+delivered to manifest receivers. To pull the newest value at any time, send the
+request broadcast to ML2's package and ML2 replies to every companion:
+
+```kotlin
+val request = Intent("com.modloader.action.REQUEST_CURRENT_GAME").setPackage("com.modloader")
+context.sendBroadcast(request)
+```
+
+### Extras
+
+| Extra key | Value |
+| --- | --- |
+| `gameId` | Same as the manifest. |
+| `gameDisplayName` | Same as the manifest. |
+| `gameRootPath` | Same as the manifest. |
+| `dataPath` | Same as the manifest. |
+| `portPath` | Same as the manifest. |
+| `pluginsFolderPath` | Same as the manifest. |
+| `manifestPath` | Absolute path to `current-game.json`. |
+| `sharedFolderPath` | Absolute path to the `.modloader2` folder. |
+| `updatedAtMillis` | String of the Unix millis. |
+| `loaderPackage` | Always `com.modloader`. |
+
+### Receiver
+
+Declare a receiver for the broadcast:
+
+```xml
+<receiver android:name=".LoaderGameReceiver" android:exported="true">
+    <intent-filter>
+        <action android:name="com.modloader.action.CURRENT_GAME" />
+    </intent-filter>
+</receiver>
+```
+
+```kotlin
+class LoaderGameReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != "com.modloader.action.CURRENT_GAME") return
+        if (intent.getStringExtra("loaderPackage") != "com.modloader") return
+        val gameRoot = intent.getStringExtra("gameRootPath") ?: return
+        val gameId = intent.getStringExtra("gameId") ?: return
+        // Update your screen from gameId / gameRoot / pluginsFolderPath.
+    }
+}
+```
+
+When your app starts, register the receiver (above) and also send the request
+broadcast so you get the current value even if ML2 has not changed the game
+since your app was launched.
+
+## Game ids
 
 | `gameId` | Game | State |
 | --- | --- | --- |
@@ -69,19 +155,7 @@ missing, storage unmounted), it leaves the previous manifest in place.
 | `fallout_nv` | Fallout: New Vegas | coming soon |
 | `ttw` | Tale of Two Wastelands | coming soon |
 
-A companion should branch on `gameId`, never on `gameDisplayName`.
-
-## Reading rules
-
-1. Read `<shared storage>/ModLoader2/current-game.json`.
-2. If it does not exist, ML2 has not set a game folder yet: fall back to your
-   own picker and say so.
-3. If `schemaVersion` is not `1`, ignore the file.
-4. Treat `updatedAtMillis` older than a few minutes as stale (the user may have
-   switched games while your app was closed). Re-read on resume; the values are
-   cheap to parse.
-5. Validate that `gameRootPath` exists before using it. A game folder can be
-   moved or deleted after ML2 wrote the manifest.
+Branch on `gameId`, never on `gameDisplayName`.
 
 ## Plugin and load-order locations
 
@@ -96,10 +170,10 @@ differ only by the game name under `AppData/Local`:
 
 Skyrim writes both `Plugins.txt` (enabled plugins) and `loadorder.txt` (full
 order). Oblivion and the Fallout games order with file timestamps and write
-only `Plugins.txt`. `pluginsFolderPath` in the manifest already points at the
-right folder, so a companion should use it rather than rebuilding the path.
+only `Plugins.txt`. `pluginsFolderPath` already points at the right folder, so
+use it rather than rebuilding the path.
 
-## Reference reader (Kotlin)
+## Reference: read the manifest file
 
 ```kotlin
 import org.json.JSONObject
@@ -113,8 +187,8 @@ data class LoaderGame(
     val pluginsFolder: String
 )
 
-fun readLoaderGame(sharedStorageRoot: File = File("/storage/emulated/0")): LoaderGame? {
-    val file = File(sharedStorageRoot, "ModLoader2/current-game.json")
+fun readLoaderGame(sharedStorageRoot: File = File("/sdcard")): LoaderGame? {
+    val file = File(sharedStorageRoot, ".modloader2/current-game.json")
     if (!file.isFile) return null
     val json = runCatching { JSONObject(file.readText()) }.getOrNull() ?: return null
     if (json.optInt("schemaVersion", 0) != 1) return null
@@ -133,10 +207,12 @@ fun readLoaderGame(sharedStorageRoot: File = File("/storage/emulated/0")): Loade
 
 ## Checklist for the companion app's section
 
-- [ ] On resume, read `ModLoader2/current-game.json` and show the game and
-      folder it names.
-- [ ] If the manifest is missing or stale, keep your own folder picker as a
-      fallback and explain why.
+- [ ] On start and resume, read `.modloader2/current-game.json` (Way 1).
+- [ ] Declare the `CURRENT_GAME` receiver and, on start, send the
+      `REQUEST_CURRENT_GAME` broadcast (Way 2).
+- [ ] Ignore a manifest or intent whose `loaderPackage` is not `com.modloader`.
+- [ ] If both are missing or stale, keep your own folder picker as a fallback
+      and explain why.
 - [ ] Branch on `gameId`, not on display text.
 - [ ] Never write `current-game.json`; it is owned by ML2.
 - [ ] Do not cache the game root beyond the current screen; ML2 can change it.
