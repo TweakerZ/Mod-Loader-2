@@ -136,7 +136,49 @@ internal class ModLibraryService(
 
 
     fun loadMods(): List<Mod> {
-        return stateRepository.loadMods()
+        val saved = stateRepository.loadMods()
+        val rebased = rebaseInstallPaths(saved)
+        if (rebased !== saved) {
+            // Persist immediately: deployment and integrity checks read the state
+            // file directly and require every install path to sit under the
+            // current mods folder.
+            stateRepository.saveMods(rebased)
+        }
+        return rebased
+    }
+
+    /**
+     * A staging-folder move relocates each mod directory, but the saved state
+     * can still name the previous root (a missed rewrite or a legacy import).
+     * The saved id is the mod's folder name, so when that folder exists under
+     * the current mods root it is the authoritative install path.
+     */
+    private fun rebaseInstallPaths(mods: List<Mod>): List<Mod> {
+        if (mods.isEmpty()) return mods
+
+        var changed = false
+        val rebased = mods.map { mod ->
+            val id = mod.id
+            val folder = if (
+                id.isNotBlank() && !id.contains('/') && !id.contains('\\')
+            ) {
+                File(modsDir, id)
+            } else {
+                null
+            }
+
+            if (folder != null &&
+                folder.isDirectory &&
+                File(mod.installPath).absolutePath != folder.absolutePath
+            ) {
+                changed = true
+                mod.copy(installPath = folder.absolutePath)
+            } else {
+                mod
+            }
+        }
+
+        return if (changed) rebased else mods
     }
 
 

@@ -1,5 +1,7 @@
 package com.modloader.engine.io
 
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 
 /**
@@ -54,6 +56,7 @@ internal class StagingStorageMigrator(
         }
 
         rewriteStalePaths(destinationRoot, newRoot, staleBases)
+        rebaseManagedPaths(destinationRoot)
 
         if (moved > 0) {
             appendLog("Moved $moved storage item(s) into ${destinationRoot.absolutePath}.")
@@ -107,6 +110,100 @@ internal class StagingStorageMigrator(
         return SKIPPED_REWRITE_ENTRIES.any { entry ->
             relative == entry || relative.startsWith(entry + File.separator)
         }
+    }
+
+    /**
+     * Re-points every mod record at the folder that now actually holds it.
+     *
+     * The generic text rewrite above only matches exact old path strings; a
+     * record written under yet another base (a legacy import, a hand-edited
+     * path, or a skipped rewrite) would otherwise survive with a dead path.
+     * Because a mod's id is also its folder name, the real folder under the
+     * destination is authoritative.
+     */
+    private fun rebaseManagedPaths(destinationRoot: File) {
+        val profilesRoot = File(destinationRoot, "profiles")
+        val profileDirs = profilesRoot.listFiles()
+            ?.filter { it.isDirectory }
+            ?: return
+
+        var updated = 0
+        for (profileDir in profileDirs) {
+            val modsDir = File(profileDir, "mods")
+            val modDirs = modsDir.listFiles()
+                ?.filter { it.isDirectory }
+                ?.associateBy { it.name }
+                ?: continue
+            if (modDirs.isEmpty()) continue
+
+            for (modDir in modDirs.values) {
+                updated += rewriteStringField(
+                    file = File(modDir, ".ml2_mod.json"),
+                    field = "installPath",
+                    value = modDir.absolutePath
+                )
+            }
+
+            val stateDir = File(destinationRoot, "state/profiles/${profileDir.name}")
+            updated += rewriteInstalledMods(
+                file = File(stateDir, "installed_mods.json"),
+                modsById = modDirs
+            )
+
+            File(stateDir, "mod_file_indexes")
+                .listFiles()
+                ?.filter { it.isFile && it.name.endsWith(".json") }
+                ?.forEach { indexFile ->
+                    updated += rewriteIndexRoot(indexFile, modDirs)
+                }
+        }
+
+        if (updated > 0) {
+            appendLog("Rebased $updated mod path record(s) onto ${destinationRoot.absolutePath}.")
+        }
+    }
+
+    private fun rewriteInstalledMods(file: File, modsById: Map<String, File>): Int {
+        if (!file.isFile) return 0
+        val text = runCatching { file.readText() }.getOrNull() ?: return 0
+        val array = runCatching { JSONArray(text) }.getOrNull() ?: return 0
+
+        var changed = 0
+        for (i in 0 until array.length()) {
+            val record = array.optJSONObject(i) ?: continue
+            val modDir = modsById[record.optString("id")] ?: continue
+            if (record.optString("installPath") != modDir.absolutePath) {
+                record.put("installPath", modDir.absolutePath)
+                changed++
+            }
+        }
+
+        if (changed > 0) {
+            runCatching { file.writeText(array.toString(2)) }
+        }
+        return changed
+    }
+
+    private fun rewriteIndexRoot(file: File, modsById: Map<String, File>): Int {
+        val text = runCatching { file.readText() }.getOrNull() ?: return 0
+        val json = runCatching { JSONObject(text) }.getOrNull() ?: return 0
+        val modDir = modsById[json.optString("modId")] ?: return 0
+        if (json.optString("modRootPath") == modDir.absolutePath) return 0
+
+        json.put("modRootPath", modDir.absolutePath)
+        runCatching { file.writeText(json.toString(2)) }
+        return 1
+    }
+
+    private fun rewriteStringField(file: File, field: String, value: String): Int {
+        if (!file.isFile) return 0
+        val text = runCatching { file.readText() }.getOrNull() ?: return 0
+        val json = runCatching { JSONObject(text) }.getOrNull() ?: return 0
+        if (json.optString(field) == value) return 0
+
+        json.put(field, value)
+        runCatching { file.writeText(json.toString(2)) }
+        return 1
     }
 
     private fun movePath(source: File, destination: File): Boolean {

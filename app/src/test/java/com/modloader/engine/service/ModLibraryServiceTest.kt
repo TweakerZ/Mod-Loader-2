@@ -76,6 +76,29 @@ class ModLibraryServiceTest {
     }
 
     @Test
+    fun `saved install path follows the current mods folder after a staging move`() {
+        val fixture = fixture("rebased-path")
+        val modDir = File(fixture.modsDir, "MovedMod").apply {
+            mkdirs()
+            File(this, "MovedMod.esp").writeText("plugin")
+        }
+        fixture.service.saveCurrentMods(
+            listOf(
+                fixture.mod(
+                    "MovedMod",
+                    priority = 1,
+                    installPath = "/old/staging/profiles/skyrim_le_1/mods/MovedMod"
+                )
+            )
+        )
+
+        val current = fixture.service.getCurrentMods().single()
+
+        assertEquals(modDir.absolutePath, current.installPath)
+        assertEquals(modDir.absolutePath, fixture.service.loadMods().single().installPath)
+    }
+
+    @Test
     fun `chosen name persists as display name folder and identity without changing content routing`() {
         val fixture = fixture("chosen-name")
         val session = File(fixture.modsDir.parentFile, "session").apply { mkdirs() }

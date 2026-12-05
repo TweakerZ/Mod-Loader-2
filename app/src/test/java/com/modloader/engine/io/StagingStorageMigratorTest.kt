@@ -133,6 +133,40 @@ class StagingStorageMigratorTest {
     }
 
     @Test
+    fun `changing the root rewrites installed mod paths in the moved state`() {
+        val internalBase = temporaryFolder.newFolder("internal")
+        val externalBase = temporaryFolder.newFolder("external")
+        val previous = temporaryFolder.newFolder("previous")
+        val next = temporaryFolder.newFolder("next")
+
+        val oldModDir = File(previous, "profiles/skyrim_le_1/mods/ExampleMod")
+        oldModDir.mkdirs()
+        File(oldModDir, ".ml2_mod.json").writeText(
+            """{ "modId": "ExampleMod", "installPath": "${oldModDir.absolutePath}" }"""
+        )
+        val oldState = File(previous, "state/profiles/skyrim_le_1/installed_mods.json")
+        oldState.parentFile?.mkdirs()
+        oldState.writeText(
+            """[ { "id": "ExampleMod", "name": "ExampleMod", "installPath": "/legacy/elsewhere/ExampleMod", "enabled": true, "priority": 1, "modType": "LOOSE" } ]"""
+        )
+
+        migrator(internalBase, externalBase).migrateInto(next, previousRoot = previous)
+
+        val newModDir = File(next, "profiles/skyrim_le_1/mods/ExampleMod")
+        assertTrue("mod folder should move", newModDir.isDirectory)
+        assertFalse("mod folder should not be left behind", oldModDir.exists())
+        assertTrue(
+            "installed_mods.json should point at the new root",
+            File(next, "state/profiles/skyrim_le_1/installed_mods.json")
+                .readText().contains(newModDir.absolutePath)
+        )
+        assertTrue(
+            ".ml2_mod.json should point at the new root",
+            File(newModDir, ".ml2_mod.json").readText().contains(newModDir.absolutePath)
+        )
+    }
+
+    @Test
     fun `source equal to the chosen root is skipped`() {
         val root = temporaryFolder.newFolder("root")
         File(root, "state/profiles/default/plugins.json").apply {
