@@ -4,7 +4,7 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * The game MOD Loader 2 is currently addressing, published for the companion
+ * The game Mod Loader 2 is currently addressing, published for the companion
  * apps. Companions read the shared file instead of guessing the game or folder.
  *
  * The file lives at `/sdcard/.modloader2/current-game.json` (the dot-folder is

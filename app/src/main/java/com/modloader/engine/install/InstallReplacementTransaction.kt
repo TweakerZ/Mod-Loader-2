@@ -256,7 +256,7 @@ internal class InstallReplacementTransactionStore {
             FileOutputStream(temporaryFile).use { output ->
                 properties.store(
                     output,
-                    "MOD Loader 2 install transaction"
+                    "Mod Loader 2 install transaction"
                 )
                 output.fd.sync()
             }

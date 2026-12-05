@@ -591,7 +591,7 @@ fun ModLoader2Screen(
             text = {
                 Text(
                     "This will rewrite every currently managed file for this profile.\n\n" +
-                        "It will not intentionally delete unmanaged files, but it can replace files already managed by MOD Loader 2.\n\n" +
+                        "It will not intentionally delete unmanaged files, but it can replace files already managed by Mod Loader 2.\n\n" +
                         "This is not a repair for an interrupted operation. ML2 blocks it while an earlier deployment or installation still needs recovery."
                 )
             },

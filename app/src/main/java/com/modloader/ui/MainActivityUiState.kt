@@ -283,7 +283,7 @@ internal class MutableMainActivityUiState : MainActivityUiState {
         )
 
         return DashboardUiState(
-            appName = "MOD Loader 2",
+            appName = "Mod Loader 2",
             versionLabel = BuildConfig.VERSION_NAME,
             developerModeEnabled = developerModeEnabled,
             lastOperationStatus = lastOperationStatus,

@@ -3,7 +3,7 @@ package com.modloader.engine.storage
 import android.content.SharedPreferences
 
 /**
- * Remembers the user-chosen folder that holds all MOD Loader 2 data
+ * Remembers the user-chosen folder that holds all Mod Loader 2 data
  * (mod libraries, profiles, shared state, the archive library, the simulated
  * deployment target and session logs).
  *

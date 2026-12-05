@@ -18,9 +18,9 @@ fun AllFilesAccessDialog(
         },
         text = {
             Text(
-                "MOD Loader 2 manages game, mod, archive, backup, and plugin files " +
+                "Mod Loader 2 manages game, mod, archive, backup, and plugin files " +
                     "through direct filesystem paths. Enable Allow access to manage all " +
-                    "files for MOD Loader 2, then return to the app."
+                    "files for Mod Loader 2, then return to the app."
             )
         },
         confirmButton = {
@@ -45,7 +45,7 @@ fun StagingFolderSetupDialog(
         text = {
             Text(
                 if (currentPath.isBlank()) {
-                    "MOD Loader 2 keeps mods, profiles, archives and deployment data in " +
+                    "Mod Loader 2 keeps mods, profiles, archives and deployment data in " +
                         "one folder. Choose a folder on shared storage, such as a Skyrim folder " +
                         "or an SD card, so it is easy to find and back up. Existing data is " +
                         "moved into that folder."

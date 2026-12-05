@@ -561,7 +561,7 @@ internal class ModInspectionService(
             lower.endsWith(".esp") ||
                     lower.endsWith(".esm") ||
                     lower.endsWith(".esl") ->
-                "New plugin file found outside MOD Loader 2 deployment"
+                "New plugin file found outside Mod Loader 2 deployment"
 
             else ->
                 "File was created or changed after the Data baseline was indexed"

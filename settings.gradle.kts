@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MOD Loader 2"
+rootProject.name = "Mod Loader 2"
 include(":app")

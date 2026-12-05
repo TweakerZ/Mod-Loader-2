@@ -1,7 +1,7 @@
 package com.modloader.engine.companion
 
 /**
- * An APK tool from the Skyrim Android suite that MOD Loader 2 can open.
+ * An APK tool from the Skyrim Android suite that Mod Loader 2 can open.
  * The tools no longer publish a launcher icon, so this catalog is also the
  * only place that knows their install and release details.
  */

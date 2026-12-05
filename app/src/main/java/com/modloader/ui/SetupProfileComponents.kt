@@ -123,7 +123,7 @@ fun SetupScreen(
 ) {
     val contentAlpha = if (state.operationInProgress) 0.55f else 1f
     SuiteScreen(
-        title = "MOD Loader 2",
+        title = "Mod Loader 2",
         subtitle = "First setup",
         chips = listOf(
             SuiteChip("No profile yet", SuiteChipTone.Warning),

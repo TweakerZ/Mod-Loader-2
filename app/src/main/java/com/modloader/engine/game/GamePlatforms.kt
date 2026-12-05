@@ -1,7 +1,7 @@
 package com.modloader.engine.game
 
 /**
- * One game MOD Loader 2 can address. [available] is false while a game is
+ * One game Mod Loader 2 can address. [available] is false while a game is
  * advertised in the UI but not yet fully supported ("coming soon").
  */
 data class GamePlatform(

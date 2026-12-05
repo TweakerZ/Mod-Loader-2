@@ -61,7 +61,7 @@ internal class SupportReportCoordinator(
         val health = suppliedHealth?.takeIf { diagnostics.context == null ||
             it.isFor(diagnostics.context.profileId, diagnostics.context.gameId) }
         val summary = buildString {
-            appendLine("=== MOD Loader 2 Diagnostic Summary ===")
+            appendLine("=== Mod Loader 2 Diagnostic Summary ===")
             appendLine("Reports include full folder paths and historical logs. Only share with someone you trust.")
             appendLine("Profile: ${diagnostics.profileName ?: diagnostics.context?.profileId ?: "unavailable"}; game: ${diagnostics.context?.gameId ?: "unavailable"}")
             appendLine("Deployment: ${health?.phase?.summary ?: "unavailable"}")

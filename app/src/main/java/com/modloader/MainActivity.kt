@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
                     SuiteAlertDialog(
                         title = "Delete Mod",
                         body = "Are you sure you want to delete '${deleteMod.name}'?\n\n" +
-                            "This will permanently remove this installed mod folder from MOD Loader 2.\n\n" +
+                            "This will permanently remove this installed mod folder from Mod Loader 2.\n\n" +
                             "Run Deploy afterward to remove its deployed files from the selected game Data folder.",
                         confirmLabel = "Delete",
                         dismissLabel = "Cancel",

@@ -12,7 +12,7 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Lets a companion app ask MOD Loader 2 to re-broadcast the current game.
+ * Lets a companion app ask Mod Loader 2 to re-broadcast the current game.
  *
  * A companion sends [CurrentGameIntent.ACTION_REQUEST_CURRENT_GAME] (for example
  * right after it starts) and ML2 replies with [CurrentGameIntent.ACTION_CURRENT_GAME]
