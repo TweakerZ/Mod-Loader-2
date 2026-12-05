@@ -20,9 +20,6 @@ import com.modloader.engine.install.InstallCancellationController
 import com.modloader.engine.install.InstallCancelledException
 import com.modloader.engine.install.requireValidModName
 import com.modloader.engine.companion.CompanionToolCatalog
-import com.modloader.engine.companion.CompanionToolDetector
-import com.modloader.engine.companion.CompanionToolLauncher
-import com.modloader.engine.companion.CompanionToolStatus
 import com.modloader.engine.companion.CurrentGameIntent
 import com.modloader.engine.companion.CurrentGameIntentData
 import com.modloader.engine.companion.CurrentGameManifest
@@ -165,46 +162,9 @@ internal class SessionViewModel @JvmOverloads constructor(
     private val packageManager = application.packageManager
     private val packageName = application.packageName
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val companionToolDetector = CompanionToolDetector(packageManager)
-    private val companionToolLauncher = CompanionToolLauncher(applicationContext)
 
     private fun notifyToast(message: String) {
         runOnUiThread { showToast(message) }
-    }
-
-    private fun refreshCompanionTools() {
-        val detected = companionToolDetector.detectAll()
-        if (companionTools != detected) {
-            companionTools = detected
-        }
-    }
-
-    fun openCompanionTool(id: String) {
-        val tool = CompanionToolCatalog.byId(id) ?: return
-        val state = companionTools.firstOrNull { it.tool.id == id }
-
-        when (state?.status) {
-            CompanionToolStatus.NOT_INSTALLED, null -> openCompanionToolPage(id)
-
-            CompanionToolStatus.DISABLED -> {
-                if (!companionToolLauncher.openAppDetails(tool)) {
-                    notifyToast("Could not open Android app settings.")
-                }
-            }
-
-            else -> {
-                if (!companionToolLauncher.launch(tool)) {
-                    notifyToast("Could not open ${tool.displayName}. Update it and try again.")
-                }
-            }
-        }
-    }
-
-    fun openCompanionToolPage(id: String) {
-        val tool = CompanionToolCatalog.byId(id) ?: return
-        if (!companionToolLauncher.openReleasePage(tool)) {
-            notifyToast("Could not open the releases page.")
-        }
     }
 
     var settingsRequested by mutableStateOf(false)
@@ -1990,8 +1950,6 @@ internal class SessionViewModel @JvmOverloads constructor(
     ): DashboardActions =
         DashboardActionBindings(
             state = this,
-            openCompanionTool = ::openCompanionTool,
-            openCompanionToolPage = ::openCompanionToolPage,
             archiveBrowserWorkflow = archiveBrowserWorkflow,
             directFolderSelectionCoordinator = directFolderSelectionCoordinator,
             deploymentActionWorkflowController = deploymentActionWorkflowController,
@@ -2161,7 +2119,6 @@ internal class SessionViewModel @JvmOverloads constructor(
 
     fun initialize(savedInstanceState: Bundle?) {
         refreshAccessState()
-        refreshCompanionTools()
         appStartupCoordinator.initialize {
             restoreAttentionSessionState(savedInstanceState)
         }
@@ -2185,7 +2142,6 @@ internal class SessionViewModel @JvmOverloads constructor(
 
     fun onResume() {
         refreshAccessState()
-        refreshCompanionTools()
         publishCurrentGame()
         archiveBrowserWorkflow.refreshIfOpen()
     }

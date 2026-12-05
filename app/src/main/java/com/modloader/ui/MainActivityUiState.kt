@@ -8,7 +8,6 @@ import com.modloader.attention.AppAttentionIds
 import com.modloader.attention.AppAttentionKind
 import com.modloader.attention.AppAttentionProjectionInput
 import com.modloader.attention.AppAttentionProjector
-import com.modloader.engine.companion.CompanionToolState
 import com.modloader.engine.deploy.GameTargetType
 import com.modloader.engine.deploy.health.DeploymentHealth
 import com.modloader.engine.deploy.health.DeploymentHealthFacts
@@ -58,7 +57,6 @@ interface MainActivityUiState {
     var newProfileRootPathText: String
     var developerTapCount: Int
     var developerModeEnabled: Boolean
-    var companionTools: List<CompanionToolState>
     var lastOperationStatus: String
     var operationHistoryPresentation: OperationHistoryPresentation
     var logText: String
@@ -202,7 +200,6 @@ internal class MutableMainActivityUiState : MainActivityUiState {
     override var newProfileRootPathText by mutableStateOf("")
     override var developerTapCount = 0
     override var developerModeEnabled by mutableStateOf(false)
-    override var companionTools by mutableStateOf<List<CompanionToolState>>(emptyList())
     override var lastOperationStatus by mutableStateOf("Ready.")
     override var operationHistoryPresentation by mutableStateOf(OperationHistoryPresentation())
     override var logText by mutableStateOf("")
@@ -288,7 +285,6 @@ internal class MutableMainActivityUiState : MainActivityUiState {
         return DashboardUiState(
             appName = "MOD Loader 2",
             versionLabel = BuildConfig.VERSION_NAME,
-            companionTools = companionTools,
             developerModeEnabled = developerModeEnabled,
             lastOperationStatus = lastOperationStatus,
             toast = toast,

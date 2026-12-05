@@ -8,7 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.modloader.ui.theme.Ml2Buttons
 import com.skyrimsuite.ui.SuitePathRow
 import com.skyrimsuite.ui.SuiteSectionHeader
 
@@ -22,13 +21,12 @@ fun DeploymentSettingsCard(
     selectedRootPathText: String,
     portFolderPath: String,
     portFolderValidationMessage: String?,
-    onPickTargetFolder: () -> Unit,
-    onSaveSettings: () -> Unit
+    onPickTargetFolder: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SuiteSectionHeader(
             title = "Game folders",
-            subtitle = "ML2 checks the game folder and finds its Data folder automatically."
+            subtitle = "SML checks the game folder and finds its Data folder automatically."
         )
 
         SuitePathRow(
@@ -37,16 +35,16 @@ fun DeploymentSettingsCard(
             onChange = onPickTargetFolder
         )
 
+        // Data and port folders are detected from the game folder, so they are
+        // display-only here; the Change button only makes sense on the root.
         SuitePathRow(
             title = "Data folder (detected)",
-            path = selectedDataPathText,
-            onChange = onPickTargetFolder
+            path = selectedDataPathText
         )
 
         SuitePathRow(
             title = "Port folder",
-            path = portFolderPath,
-            onChange = onPickTargetFolder
+            path = portFolderPath
         )
 
         if (portFolderValidationMessage != null) {
@@ -56,11 +54,5 @@ fun DeploymentSettingsCard(
                 color = MaterialTheme.colorScheme.error
             )
         }
-
-        Ml2Buttons.Primary(
-            text = "Save Settings",
-            onClick = onSaveSettings,
-            modifier = Modifier.fillMaxWidth()
-        )
     }
 }

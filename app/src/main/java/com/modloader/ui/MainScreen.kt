@@ -33,7 +33,6 @@ import androidx.compose.ui.res.painterResource
 import com.modloader.attention.AppAttention
 import com.modloader.attention.AppAttentionAction
 import com.modloader.attention.AppAttentionId
-import com.modloader.engine.companion.CompanionToolState
 import com.modloader.engine.deploy.health.DeploymentHealth
 import com.modloader.engine.deploy.health.DeploymentRecoveryFact
 import com.modloader.engine.flags.ModFlag
@@ -65,7 +64,6 @@ import com.skyrimsuite.ui.SuiteSettingsSheet
 data class DashboardUiState(
     val appName: String,
     val versionLabel: String,
-    val companionTools: List<CompanionToolState> = emptyList(),
     val developerModeEnabled: Boolean,
     val lastOperationStatus: String,
     val toast: UiToast? = null,
@@ -144,8 +142,6 @@ data class DashboardUiState(
 
 data class DashboardActions(
     val onVersionTap: () -> Unit,
-    val onOpenCompanionTool: (String) -> Unit = {},
-    val onOpenCompanionToolPage: (String) -> Unit = {},
     val onInstallMod: () -> Unit,
     val onChooseArchiveFolder: () -> Unit,
     val onDismissArchiveFolderSetup: () -> Unit,
@@ -406,22 +402,21 @@ private fun MainDashboardScreen(
         onDismiss = { settingsVisible = false },
         title = "Advanced settings"
     ) {
-        CompanionToolsCard(
-            tools = state.companionTools,
-            onOpenTool = actions.onOpenCompanionTool,
-            onOpenToolPage = actions.onOpenCompanionToolPage
-        )
-
         DeploymentSettingsCard(
             selectedDataPathText = state.selectedDataPathText,
             selectedRootPathText = state.selectedRootPathText,
             portFolderPath = state.portFolderPath,
             portFolderValidationMessage = state.portFolderValidationMessage,
-            onPickTargetFolder = actions.onPickTargetFolder,
-            onSaveSettings = actions.onSaveSettings
+            onPickTargetFolder = actions.onPickTargetFolder
         )
 
-        SuiteDetailRow("Version", state.versionLabel)
+        // Tapping the version keeps the hidden developer-tools unlock without a
+        // misleading "App info" button.
+        SuiteDetailRow(
+            "Version",
+            state.versionLabel,
+            modifier = Modifier.clickable { actions.onVersionTap() }
+        )
 
         SuiteDetailRow(
             "Mod storage",
@@ -433,15 +428,6 @@ private fun MainDashboardScreen(
             onClick = {
                 settingsVisible = false
                 actions.onOpenStagingFolderPicker()
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Ml2Buttons.Secondary(
-            text = "App info & developer options",
-            onClick = {
-                settingsVisible = false
-                actions.onVersionTap()
             },
             modifier = Modifier.fillMaxWidth()
         )
