@@ -1,0 +1,17 @@
+.gradle
+.kotlin
+/.idea
+/build
+/app/build
+/tools/*/build
+/suite/build
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
+.DS_Store
+
+# Native build cache
+.cxx/

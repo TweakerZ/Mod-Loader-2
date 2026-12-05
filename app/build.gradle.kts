@@ -172,10 +172,10 @@ android {
         buildConfig = true
     }
 
-    // Shared Material You design system, kept as a sibling of this repository.
-    // See ../skyrim-suite-ui/README.md.
-    sourceSets["main"].java.srcDir(rootProject.file("../skyrim-suite-ui/src/main/kotlin"))
-    sourceSets["main"].kotlin.srcDir(rootProject.file("../skyrim-suite-ui/src/main/kotlin"))
+    // Shared Material You design system, vendored into this repository so the
+    // build is self-contained. See skyrim-suite-ui/README.md.
+    sourceSets["main"].java.srcDir(rootProject.file("skyrim-suite-ui/src/main/kotlin"))
+    sourceSets["main"].kotlin.srcDir(rootProject.file("skyrim-suite-ui/src/main/kotlin"))
 }
 
 // Provider-backed Git reads are tracked by Gradle's configuration cache. The diff

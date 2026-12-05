@@ -42,3 +42,14 @@ private-notes/
 # Local screenshots and generated support reports
 /ss/
 ml2-support-report-*.txt
+
+# Mod Loader Tools (nested Gradle build kept in this repo)
+/mod-loader-tools/.gradle/
+/mod-loader-tools/.kotlin/
+/mod-loader-tools/.idea/
+/mod-loader-tools/captures/
+/mod-loader-tools/build/
+/mod-loader-tools/app/build/
+/mod-loader-tools/suite/build/
+/mod-loader-tools/tools/*/build/
+/mod-loader-tools/local.properties

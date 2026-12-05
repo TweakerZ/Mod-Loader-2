@@ -1,12 +1,25 @@
-# MOD Loader 2 (Android)
+# Mod Loader 2 (Android)
 
-MOD Loader 2 (ML2) is a general mod manager for Bethesda games running under a
+Mod Loader 2 (ML2) is a general mod manager for Bethesda games running under a
 static Android port. It manages mod archives, installed mods, profiles and
 plugin load order, and deploys the result into the selected game folder.
 
 ML2 is a fork of [Droid Mod Loader](https://github.com/CyberShonk/DroidModLoader)
 by CyberShonk, rebuilt around the shared Material You suite and generalised from
 Skyrim Legendary Edition to a game catalog.
+
+## Repository layout
+
+This repository holds two apps that share one design system:
+
+| Path | App |
+| --- | --- |
+| `app/` | Mod Loader 2 (`com.modloader`) |
+| `mod-loader-tools/` | Mod Loader Tools (`com.modloader.tools`) — LOOT, Anim, Body and ReSaver in one app |
+| `skyrim-suite-ui/` | Shared Material You suite, vendored so both builds are self-contained |
+
+ML2 and Mod Loader Tools are independent Gradle builds. Build each from its own
+directory (see [Build](#build)).
 
 ## Supported games
 
@@ -50,12 +63,20 @@ of the same game.
 
 ## Build
 
+Mod Loader 2:
+
 ```bash
 ./gradlew :app:assembleDebug
 ```
 
-The shared design system lives in the sibling `../skyrim-suite-ui` folder; see
-`../skyrim-suite-ui/README.md`.
+Mod Loader Tools:
+
+```bash
+cd mod-loader-tools
+./gradlew :app:assembleRelease
+```
+
+Both builds consume the vendored `skyrim-suite-ui/` source; see its README.
 
 ## Credits and licence
 
