@@ -3,15 +3,18 @@ package com.modloader.engine.io
 import java.io.File
 
 /**
- * Relocates ML2's app-private data into the user-chosen staging folder.
+ * Relocates SML's app-private data into the user-chosen staging folder.
  *
  * This runs when a staging folder is first chosen and again whenever the user
  * changes it. The stored mod libraries, profiles, shared state, archive library,
  * simulated deployment target and session logs are moved rather than copied, so
  * a user never loses installed mods or profiles by switching storage locations.
  *
- * The move is intentionally conservative: a destination that already exists is
- * left untouched, and any source that overlaps the destination is skipped.
+ * When the destination already holds a previous session's copy of an item, the
+ * two are merged instead of skipping the whole tree: the current app data wins
+ * on collisions, but items that only exist in the destination are kept. This is
+ * what makes re-selecting a previously used folder reliable — the mods are not
+ * left behind in the old location.
  */
 internal class StagingStorageMigrator(
     private val internalBaseDirProvider: () -> File,
@@ -44,8 +47,9 @@ internal class StagingStorageMigrator(
                 if (!child.exists()) continue
                 if (movePath(child, File(destinationRoot, name))) moved++
             }
-            // The stored JSON still names the old location; collect the base so
-            // those absolute paths can be pointed at the new root afterwards.
+            // The stored JSON still names the old location; keep both the exact
+            // path that was written and its canonical form so both are matched.
+            staleBases += source
             staleBases += base
         }
 
@@ -111,14 +115,30 @@ internal class StagingStorageMigrator(
             appendLog("Skipping ${source.absolutePath}: it overlaps the staging folder.")
             return false
         }
-        if (destination.exists()) {
-            appendLog(
-                "Keeping existing ${destination.absolutePath}; left ${source.absolutePath} untouched."
+
+        // Directory onto directory: merge children so the current data is moved
+        // in and anything that only exists in the destination is kept.
+        if (source.isDirectory && destination.isDirectory) {
+            var movedAny = false
+            source.listFiles().orEmpty().forEach { child ->
+                if (movePath(child, File(destination, child.name))) movedAny = true
+            }
+            if (source.listFiles().isNullOrEmpty() && source.delete()) movedAny = true
+            return movedAny
+        }
+
+        destination.parentFile?.mkdirs()
+
+        // A file or a type mismatch left by a previous session: the current app
+        // data wins, so replace the destination instead of leaving the source.
+        if (destination.exists() && !destination.deleteRecursively()) {
+            appendError(
+                "Could not replace existing ${destination.absolutePath}; left ${source.absolutePath} untouched.",
+                null
             )
             return false
         }
 
-        destination.parentFile?.mkdirs()
         if (source.renameTo(destination)) return true
 
         // renameTo fails across filesystems (app-private storage to shared
