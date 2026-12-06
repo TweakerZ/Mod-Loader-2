@@ -45,8 +45,7 @@ of the same game.
 - Detects the port folder at `<game root>/port` and writes the plugin lists into `save/AppData/Local/<game>` (Skyrim and Oblivion share the parent and differ only by the game name).
 - Deploys the resolved mod setup to the game folder and reconciles plugins after installs, removals, toggles and deploys.
 - Stores mods, profiles and deployment data in one chosen folder. Choosing a folder that already has ML2 profiles restores them and shows each profile's last deployment.
-- Publishes the current game and folder for companion apps to read (see `docs/companion-integration.md`).
-- Companion apps: [Anim Tool](https://github.com/TweakerZ/skyrim-anim-tool), [Body Tool](https://github.com/TweakerZ/skyrim-body-tool), [LOOT Android](https://github.com/TweakerZ/loot-android) and [ReSaver](https://github.com/TweakerZ/resaver-android).
+- Publishes the current game and folder for Mod Loader Tools to access
 
 ## Requirements
 
@@ -73,7 +72,7 @@ Mod Loader Tools:
 
 ```bash
 cd mod-loader-tools
-./gradlew :app:assembleRelease
+./gradlew :app:assembleDebug
 ```
 
 Both builds consume the vendored `skyrim-suite-ui/` source; see its README.
