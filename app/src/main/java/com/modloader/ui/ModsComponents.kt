@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,8 +61,11 @@ fun ModsCard(
     onOpenOverwriteFolder: () -> Unit,
     onDisableAllMods: () -> Unit,
     onEnableAllMods: () -> Unit,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    modsOperationInProgress: Boolean = false,
+    modsOperationLabel: String = ""
 ) {
+    val interactionsEnabled = enabled && !modsOperationInProgress
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = Ml2Defaults.panelCardColors(),
@@ -72,10 +77,14 @@ fun ModsCard(
         ) {
             Text("Mods", fontWeight = FontWeight.Bold)
 
+            if (modsOperationInProgress) {
+                ModsBusyRow(label = modsOperationLabel)
+            }
+
             Ml2Buttons.Secondary(
                 text = "Open Overwrite Folder",
                 onClick = onOpenOverwriteFolder,
-                enabled = enabled,
+                enabled = interactionsEnabled,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -86,13 +95,13 @@ fun ModsCard(
                 Ml2Buttons.Secondary(
                     text = "Disable All",
                     onClick = onDisableAllMods,
-                    enabled = enabled && mods.any { it.enabled },
+                    enabled = interactionsEnabled && mods.any { it.enabled },
                     modifier = Modifier.weight(1f)
                 )
                 Ml2Buttons.Secondary(
                     text = "Enable All",
                     onClick = onEnableAllMods,
-                    enabled = enabled && mods.any { !it.enabled },
+                    enabled = interactionsEnabled && mods.any { !it.enabled },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -114,11 +123,34 @@ fun ModsCard(
                         onMoveModToPosition = onMoveModToPosition,
                         onDeleteMod = onDeleteMod,
                         onViewModFiles = onViewModFiles,
-                        enabled = enabled
+                        enabled = interactionsEnabled
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ModsBusyRow(label: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(18.dp),
+            strokeWidth = 2.dp
+        )
+        Text(
+            text = label.ifBlank { "Working…" },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

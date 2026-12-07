@@ -68,6 +68,8 @@ data class DashboardUiState(
     val lastOperationStatus: String,
     val toast: UiToast? = null,
     val summaryText: String,
+    val modsOperationInProgress: Boolean = false,
+    val modsOperationLabel: String = "",
     val deploymentHealth: DeploymentHealth? = null,
     val mods: List<Mod>,
     val plugins: List<PluginEntry>,
@@ -341,7 +343,9 @@ private fun MainDashboardScreen(
                 onOpenOverwriteFolder = actions.onOpenOverwriteFolder,
                 onDisableAllMods = actions.onDisableAllMods,
                 onEnableAllMods = actions.onEnableAllMods,
-                enabled = uiEnabled
+                enabled = uiEnabled,
+                modsOperationInProgress = state.modsOperationInProgress,
+                modsOperationLabel = state.modsOperationLabel
             )
 
             EspCard(

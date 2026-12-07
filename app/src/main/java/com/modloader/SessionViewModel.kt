@@ -1335,16 +1335,38 @@ internal class SessionViewModel @JvmOverloads constructor(
     private val modActionWorkflowController by lazy {
         ModActionWorkflowController(
             runInBackground = { task -> runSessionOperation(task = task) },
-            onToggleModEnabled = { modId -> modManagementWorkflow.toggleModEnabled(modId) },
-            onMoveModUp = { modId -> modManagementWorkflow.moveModUp(modId) },
-            onMoveModDown = { modId -> modManagementWorkflow.moveModDown(modId) },
-            onMoveModToPosition = { modId, position ->
-                modManagementWorkflow.moveModToPosition(modId, position)
+            onToggleModEnabled = { modId ->
+                runTrackedModsOperation("Updating mod…") { modManagementWorkflow.toggleModEnabled(modId) }
             },
-            onSetAllModsEnabled = { enabled -> modManagementWorkflow.setAllModsEnabled(enabled) },
+            onMoveModUp = { modId ->
+                runTrackedModsOperation("Reordering mods…") { modManagementWorkflow.moveModUp(modId) }
+            },
+            onMoveModDown = { modId ->
+                runTrackedModsOperation("Reordering mods…") { modManagementWorkflow.moveModDown(modId) }
+            },
+            onMoveModToPosition = { modId, position ->
+                runTrackedModsOperation("Reordering mods…") {
+                    modManagementWorkflow.moveModToPosition(modId, position)
+                }
+            },
+            onSetAllModsEnabled = { enabled ->
+                runTrackedModsOperation(
+                    if (enabled) "Enabling all mods…" else "Disabling all mods…"
+                ) {
+                    modManagementWorkflow.setAllModsEnabled(enabled)
+                }
+            },
             onRequestDeleteMod = { mod -> showDeleteConfirmDialog(mod) },
-            onViewModFiles = { modId -> profileContentInspectionCoordinator.openModFilePreview(modId) },
-            onApplyModOrder = { orderedModIds -> modManagementWorkflow.applyModOrder(orderedModIds) }
+            onViewModFiles = { modId ->
+                runTrackedModsOperation("Reading mod files…") {
+                    profileContentInspectionCoordinator.openModFilePreview(modId)
+                }
+            },
+            onApplyModOrder = { orderedModIds ->
+                runTrackedModsOperation("Applying mod order…") {
+                    modManagementWorkflow.applyModOrder(orderedModIds)
+                }
+            }
         )
     }
     private val archiveImportWorkflowController: ArchiveImportWorkflowController by lazy {
@@ -2152,6 +2174,35 @@ internal class SessionViewModel @JvmOverloads constructor(
         )
     )
 
+    private fun beginModsOperation(label: String) {
+        runOnUiThread {
+            modsOperationInProgress = true
+            modsOperationLabel = label
+        }
+    }
+
+    private fun endModsOperation() {
+        runOnUiThread {
+            modsOperationInProgress = false
+            modsOperationLabel = ""
+        }
+    }
+
+    /**
+     * Runs a mod-list mutation on the background thread while publishing a busy
+     * state so the Mods card can show a loading animation. The engine save and
+     * plugin resync it performs are the slow part; dashboard refresh is another
+     * async hop and is not waited on.
+     */
+    private inline fun runTrackedModsOperation(label: String, block: () -> Unit) {
+        beginModsOperation(label)
+        try {
+            block()
+        } finally {
+            endModsOperation()
+        }
+    }
+
     private fun showDeleteConfirmDialog(mod: Mod) {
         runOnUiThread {
             pendingDeleteContext = captureProfileContext()
@@ -2171,7 +2222,11 @@ internal class SessionViewModel @JvmOverloads constructor(
             operationReporter.appendLog("Ignoring delete confirmation: profile, game or target changed.")
             return
         }
-        if (runSessionOperation { modManagementWorkflow.deleteInstalledMod(mod.id) }) {
+        if (runSessionOperation {
+                runTrackedModsOperation("Deleting mod…") {
+                    modManagementWorkflow.deleteInstalledMod(mod.id)
+                }
+            }) {
             cancelDelete()
         }
     }
