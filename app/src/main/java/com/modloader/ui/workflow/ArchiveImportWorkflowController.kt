@@ -7,8 +7,7 @@ internal class ArchiveImportWorkflowController(
     private val appendLog: (String) -> Unit,
     private val runInBackground: (() -> Unit) -> Boolean,
     private val handleImportedArchive: (File) -> Unit,
-    private val handleImportedArchiveUri: (Uri, String) -> Unit,
-    private val showArchiveLibrarySummary: () -> Unit
+    private val handleImportedArchiveUri: (Uri, String) -> Unit
 ) {
     /** Legacy filesystem entry point. The UI now uses the system document picker. */
     fun handleArchivePath(path: String?): Boolean {
@@ -29,12 +28,6 @@ internal class ArchiveImportWorkflowController(
     fun handleImportedUri(uri: Uri, displayName: String): Boolean {
         return runInBackground {
             handleImportedArchiveUri(uri, displayName)
-        }
-    }
-
-    fun requestArchiveLibrarySummary() {
-        runInBackground {
-            showArchiveLibrarySummary()
         }
     }
 }

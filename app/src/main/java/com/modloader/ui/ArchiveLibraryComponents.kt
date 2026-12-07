@@ -45,37 +45,6 @@ import com.modloader.ui.theme.Ml2Defaults
 import java.util.Locale
 
 @Composable
-fun ArchiveFolderSetupDialog(
-    onChooseFolder: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    SuiteScaledAlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text("Choose your mod archive folder")
-        },
-        text = {
-            Text(
-                "Select the folder where you keep downloaded mod archives. " +
-                    "ML2 will scan files directly inside it for ZIP, 7Z, and RAR archives " +
-                    "and remember the folder. When you install a mod, ML2 uses a temporary archive copy " +
-                    "rather than keeping another archive. The original file stays where it is."
-            )
-        },
-        confirmButton = {
-            Button(onClick = onChooseFolder) {
-                Text("Choose Folder")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
-}
-
-@Composable
 fun ArchiveLibraryPanelDialog(
     state: ArchiveBrowserUiState,
     operationInProgress: Boolean,

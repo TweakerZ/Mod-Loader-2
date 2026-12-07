@@ -3,38 +3,37 @@ package com.modloader.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.modloader.engine.index.ModFileFolderSummary
 import com.modloader.engine.index.ModFilePreview
 import com.modloader.engine.index.ModFilePreviewStatus
-import com.modloader.engine.overwrite.OverwriteEntry
 import com.modloader.ui.theme.Ml2Colors
-import com.modloader.ui.theme.Ml2Defaults
+import com.skyrimsuite.ui.SuiteCard
+import com.skyrimsuite.ui.SuiteDetailRow
+import com.skyrimsuite.ui.SuiteSectionHeader
 
 @Composable
 fun ModFilePreviewDialog(
     preview: ModFilePreview,
-    fullscreen: Boolean,
-    onClose: () -> Unit,
-    onToggleFullscreen: () -> Unit
+    onClose: () -> Unit
 ) {
     ScaledDialog(
         onDismissRequest = onClose,
@@ -50,45 +49,87 @@ fun ModFilePreviewDialog(
                 modifier = Modifier
                     .padding(16.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text(
-                    text = "Files: ${preview.modName}",
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleLarge
-                )
-
-                Text("Winning files: ${preview.winningFiles.size}")
-                Text("Winners are chosen by mod order; this does not check which files are currently in the game folders.",
-                    style = MaterialTheme.typography.bodySmall)
-                Text("Overwritten: ${preview.overwrittenFiles.size}")
-                Text("Data folder files: ${preview.dataFiles.size}")
-                Text("Game root files: ${preview.gameRootFiles.size}")
-                Text("Plugins: ${preview.pluginFiles.size}")
-                Text("Archives: ${preview.archiveFiles.size}")
-                Text("Config files: ${preview.configFiles.size}")
-
-                if (preview.gameRootFiles.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "This mod contains Game Root files. These deploy to the selected Game Root Folder, not the Data folder.",
-                        style = MaterialTheme.typography.bodySmall
+                        text = "Files",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Text(
+                        text = preview.modName,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
+                SuiteCard {
+                    SuiteDetailRow("Winning files", preview.winningFiles.size.toString())
+                    SuiteDetailRow("Overwritten", preview.overwrittenFiles.size.toString())
+                    SuiteDetailRow("Data folder files", preview.dataFiles.size.toString())
+                    SuiteDetailRow("Game root files", preview.gameRootFiles.size.toString())
+                    SuiteDetailRow("Plugins", preview.pluginFiles.size.toString())
+                    SuiteDetailRow("Archives", preview.archiveFiles.size.toString())
+                    SuiteDetailRow("Config files", preview.configFiles.size.toString())
+                }
+
+                Text(
+                    text = "Winners are chosen by mod order; this does not check which files are currently in the game folders.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (preview.gameRootFiles.isNotEmpty()) {
+                    SuiteCard(containerColor = MaterialTheme.colorScheme.errorContainer) {
+                        Text(
+                            text = "This mod contains Game Root files",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        Text(
+                            text = "These deploy to the selected Game Root Folder, not the Data folder.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+
+                SuiteSectionHeader(
+                    title = "Folders",
+                    subtitle = folderSubtitle(preview)
+                )
+
                 if (preview.folderSummaries.isEmpty()) {
-                    Text("No files found.")
+                    Text(
+                        text = "No files found.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 } else {
                     preview.folderSummaries.forEach { summary ->
                         FolderSummaryRow(summary)
                     }
                 }
 
-                Button(onClick = onClose) {
+                Button(
+                    onClick = onClose,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text("Close")
                 }
             }
         }
     }
+}
+
+private fun folderSubtitle(preview: ModFilePreview): String {
+    val folderCount = preview.folderSummaries.size
+    val fileCount = preview.entries.size
+    val folders = if (folderCount == 1) "1 folder" else "$folderCount folders"
+    val files = if (fileCount == 1) "1 file" else "$fileCount files"
+    return "$folders · $files"
 }
 
 @Composable
@@ -113,42 +154,75 @@ fun FolderSummaryRow(
         border = BorderStroke(1.dp, Ml2Colors.BorderDim)
     ) {
         Column(
-            modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = summary.displayName,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = summary.displayName,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (summary.isTopLevelFile) "Top-level file" else "Folder",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    text = summary.totalCount.toString(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
 
-            Text(
-                text = buildString {
-                    append("Total: ${summary.totalCount}")
-
-                    if (summary.dataFileCount > 0) append(" | Data: ${summary.dataFileCount}")
-                    if (summary.gameRootFileCount > 0) append(" | Root: ${summary.gameRootFileCount}")
-                    if (summary.winningCount > 0) append(" | Winning: ${summary.winningCount}")
-                    if (summary.overwrittenCount > 0) append(" | Overwritten: ${summary.overwrittenCount}")
-                    if (summary.notDeployedCount > 0) append(" | Not selected: ${summary.notDeployedCount}")
-                    if (summary.pluginCount > 0) append(" | Plugins: ${summary.pluginCount}")
-                    if (summary.archiveCount > 0) append(" | Archives: ${summary.archiveCount}")
-                    if (summary.configCount > 0) append(" | Config files: ${summary.configCount}")
-                    if (summary.setupCount > 0) append(" | Setup: ${summary.setupCount}")
-                    if (summary.documentationCount > 0) append(" | Docs: ${summary.documentationCount}")
-                    if (summary.optionalCount > 0) append(" | Optional: ${summary.optionalCount}")
-                    if (summary.ignoredCount > 0) append(" | Ignored: ${summary.ignoredCount}")
-                    if (summary.unknownCount > 0) append(" | Unknown: ${summary.unknownCount}")
-                },
-                style = MaterialTheme.typography.bodySmall
-            )
+            StatGrid(stats = folderStats(summary))
 
             if (summary.overwritingModNames.isNotEmpty()) {
-                Text(
-                    text = "Overwritten by: ${summary.overwritingModNames.joinToString(", ")}",
-                    style = MaterialTheme.typography.bodySmall
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Overwritten by",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(110.dp)
+                    )
+                    Text(
+                        text = summary.overwritingModNames.joinToString(", "),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
     }
 }
 
+private fun folderStats(summary: ModFileFolderSummary): List<Pair<String, Int>> = buildList {
+    fun addIfPositive(label: String, count: Int) {
+        if (count > 0) add(label to count)
+    }
+
+    addIfPositive("Data", summary.dataFileCount)
+    addIfPositive("Game root", summary.gameRootFileCount)
+    addIfPositive("Winning", summary.winningCount)
+    addIfPositive("Overwritten", summary.overwrittenCount)
+    addIfPositive("Not selected", summary.notDeployedCount)
+    addIfPositive("Plugins", summary.pluginCount)
+    addIfPositive("Archives", summary.archiveCount)
+    addIfPositive("Config", summary.configCount)
+    addIfPositive("Setup", summary.setupCount)
+    addIfPositive("Docs", summary.documentationCount)
+    addIfPositive("Optional", summary.optionalCount)
+    addIfPositive("Ignored", summary.ignoredCount)
+    addIfPositive("Unknown", summary.unknownCount)
+}

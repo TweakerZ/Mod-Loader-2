@@ -135,10 +135,10 @@ class UiWordingRuntimeTest {
         var closed = 0
         compose.setContent {
             Ml2Theme {
-                ModFilePreviewDialog(ModFilePreview("synthetic", "Synthetic mod", emptyList()), false, { closed++ }, {})
+                ModFilePreviewDialog(ModFilePreview("synthetic", "Synthetic mod", emptyList()), { closed++ })
             }
         }
-        compose.onNodeWithText("Winning files: 0").assertIsDisplayed()
+        compose.onNodeWithText("Winning files").assertIsDisplayed()
         compose.onNodeWithText("Winning/deployed: 0").assertDoesNotExist()
         compose.onNodeWithText("Winners are chosen by mod order; this does not check which files are currently in the game folders.")
             .performScrollTo().assertIsDisplayed()
@@ -174,7 +174,7 @@ internal object UiWordingFixtures {
         onNewProfileNameChanged = {}, onNewProfileGameChanged = {}, onCreateAdditionalProfile = {},
         onOpenProfileDialog = {}, onCloseProfileDialog = {}, onPickNewProfileTargetFolder = {}, onDeleteProfile = {},
         onToggleInstallerOption = {}, onConfirmInstaller = {}, onCancelInstaller = {}, onToggleInstallerFullscreen = {},
-        onViewModFiles = {}, onCloseModFilePreview = {}, onToggleModFilePreviewFullscreen = {}, onToggleSecondScreen = {},
+        onViewModFiles = {}, onCloseModFilePreview = {}, onToggleSecondScreen = {},
         onOpenModsFullscreen = {}, onOpenPluginsFullscreen = {}, onCloseFullscreenPanel = {},
         onOpenOverwriteFolder = {}, onCloseOverwriteFolder = {},
         onCancelArchiveImport = {})

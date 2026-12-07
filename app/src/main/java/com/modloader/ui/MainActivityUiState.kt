@@ -91,7 +91,6 @@ interface MainActivityUiState {
     var visibleModOverlaps: Map<String, ModOverlapSummary>
     var selectedModFilePreview: ModFilePreview?
     var showModFilePreviewDialog: Boolean
-    var modFilePreviewFullscreen: Boolean
     var fullscreenPanel: FullscreenPanel
     var showArchiveFolderSetupDialog: Boolean
     var archiveBrowserState: ArchiveBrowserUiState
@@ -234,7 +233,6 @@ internal class MutableMainActivityUiState : MainActivityUiState {
     override var visibleModOverlaps by mutableStateOf<Map<String, ModOverlapSummary>>(emptyMap())
     override var selectedModFilePreview by mutableStateOf<ModFilePreview?>(null)
     override var showModFilePreviewDialog by mutableStateOf(false)
-    override var modFilePreviewFullscreen by mutableStateOf(false)
     override var fullscreenPanel by mutableStateOf(FullscreenPanel.NONE)
     override var showArchiveFolderSetupDialog by mutableStateOf(false)
     override var archiveBrowserState by mutableStateOf(ArchiveBrowserUiState())
@@ -351,7 +349,6 @@ internal class MutableMainActivityUiState : MainActivityUiState {
             installerDialogFullscreen = installerDialogFullscreen,
             selectedModFilePreview = selectedModFilePreview,
             showModFilePreviewDialog = showModFilePreviewDialog,
-            modFilePreviewFullscreen = modFilePreviewFullscreen,
             secondScreenEnabled = secondScreenEnabled,
             fullscreenPanel = fullscreenPanel,
             overwriteEntries = overwriteEntries,

@@ -80,8 +80,6 @@ object CurrentGameIntent {
             data.toExtras().forEach { (key, value) -> putExtra(key, value) }
         }
 
-    fun requestIntent(): Intent = Intent(ACTION_REQUEST_CURRENT_GAME)
-
     /**
      * Sends [toIntent] explicitly to each package. Broadcasting to an installed
      * package needs no permission; unknown packages are simply skipped.

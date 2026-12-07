@@ -884,7 +884,6 @@ internal class SessionViewModel @JvmOverloads constructor(
             showModPreview = { preview ->
                 selectedModFilePreview = preview
                 showModFilePreviewDialog = true
-                modFilePreviewFullscreen = false
             },
             showOverwriteResult = { result ->
                 overwriteEntries = result.entries
@@ -1355,8 +1354,7 @@ internal class SessionViewModel @JvmOverloads constructor(
             handleImportedArchive = { file -> archiveImportExecutionWorkflow.importArchive(file) },
             handleImportedArchiveUri = { uri, displayName ->
                 archiveImportExecutionWorkflow.importArchive(uri, displayName)
-            },
-            showArchiveLibrarySummary = { developerDiagnosticsCoordinator.buildArchiveLibrarySummary() }
+            }
         )
     }
     private val folderPickerWorkflowController by lazy {
@@ -1851,10 +1849,6 @@ internal class SessionViewModel @JvmOverloads constructor(
             closeModFilePreview = {
                 selectedModFilePreview = null
                 showModFilePreviewDialog = false
-                modFilePreviewFullscreen = false
-            },
-            toggleModFilePreviewFullscreen = {
-                modFilePreviewFullscreen = !modFilePreviewFullscreen
             }
         )
     }

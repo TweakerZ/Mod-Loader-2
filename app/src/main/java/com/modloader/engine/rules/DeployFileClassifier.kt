@@ -43,10 +43,6 @@ class DeployFileClassifier {
         return scope == DeployScope.DATA
     }
 
-    fun isGameRootDeployable(scope: DeployScope): Boolean {
-        return scope == DeployScope.GAME_ROOT
-    }
-
     fun isDeployable(scope: DeployScope): Boolean {
         return scope == DeployScope.DATA || scope == DeployScope.GAME_ROOT
     }

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -36,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.modloader.engine.flags.ModFlag
+import com.modloader.engine.index.ModContentEntry
 import com.modloader.engine.index.ModContentIndex
 import com.modloader.engine.index.ModOverlapSummary
 import com.modloader.engine.index.OverlappingMod
@@ -128,86 +128,89 @@ fun ModContentSummary(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text("Mod Contents", fontWeight = FontWeight.Bold)
 
-        Text("Deployable files: ${contentIndex.deployableFiles.size}")
-        Text("Data folder files: ${contentIndex.dataFiles.size}")
-        Text("Game root files: ${contentIndex.gameRootFiles.size}")
-        Text("Plugins: ${contentIndex.plugins.size}")
-        Text("Archives: ${contentIndex.archives.size}")
-        Text("Config files: ${contentIndex.configs.size}")
-        Text("Setup files: ${contentIndex.setupOnlyFiles.size}")
-        Text("Documentation files: ${contentIndex.documentationFiles.size}")
-        Text("Optional modules: ${contentIndex.optionalModules.size}")
-        Text("Ignored files: ${contentIndex.ignoredFiles.size}")
-        Text("Unknown files: ${contentIndex.unknownFiles.size}")
+        StatGrid(
+            stats = listOf(
+                "Deployable" to contentIndex.deployableFiles.size,
+                "Data folder" to contentIndex.dataFiles.size,
+                "Game root" to contentIndex.gameRootFiles.size,
+                "Plugins" to contentIndex.plugins.size,
+                "Archives" to contentIndex.archives.size,
+                "Config" to contentIndex.configs.size,
+                "Setup" to contentIndex.setupOnlyFiles.size,
+                "Docs" to contentIndex.documentationFiles.size,
+                "Optional" to contentIndex.optionalModules.size,
+                "Ignored" to contentIndex.ignoredFiles.size,
+                "Unknown" to contentIndex.unknownFiles.size
+            )
+        )
 
-        if (contentIndex.plugins.isNotEmpty()) {
-            Spacer(Modifier.height(4.dp))
-            Text("Plugins:", fontWeight = FontWeight.Bold)
-            contentIndex.plugins.take(5).forEach {
+        ContentEntryList(title = "Plugins", entries = contentIndex.plugins)
+        ContentEntryList(title = "Archives", entries = contentIndex.archives)
+        ContentEntryList(title = "Config files", entries = contentIndex.configs)
+        ContentEntryList(title = "Game root files", entries = contentIndex.gameRootFiles, limit = 8)
+        ContentEntryList(title = "Optional", entries = contentIndex.optionalModules, showReason = true)
+        ContentEntryList(title = "Unknown", entries = contentIndex.unknownFiles, showReason = true)
+    }
+}
+
+@Composable
+private fun ContentEntryList(
+    title: String,
+    entries: List<ModContentEntry>,
+    limit: Int = 5,
+    showReason: Boolean = false
+) {
+    if (entries.isEmpty()) return
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = entries.size.toString(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        entries.take(limit).forEach { entry ->
+            Text(
+                text = entry.normalizedPath,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (showReason) {
                 Text(
-                    text = it.normalizedPath,
-                    style = MaterialTheme.typography.bodySmall
+                    text = entry.reason,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
 
-        if (contentIndex.archives.isNotEmpty()) {
-            Spacer(Modifier.height(4.dp))
-            Text("Archives:", fontWeight = FontWeight.Bold)
-            contentIndex.archives.take(5).forEach {
-                Text(
-                    text = it.normalizedPath,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
-
-        if (contentIndex.configs.isNotEmpty()) {
-            Spacer(Modifier.height(4.dp))
-            Text("Config files:", fontWeight = FontWeight.Bold)
-            contentIndex.configs.take(5).forEach {
-                Text(
-                    text = it.normalizedPath,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
-
-        if (contentIndex.gameRootFiles.isNotEmpty()) {
-            Spacer(Modifier.height(4.dp))
-            Text("Game Root files:", fontWeight = FontWeight.Bold)
-            contentIndex.gameRootFiles.take(8).forEach {
-                Text(
-                    text = it.normalizedPath,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
-
-        if (contentIndex.optionalModules.isNotEmpty()) {
-            Spacer(Modifier.height(4.dp))
-            Text("Optional:", fontWeight = FontWeight.Bold)
-            contentIndex.optionalModules.take(5).forEach {
-                Text(
-                    text = "${it.normalizedPath} — ${it.reason}",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
-
-        if (contentIndex.unknownFiles.isNotEmpty()) {
-            Spacer(Modifier.height(4.dp))
-            Text("Unknown:", fontWeight = FontWeight.Bold)
-            contentIndex.unknownFiles.take(5).forEach {
-                Text(
-                    text = "${it.normalizedPath} — ${it.reason}",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
+        val remaining = entries.size - limit
+        if (remaining > 0) {
+            Text(
+                text = "+$remaining more",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -301,20 +304,18 @@ private fun ModOverlapDetails(
 ) {
     if (overlap.isEmpty) return
 
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (overlap.overwrites.isNotEmpty()) {
-            Text(
-                text = "Overwrites ${describeMods(overlap.overwrites.size)}: " +
-                    formatOverlappingMods(overlap.overwrites),
-                style = MaterialTheme.typography.bodySmall
+            DetailLine(
+                label = "Overwrites",
+                value = formatOverlappingMods(overlap.overwrites)
             )
         }
 
         if (overlap.overwrittenBy.isNotEmpty()) {
-            Text(
-                text = "Overwritten by ${describeMods(overlap.overwrittenBy.size)}: " +
-                    formatOverlappingMods(overlap.overwrittenBy),
-                style = MaterialTheme.typography.bodySmall
+            DetailLine(
+                label = "Overwritten by",
+                value = formatOverlappingMods(overlap.overwrittenBy)
             )
         }
     }
@@ -513,10 +514,7 @@ fun CompactModRow(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Text(
-                        text = "Path: ${mod.installPath}",
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    DetailLine(label = "Install path", value = mod.installPath)
 
                     if (contentIndex != null) {
                         ModContentSummary(contentIndex)

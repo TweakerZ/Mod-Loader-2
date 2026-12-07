@@ -162,7 +162,6 @@ internal class DashboardActionBindings(
             onToggleInstallerFullscreen = previewDialogActionWorkflowController::toggleInstallerFullscreen,
             onViewModFiles = modActionWorkflowController::viewModFiles,
             onCloseModFilePreview = previewDialogActionWorkflowController::closeModFilePreview,
-            onToggleModFilePreviewFullscreen = previewDialogActionWorkflowController::toggleModFilePreviewFullscreen,
             onToggleSecondScreen = secondScreenPluginCoordinator::toggle,
             onOpenModsFullscreen = fullscreenPanelActionWorkflowController::openModsFullscreen,
             onOpenPluginsFullscreen = fullscreenPanelActionWorkflowController::openPluginsFullscreen,

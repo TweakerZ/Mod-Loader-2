@@ -1,6 +1,5 @@
 package com.modloader.ui.theme
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -32,14 +31,6 @@ import com.skyrimsuite.ui.theme.SkyrimSuiteTheme
  * instrumented tests still reference the old splash colour, and because
  * [Ml2Colors] has to resolve to *something* if it is ever read outside a theme.
  */
-enum class Ml2ThemeId {
-    CarbonRed,
-    PipBoyGreen,
-    SkyrimNordic,
-    OblivionGold,
-    FnvAmber
-}
-
 data class Ml2Palette(
     val background: Color,
     val backgroundRaised: Color,
@@ -93,117 +84,6 @@ object Ml2Palettes {
         textDim = Color(0xFF827B70)
     )
 
-    val PipBoyGreen = Ml2Palette(
-        background = Color(0xFF020703),
-        backgroundRaised = Color(0xFF071008),
-
-        surface = Color(0xFF0B150D),
-        surfaceRaised = Color(0xFF102014),
-        surfacePanel = Color(0xFF162A1A),
-        buttonSurface = Color(0xFF1B3420),
-
-        borderDim = Color(0xFF304238),
-        borderHot = Color(0xFF48D66B),
-        glow = Color(0xFF61FF7D),
-
-        primary = Color(0xFF65F07C),
-        primarySoft = Color(0xFF45B95A),
-        primaryDark = Color(0xFF174821),
-        primaryButton = Color(0xFF216B31),
-
-        amber = Color(0xFFD8C96B),
-        green = Color(0xFF65F07C),
-
-        text = Color(0xFFD9FFD7),
-        textMuted = Color(0xFFA9C9A6),
-        textDim = Color(0xFF6F846E)
-    )
-
-    val SkyrimNordic = Ml2Palette(
-        background = Color(0xFF05070A),
-        backgroundRaised = Color(0xFF0B1015),
-
-        surface = Color(0xFF111820),
-        surfaceRaised = Color(0xFF18222D),
-        surfacePanel = Color(0xFF22303C),
-        buttonSurface = Color(0xFF263542),
-
-        borderDim = Color(0xFF3A4856),
-        borderHot = Color(0xFF8FB6D9),
-        glow = Color(0xFFA7D8FF),
-
-        primary = Color(0xFFAED2EC),
-        primarySoft = Color(0xFF7EAACB),
-        primaryDark = Color(0xFF1E3B52),
-        primaryButton = Color(0xFF2B5878),
-
-        amber = Color(0xFFD1B06A),
-        green = Color(0xFF83C995),
-
-        text = Color(0xFFE8EEF2),
-        textMuted = Color(0xFFB4C0C8),
-        textDim = Color(0xFF7D8A94)
-    )
-
-    val OblivionGold = Ml2Palette(
-        background = Color(0xFF080604),
-        backgroundRaised = Color(0xFF120D08),
-
-        surface = Color(0xFF17110A),
-        surfaceRaised = Color(0xFF21180D),
-        surfacePanel = Color(0xFF2B2113),
-        buttonSurface = Color(0xFF352819),
-
-        borderDim = Color(0xFF4B3B24),
-        borderHot = Color(0xFFD9A943),
-        glow = Color(0xFFFFC85A),
-
-        primary = Color(0xFFE3B24E),
-        primarySoft = Color(0xFFB88936),
-        primaryDark = Color(0xFF604113),
-        primaryButton = Color(0xFF8A5F1F),
-
-        amber = Color(0xFFE3B24E),
-        green = Color(0xFF90BD73),
-
-        text = Color(0xFFF3E7D1),
-        textMuted = Color(0xFFC7B99D),
-        textDim = Color(0xFF8D806A)
-    )
-
-    val FnvAmber = Ml2Palette(
-        background = Color(0xFF070503),
-        backgroundRaised = Color(0xFF100B05),
-
-        surface = Color(0xFF15100A),
-        surfaceRaised = Color(0xFF21170C),
-        surfacePanel = Color(0xFF2B1F10),
-        buttonSurface = Color(0xFF332612),
-
-        borderDim = Color(0xFF4A3920),
-        borderHot = Color(0xFFE08B2D),
-        glow = Color(0xFFFF9C30),
-
-        primary = Color(0xFFF1993A),
-        primarySoft = Color(0xFFC77424),
-        primaryDark = Color(0xFF5A2C0A),
-        primaryButton = Color(0xFF8E4611),
-
-        amber = Color(0xFFF1993A),
-        green = Color(0xFF8CCB73),
-
-        text = Color(0xFFF2DFC1),
-        textMuted = Color(0xFFC2A984),
-        textDim = Color(0xFF877459)
-    )
-
-    fun forTheme(themeId: Ml2ThemeId): Ml2Palette = when (themeId) {
-        Ml2ThemeId.CarbonRed -> CarbonRed
-        Ml2ThemeId.PipBoyGreen -> PipBoyGreen
-        Ml2ThemeId.SkyrimNordic -> SkyrimNordic
-        Ml2ThemeId.OblivionGold -> OblivionGold
-        Ml2ThemeId.FnvAmber -> FnvAmber
-    }
 }
 
 /**
@@ -339,31 +219,6 @@ object Ml2Defaults {
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface
     )
-}
-
-@Composable
-fun Ml2GlowPanel(
-    modifier: Modifier = Modifier,
-    hot: Boolean = false,
-    content: @Composable () -> Unit
-) {
-    Card(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = if (hot) {
-                MaterialTheme.colorScheme.surfaceContainerHigh
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            },
-            contentColor = MaterialTheme.colorScheme.onSurface
-        ),
-        border = if (hot) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            content()
-        }
-    }
 }
 
 object Ml2Buttons {

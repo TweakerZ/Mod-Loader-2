@@ -103,14 +103,3 @@ fun QuickStartCard() {
         }
     }
 }
-
-/** Small inset note used at the bottom of the settings sheet. */
-@Composable
-fun SettingsFootnote(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.fillMaxWidth()
-    )
-}

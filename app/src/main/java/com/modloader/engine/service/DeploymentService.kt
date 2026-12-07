@@ -987,7 +987,4 @@ internal class DeploymentService(
 
     internal fun rootTargetIdentity(gameId: String): DeploymentTargetIdentity =
         resolveDeploymentTargets(gameId).root.identity
-
-    internal fun targetScopedFileName(prefix: String, gameId: String): String =
-        buildTargetScopedFileNameForIdentity(prefix, dataTargetIdentity(gameId))
 }

@@ -2,8 +2,7 @@ package com.modloader.ui.workflow
 
 internal class PreviewDialogActionWorkflowController(
     private val toggleInstallerFullscreen: () -> Unit,
-    private val closeModFilePreview: () -> Unit,
-    private val toggleModFilePreviewFullscreen: () -> Unit
+    private val closeModFilePreview: () -> Unit
 ) {
 
     fun toggleInstallerFullscreen() {
@@ -12,9 +11,5 @@ internal class PreviewDialogActionWorkflowController(
 
     fun closeModFilePreview() {
         closeModFilePreview.invoke()
-    }
-
-    fun toggleModFilePreviewFullscreen() {
-        toggleModFilePreviewFullscreen.invoke()
     }
 }

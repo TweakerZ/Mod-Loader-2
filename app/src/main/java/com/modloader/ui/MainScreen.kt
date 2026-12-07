@@ -106,7 +106,6 @@ data class DashboardUiState(
     val installerDialogFullscreen: Boolean,
     val selectedModFilePreview: ModFilePreview?,
     val showModFilePreviewDialog: Boolean,
-    val modFilePreviewFullscreen: Boolean,
     val secondScreenEnabled: Boolean,
     val fullscreenPanel: FullscreenPanel,
     val overwriteEntries: List<OverwriteEntry>,
@@ -192,7 +191,6 @@ data class DashboardActions(
 
     val onViewModFiles: (String) -> Unit,
     val onCloseModFilePreview: () -> Unit,
-    val onToggleModFilePreviewFullscreen: () -> Unit,
 
     val onToggleSecondScreen: () -> Unit,
 
@@ -567,9 +565,7 @@ fun ModLoader2Screen(
     if (state.showModFilePreviewDialog && state.selectedModFilePreview != null) {
         ModFilePreviewDialog(
             preview = state.selectedModFilePreview,
-            fullscreen = false,
-            onClose = actions.onCloseModFilePreview,
-            onToggleFullscreen = {}
+            onClose = actions.onCloseModFilePreview
         )
     }
 
