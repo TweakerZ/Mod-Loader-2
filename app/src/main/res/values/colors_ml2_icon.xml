@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Adaptive icon background: suite primary (light). The white glyph sits on it. -->
+    <!-- Pre-Android-12 fallback: suite primary with a white glyph. -->
     <color name="ml2_launcher_background">#FF2E6A5B</color>
+    <color name="ml2_icon_glyph">#FFFFFFFF</color>
 </resources>

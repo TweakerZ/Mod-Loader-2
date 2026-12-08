@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ Monet: the background is the wallpaper accent tone and the
+         glyph is its opposite tone, so the icon follows the device palette. -->
+    <color name="ml2_launcher_background">@android:color/system_accent1_200</color>
+    <color name="ml2_icon_glyph">@android:color/system_accent1_900</color>
+</resources>

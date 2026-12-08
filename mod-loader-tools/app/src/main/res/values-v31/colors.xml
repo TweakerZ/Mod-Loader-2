@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ Monet: background/glyph follow the wallpaper accent tones. -->
+    <color name="ml_tools_launcher_background">@android:color/system_accent1_200</color>
+    <color name="ml_tools_icon_glyph">@android:color/system_accent1_900</color>
+</resources>
