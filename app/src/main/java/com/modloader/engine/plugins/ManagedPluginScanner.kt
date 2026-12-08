@@ -49,6 +49,8 @@ class ManagedPluginScanner {
     }
 
     private fun findPluginPaths(modRoot: File): List<String> {
+        PluginPathCache.get(modRoot)?.let { return it }
+
         val results = mutableListOf<String>()
 
         modRoot.walkTopDown()
@@ -69,6 +71,7 @@ class ManagedPluginScanner {
                 }
             }
 
+        PluginPathCache.put(modRoot.absolutePath, modRoot.lastModified(), results)
         return results
     }
 

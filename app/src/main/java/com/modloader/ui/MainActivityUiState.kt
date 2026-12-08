@@ -89,8 +89,6 @@ interface MainActivityUiState {
     var visibleModContentIndexes: Map<String, ModContentIndex>
     var visibleModFlags: Map<String, Set<ModFlag>>
     var visibleModOverlaps: Map<String, ModOverlapSummary>
-    var modsOperationInProgress: Boolean
-    var modsOperationLabel: String
     var selectedModFilePreview: ModFilePreview?
     var showModFilePreviewDialog: Boolean
     var fullscreenPanel: FullscreenPanel
@@ -233,8 +231,6 @@ internal class MutableMainActivityUiState : MainActivityUiState {
     override var visibleModContentIndexes by mutableStateOf<Map<String, ModContentIndex>>(emptyMap())
     override var visibleModFlags by mutableStateOf<Map<String, Set<ModFlag>>>(emptyMap())
     override var visibleModOverlaps by mutableStateOf<Map<String, ModOverlapSummary>>(emptyMap())
-    override var modsOperationInProgress by mutableStateOf(false)
-    override var modsOperationLabel by mutableStateOf("")
     override var selectedModFilePreview by mutableStateOf<ModFilePreview?>(null)
     override var showModFilePreviewDialog by mutableStateOf(false)
     override var fullscreenPanel by mutableStateOf(FullscreenPanel.NONE)
@@ -292,8 +288,6 @@ internal class MutableMainActivityUiState : MainActivityUiState {
             toast = toast,
             operationHistory = operationHistoryPresentation,
             summaryText = summaryText,
-            modsOperationInProgress = modsOperationInProgress,
-            modsOperationLabel = modsOperationLabel,
             deploymentHealth = health,
             mods = visibleMods,
             plugins = visiblePlugins,

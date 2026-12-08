@@ -44,7 +44,8 @@ class ModManagementWorkflowTest {
 
         assertEquals(listOf("first", "third", "second"), engine.savedMods.map { it.id })
         assertEquals(listOf(1, 2, 3), engine.savedMods.map { it.priority })
-        assertEquals(1, engine.syncCount)
+        // Reordering changes mod priority only; the plugin list is unchanged.
+        assertEquals(0, engine.syncCount)
         assertEquals(1, harness.refreshCount)
     }
 
@@ -127,7 +128,7 @@ class ModManagementWorkflowTest {
         harness.workflow.applyModOrder(order)
 
         assertEquals(order, engine.appliedOrder)
-        assertEquals(1, engine.syncCount)
+        assertEquals(0, engine.syncCount)
         assertEquals(1, harness.refreshCount)
         assertEquals(listOf("Applied dragged mod order."), harness.logs)
     }
@@ -146,7 +147,7 @@ class ModManagementWorkflowTest {
             engine.savedMods.map { it.id }
         )
         assertEquals(listOf(1, 2, 3, 4, 5, 6), engine.savedMods.map { it.priority })
-        assertEquals(1, engine.syncCount)
+        assertEquals(0, engine.syncCount)
         assertEquals(1, harness.refreshCount)
         assertTrue(harness.logs.contains("Moved mod1 to position 5"))
     }

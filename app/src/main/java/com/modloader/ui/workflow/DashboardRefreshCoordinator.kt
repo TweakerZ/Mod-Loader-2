@@ -29,24 +29,41 @@ internal class DashboardRefreshCoordinator(
         val context = state.deploymentHealthContextKey()
         dispatch {
             if (revision != refreshRevision.get()) return@dispatch
-            val result = buildResult { base ->
-                runOnUiThread {
-                    if (revision != refreshRevision.get() ||
-                        context != state.deploymentHealthContextKey()
-                    ) {
-                        return@runOnUiThread
-                    }
-                    publishBase(base)
-                }
-            } ?: return@dispatch
+            runBuild(revision, context)
+        }
+        return true
+    }
+
+    /**
+     * Runs the refresh on the calling (background) thread and returns only after
+     * content indexing and health collection have finished. Used by mod-list
+     * actions so their busy indicator covers the indexing work instead of
+     * leaving later taps queued behind it.
+     */
+    fun refreshBlocking(): Boolean {
+        val revision = refreshRevision.incrementAndGet()
+        val context = state.deploymentHealthContextKey()
+        return runBuild(revision, context)
+    }
+
+    private fun runBuild(revision: Long, context: List<String>): Boolean {
+        val result = buildResult { base ->
             runOnUiThread {
                 if (revision != refreshRevision.get() ||
                     context != state.deploymentHealthContextKey()
                 ) {
                     return@runOnUiThread
                 }
-                publish(result)
+                publishBase(base)
             }
+        } ?: return false
+        runOnUiThread {
+            if (revision != refreshRevision.get() ||
+                context != state.deploymentHealthContextKey()
+            ) {
+                return@runOnUiThread
+            }
+            publish(result)
         }
         return true
     }

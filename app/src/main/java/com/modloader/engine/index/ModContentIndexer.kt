@@ -1,6 +1,7 @@
 package com.modloader.engine.index
 
 import com.modloader.engine.model.Mod
+import com.modloader.engine.plugins.PluginPathCache
 import com.modloader.engine.util.PathUtils
 import com.modloader.engine.rules.DeployFileClassifier
 import java.io.File
@@ -20,7 +21,25 @@ class ModContentIndexer {
             )
         }
 
-        val entries = root.walkTopDown()
+        // Classification depends only on the tree. Reuse it across refreshes and
+        // invalidate when ML2 promotes a freshly staged install over the folder
+        // (which changes its modification time).
+        val stamp = root.lastModified()
+        val entries = IndexCache.get(mod.installPath, stamp)
+            ?: scanEntries(root).also { scanned ->
+                IndexCache.put(mod.installPath, stamp, scanned)
+                warmPluginPathCache(root, stamp, scanned)
+            }
+
+        return ModContentIndex(
+            modId = mod.id,
+            modName = mod.name,
+            entries = entries
+        )
+    }
+
+    private fun scanEntries(root: File): List<ModContentEntry> =
+        root.walkTopDown()
             .filter { it.isFile }
             .mapNotNull { file ->
                 val relative = file.relativeTo(root).path.replace("\\", "/")
@@ -29,11 +48,55 @@ class ModContentIndexer {
             }
             .toList()
 
-        return ModContentIndex(
-            modId = mod.id,
-            modName = mod.name,
-            entries = entries
-        )
+    /**
+     * The plugin sync also needs the plugin paths, and it used to walk every
+     * mod again. Warm its cache from this scan so enable/disable/delete do not
+     * pay for a second full-library walk.
+     */
+    private fun warmPluginPathCache(
+        root: File,
+        stamp: Long,
+        entries: List<ModContentEntry>
+    ) {
+        val pluginPaths = entries.asSequence()
+            .map { it.normalizedPath }
+            .filter { path -> isPluginPath(path) && !isIgnoredPath(path) }
+            .toList()
+        PluginPathCache.put(root.absolutePath, stamp, pluginPaths)
+    }
+
+    private fun isPluginPath(path: String): Boolean {
+        val lower = path.lowercase()
+        return lower.endsWith(".esp") || lower.endsWith(".esm") || lower.endsWith(".esl")
+    }
+
+    private fun isIgnoredPath(path: String): Boolean =
+        path.split('/').any { it.equals("__macosx", ignoreCase = true) || it.startsWith(".") }
+
+    private object IndexCache {
+        private const val MAX_ENTRIES = 128
+
+        private data class Cached(val stamp: Long, val entries: List<ModContentEntry>)
+
+        private val entries = object : java.util.LinkedHashMap<String, Cached>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Cached>?): Boolean =
+                size > MAX_ENTRIES
+        }
+
+        @Synchronized
+        fun get(path: String, stamp: Long): List<ModContentEntry>? {
+            val cached = entries[path] ?: return null
+            if (cached.stamp != stamp) {
+                entries.remove(path)
+                return null
+            }
+            return cached.entries
+        }
+
+        @Synchronized
+        fun put(path: String, stamp: Long, value: List<ModContentEntry>) {
+            entries[path] = Cached(stamp, value)
+        }
     }
 
     private fun classify(originalPath: String, normalizedPath: String): ModContentEntry {

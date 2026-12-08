@@ -1328,7 +1328,7 @@ internal class SessionViewModel @JvmOverloads constructor(
             appendLog = { message -> operationReporter.appendLog(message) },
             appendError = { message, throwable -> operationReporter.appendError(message, throwable) },
             updateLastOperationStatus = { status -> lastOperationStatus = status },
-            refreshDashboard = dashboardRefreshCoordinator::refresh,
+            refreshDashboard = { dashboardRefreshCoordinator.refreshBlocking() },
             showToast = ::notifyToast
         )
     }
@@ -1336,34 +1336,41 @@ internal class SessionViewModel @JvmOverloads constructor(
         ModActionWorkflowController(
             runInBackground = { task -> runSessionOperation(task = task) },
             onToggleModEnabled = { modId ->
-                runTrackedModsOperation("Updating mod…") { modManagementWorkflow.toggleModEnabled(modId) }
+                runTrackedModsOperation("Updating mod…", "Mod updated.") {
+                    modManagementWorkflow.toggleModEnabled(modId)
+                }
             },
             onMoveModUp = { modId ->
-                runTrackedModsOperation("Reordering mods…") { modManagementWorkflow.moveModUp(modId) }
+                runTrackedModsOperation("Reordering mods…", "Mod order updated.") {
+                    modManagementWorkflow.moveModUp(modId)
+                }
             },
             onMoveModDown = { modId ->
-                runTrackedModsOperation("Reordering mods…") { modManagementWorkflow.moveModDown(modId) }
+                runTrackedModsOperation("Reordering mods…", "Mod order updated.") {
+                    modManagementWorkflow.moveModDown(modId)
+                }
             },
             onMoveModToPosition = { modId, position ->
-                runTrackedModsOperation("Reordering mods…") {
+                runTrackedModsOperation("Reordering mods…", "Mod order updated.") {
                     modManagementWorkflow.moveModToPosition(modId, position)
                 }
             },
             onSetAllModsEnabled = { enabled ->
                 runTrackedModsOperation(
-                    if (enabled) "Enabling all mods…" else "Disabling all mods…"
+                    if (enabled) "Enabling all mods…" else "Disabling all mods…",
+                    "Mods updated."
                 ) {
                     modManagementWorkflow.setAllModsEnabled(enabled)
                 }
             },
             onRequestDeleteMod = { mod -> showDeleteConfirmDialog(mod) },
             onViewModFiles = { modId ->
-                runTrackedModsOperation("Reading mod files…") {
+                runTrackedModsOperation("Reading mod files…", "Mod files ready.") {
                     profileContentInspectionCoordinator.openModFilePreview(modId)
                 }
             },
             onApplyModOrder = { orderedModIds ->
-                runTrackedModsOperation("Applying mod order…") {
+                runTrackedModsOperation("Applying mod order…", "Mod order applied.") {
                     modManagementWorkflow.applyModOrder(orderedModIds)
                 }
             }
@@ -2174,32 +2181,26 @@ internal class SessionViewModel @JvmOverloads constructor(
         )
     )
 
-    private fun beginModsOperation(label: String) {
-        runOnUiThread {
-            modsOperationInProgress = true
-            modsOperationLabel = label
-        }
-    }
-
-    private fun endModsOperation() {
-        runOnUiThread {
-            modsOperationInProgress = false
-            modsOperationLabel = ""
-        }
-    }
-
     /**
-     * Runs a mod-list mutation on the background thread while publishing a busy
-     * state so the Mods card can show a loading animation. The engine save and
-     * plugin resync it performs are the slow part; dashboard refresh is another
-     * async hop and is not waited on.
+     * Runs a mod-list mutation and its follow-up refresh/indexing under the
+     * global operation state, so the same busy bar used by deploy, import and
+     * install stays visible until indexing finishes and later taps are not
+     * silently queued behind it.
      */
-    private inline fun runTrackedModsOperation(label: String, block: () -> Unit) {
-        beginModsOperation(label)
+    private inline fun runTrackedModsOperation(
+        label: String,
+        successText: String,
+        block: () -> Unit
+    ) {
+        operationReporter.beginOperation(label)
+        var completed = false
         try {
             block()
+            completed = true
         } finally {
-            endModsOperation()
+            if (completed) {
+                operationReporter.finishOperation(successText)
+            }
         }
     }
 
@@ -2223,7 +2224,7 @@ internal class SessionViewModel @JvmOverloads constructor(
             return
         }
         if (runSessionOperation {
-                runTrackedModsOperation("Deleting mod…") {
+                runTrackedModsOperation("Deleting mod…", "Delete finished.") {
                     modManagementWorkflow.deleteInstalledMod(mod.id)
                 }
             }) {

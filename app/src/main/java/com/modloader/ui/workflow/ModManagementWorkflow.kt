@@ -77,7 +77,6 @@ internal class ModManagementWorkflow(
 
             engine.saveCurrentMods(normalizePriorities(mods))
             appendLog("Moved up: $modId")
-            engine.syncPlugins()
             refreshDashboard()
         }
     }
@@ -98,7 +97,6 @@ internal class ModManagementWorkflow(
 
             engine.saveCurrentMods(normalizePriorities(mods))
             appendLog("Moved down: $modId")
-            engine.syncPlugins()
             refreshDashboard()
         }
     }
@@ -137,7 +135,6 @@ internal class ModManagementWorkflow(
 
             engine.saveCurrentMods(normalizePriorities(mods))
             appendLog("Moved $modId to position ${targetIndex + 1}")
-            engine.syncPlugins()
             refreshDashboard()
         }
     }
@@ -209,7 +206,6 @@ internal class ModManagementWorkflow(
         withEngine { engine ->
             try {
                 engine.applyModPriorityOrder(orderedModIds)
-                engine.syncPlugins()
                 appendLog("Applied dragged mod order.")
                 refreshDashboard()
             } catch (e: Exception) {
