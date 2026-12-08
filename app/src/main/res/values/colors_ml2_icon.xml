@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ml2_launcher_background">#FFFFFFFF</color>
+    <!-- Adaptive icon background: suite primary (light). The white glyph sits on it. -->
+    <color name="ml2_launcher_background">#FF2E6A5B</color>
 </resources>

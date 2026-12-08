@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="tools_window_background">#FFF6FBF7</color>
+    <!-- Adaptive icon background: suite tertiary (light). White glyph sits on it. -->
+    <color name="ml_tools_launcher_background">#FF42627B</color>
 </resources>

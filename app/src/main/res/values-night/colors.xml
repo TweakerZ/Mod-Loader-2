@@ -2,4 +2,6 @@
 <resources>
     <!-- Suite dark fallback surface; matches SuiteDarkScheme.background. -->
     <color name="ml2_window_background">#FF0F1512</color>
+    <!-- Adaptive icon background: suite primary container (dark). -->
+    <color name="ml2_launcher_background">#FF0D5041</color>
 </resources>
