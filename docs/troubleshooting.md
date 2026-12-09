@@ -49,9 +49,10 @@ recovery or its records cannot be read.
 Confirm the enabled mod actually contains the plugin and that the plugin is
 supported by the selected game.
 
-For Skyrim Legendary Edition, inspect `plugins.txt` and `loadorder.txt` behavior.
-For Oblivion, Fallout 3, Fallout: New Vegas, and TTW, ordering is applied through
-plugin modification timestamps and requires a writable Data folder.
+For Skyrim Legendary Edition, Fallout 3, and Fallout: New Vegas, inspect
+`plugins.txt` and `loadorder.txt` behavior.
+For Oblivion, ordering is applied through plugin modification timestamps and
+requires a writable Data folder.
 
 Review ML2's plugin warnings before changing files manually.
 

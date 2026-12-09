@@ -118,8 +118,8 @@ selected game supports them.
 
 Plugin activation and ordering are specific to each game:
 
-- Skyrim Legendary Edition writes enabled plugins to `plugins.txt` and preserves the complete selected order in `loadorder.txt`.
-- Oblivion, Fallout 3, Fallout: New Vegas, and TTW write enabled plugins to `plugins.txt` and apply the selected order through plugin modification timestamps.
+- Skyrim Legendary Edition, Fallout 3, and Fallout: New Vegas write enabled plugins to `plugins.txt` and preserve the complete selected order in `loadorder.txt`.
+- Oblivion writes enabled plugins to `plugins.txt` and applies the selected order through plugin modification timestamps.
 
 Timestamp ordering requires a valid writable Data folder. ML2 preflights the
 complete plugin set before changing plugin output or timestamps.
