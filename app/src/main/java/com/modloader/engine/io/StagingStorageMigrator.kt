@@ -5,7 +5,7 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Relocates SML's app-private data into the user-chosen staging folder.
+ * Relocates ML2's app-private data into the user-chosen staging folder.
  *
  * This runs when a staging folder is first chosen and again whenever the user
  * changes it. The stored mod libraries, profiles, shared state, archive library,

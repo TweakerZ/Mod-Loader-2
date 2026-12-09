@@ -82,6 +82,9 @@ internal class DashboardRefreshCoordinator(
             state.pendingEspHasChanges
         )
         state.summaryText = result.summaryText
+        state.pluginMasters = result.pluginMasters
+        state.pluginMissingMasters = result.pluginMissingMasters
+        state.modForeignGames = result.modForeignGames
     }
 
     private fun publish(result: DashboardRefreshResult) {
@@ -98,6 +101,9 @@ internal class DashboardRefreshCoordinator(
         state.visibleModFlags = result.modFlags
         state.visibleModOverlaps = result.modOverlaps
         state.summaryText = result.summaryText
+        state.pluginMasters = result.pluginMasters
+        state.pluginMissingMasters = result.pluginMissingMasters
+        state.modForeignGames = result.modForeignGames
         appendLog("Dashboard refreshed.")
     }
 
@@ -124,7 +130,8 @@ internal class DashboardRefreshCoordinator(
                     pluginType = fresh.pluginType,
                     sourceType = fresh.sourceType,
                     locked = fresh.locked,
-                    filePresentInDataFolder = fresh.filePresentInDataFolder
+                    filePresentInDataFolder = fresh.filePresentInDataFolder,
+                    masters = fresh.masters
                 )
             }
         }.toMutableList()

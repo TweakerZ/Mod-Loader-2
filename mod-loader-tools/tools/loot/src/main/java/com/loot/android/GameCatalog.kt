@@ -12,15 +12,19 @@ data class GamePlatform(
     val displayName: String,
     val shortName: String,
     val available: Boolean,
-    /** Folder under `<port>/save/AppData/Local` that holds the plugin lists. */
-    val pluginsFolderName: String,
+    /**
+     * Folder under the game root that holds the plugin lists, e.g.
+     * `save/AppData/Local/Skyrim` (Skyrim/Oblivion) or
+     * `save/Documents/FalloutNV` (the Fallout ports).
+     */
+    val pluginsRelativePath: String,
     /** libloot game id passed to the Python bridge; null while unavailable. */
     val lootGameId: String?,
     /** LOOT masterlist repository name; null while unavailable. */
     val masterlistSlug: String?,
     /**
-     * Oblivion and the Fallout games read order from plugin file timestamps and
-     * write only `Plugins.txt`.
+     * Oblivion reads order from plugin file timestamps and writes only
+     * `Plugins.txt`; everything else uses Plugins.txt + loadorder.txt.
      */
     val usesTimestamps: Boolean
 )
@@ -33,7 +37,7 @@ object GameCatalog {
             displayName = "Skyrim Legendary Edition",
             shortName = "Skyrim LE",
             available = true,
-            pluginsFolderName = "Skyrim",
+            pluginsRelativePath = "save/AppData/Local/Skyrim",
             lootGameId = "skyrim_le",
             masterlistSlug = "skyrim",
             usesTimestamps = false
@@ -43,7 +47,7 @@ object GameCatalog {
             displayName = "Oblivion",
             shortName = "Oblivion",
             available = true,
-            pluginsFolderName = "Oblivion",
+            pluginsRelativePath = "save/AppData/Local/Oblivion",
             lootGameId = "oblivion",
             masterlistSlug = "oblivion",
             usesTimestamps = true
@@ -52,31 +56,31 @@ object GameCatalog {
             id = "fallout_3",
             displayName = "Fallout 3",
             shortName = "Fallout 3",
-            available = false,
-            pluginsFolderName = "Fallout3",
-            lootGameId = null,
-            masterlistSlug = null,
-            usesTimestamps = true
+            available = true,
+            pluginsRelativePath = "save/Documents/Fallout3",
+            lootGameId = "fallout_3",
+            masterlistSlug = "fallout3",
+            usesTimestamps = false
         ),
         GamePlatform(
             id = "fallout_nv",
             displayName = "Fallout: New Vegas",
             shortName = "Fallout NV",
-            available = false,
-            pluginsFolderName = "FalloutNV",
-            lootGameId = null,
-            masterlistSlug = null,
-            usesTimestamps = true
+            available = true,
+            pluginsRelativePath = "save/Documents/FalloutNV",
+            lootGameId = "fallout_nv",
+            masterlistSlug = "falloutnv",
+            usesTimestamps = false
         ),
         GamePlatform(
             id = "ttw",
             displayName = "Tale of Two Wastelands",
             shortName = "TTW",
             available = false,
-            pluginsFolderName = "FalloutNV",
+            pluginsRelativePath = "save/Documents/FalloutNV",
             lootGameId = null,
             masterlistSlug = null,
-            usesTimestamps = true
+            usesTimestamps = false
         )
     )
 

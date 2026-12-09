@@ -16,18 +16,20 @@ class GamePlatformsTest {
     }
 
     @Test
-    fun `only skyrim and oblivion are selectable, the rest are coming soon`() {
-        assertEquals(listOf("skyrim_le", "oblivion"), GamePlatforms.availableIds)
+    fun `skyrim, oblivion and the Fallout games are selectable`() {
+        assertEquals(listOf("skyrim_le", "oblivion", "fallout_3", "fallout_nv"), GamePlatforms.availableIds)
         assertTrue(GamePlatforms.isAvailable("oblivion"))
-        assertFalse(GamePlatforms.isAvailable("fallout_3"))
-        assertFalse(GamePlatforms.isAvailable("fallout_nv"))
+        assertTrue(GamePlatforms.isAvailable("fallout_3"))
+        assertTrue(GamePlatforms.isAvailable("fallout_nv"))
         assertFalse(GamePlatforms.isAvailable("ttw"))
     }
 
     @Test
-    fun `skyrim and oblivion share the plugin parent and differ by folder name`() {
-        assertEquals("Skyrim", GamePlatforms.portPluginsFolderName("skyrim_le"))
-        assertEquals("Oblivion", GamePlatforms.portPluginsFolderName("oblivion"))
+    fun `plugin folders match each port's save layout`() {
+        assertEquals("save/AppData/Local/Skyrim", GamePlatforms.portPluginsRelativePath("skyrim_le"))
+        assertEquals("save/AppData/Local/Oblivion", GamePlatforms.portPluginsRelativePath("oblivion"))
+        assertEquals("save/Documents/Fallout3", GamePlatforms.portPluginsRelativePath("fallout_3"))
+        assertEquals("save/Documents/FalloutNV", GamePlatforms.portPluginsRelativePath("fallout_nv"))
     }
 
     @Test

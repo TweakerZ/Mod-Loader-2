@@ -23,7 +23,8 @@ class ManagedPluginScanner {
 
             val pluginPaths = findPluginPaths(modRoot)
 
-            for (normalizedPath in pluginPaths) {
+            for (path in pluginPaths) {
+                val normalizedPath = path.normalizedPath
                 val pluginName = normalizedPath.substringAfterLast("/")
 
                 winningPlugins[normalizedPath] = PluginEntry(
@@ -36,7 +37,8 @@ class ManagedPluginScanner {
                     pluginType = detectPluginType(pluginName),
                     sourceType = "managed_mod",
                     locked = false,
-                    filePresentInDataFolder = false
+                    filePresentInDataFolder = false,
+                    masters = PluginHeaderReader.readMasters(File(path.absolutePath))
                 )
             }
         }
@@ -48,10 +50,10 @@ class ManagedPluginScanner {
             }
     }
 
-    private fun findPluginPaths(modRoot: File): List<String> {
+    private fun findPluginPaths(modRoot: File): List<PluginPathCache.PluginPath> {
         PluginPathCache.get(modRoot)?.let { return it }
 
-        val results = mutableListOf<String>()
+        val results = mutableListOf<PluginPathCache.PluginPath>()
 
         modRoot.walkTopDown()
             .onEnter { dir ->
@@ -67,7 +69,12 @@ class ManagedPluginScanner {
                 val normalizedPath = PathUtils.normalize(relativePath) ?: return@forEach
 
                 if (isPluginPath(normalizedPath)) {
-                    results.add(normalizedPath)
+                    results.add(
+                        PluginPathCache.PluginPath(
+                            normalizedPath = normalizedPath,
+                            absolutePath = file.absolutePath
+                        )
+                    )
                 }
             }
 

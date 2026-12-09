@@ -269,9 +269,9 @@ internal class SessionViewModel @JvmOverloads constructor(
             gameRootPath = root,
             dataPath = targetPathText,
             portPath = File(root, "port").absolutePath,
-            pluginsFolderPath = File(
+            pluginsFolderPath = GamePlatforms.portPluginsFolder(
                 File(root, "port"),
-                "save/AppData/Local/${GamePlatforms.portPluginsFolderName(selectedGameId)}"
+                selectedGameId
             ).absolutePath,
             updatedAtMillis = System.currentTimeMillis()
         )
@@ -498,10 +498,10 @@ internal class SessionViewModel @JvmOverloads constructor(
             return
         }
 
-        val gameFolder = GamePlatforms.portPluginsFolderName(selectedGameId)
+        val relativePath = GamePlatforms.portPluginsRelativePath(selectedGameId)
         val requiresLoadorder = gameLoadOrderRules.find(selectedGameId)?.loadorderTxtMembership != null
         val portDir = File(root, "port")
-        val espDir = File(portDir, "save/AppData/Local/$gameFolder")
+        val espDir = GamePlatforms.portPluginsFolder(portDir, selectedGameId)
         val pluginsFile = File(espDir, "Plugins.txt")
         val loadorderFile = File(espDir, "loadorder.txt")
 
@@ -513,7 +513,7 @@ internal class SessionViewModel @JvmOverloads constructor(
             portFolderPath = ""
             portFolderValidationMessage = if (portDir.isDirectory) {
                 val expected = if (requiresLoadorder) "Plugins.txt/loadorder.txt" else "Plugins.txt"
-                "Port folder found but $expected is missing in save/AppData/Local/$gameFolder/"
+                "Port folder found but $expected is missing in $relativePath/"
             } else {
                 "Port folder not detected at <game root>/port"
             }
@@ -636,8 +636,7 @@ internal class SessionViewModel @JvmOverloads constructor(
      * Skyrim Android port reads.
      */
     private fun writePortPluginFiles(portPath: String, ordered: List<PluginEntry>) {
-        val gameFolder = GamePlatforms.portPluginsFolderName(selectedGameId)
-        val espDir = File(portPath, "save/AppData/Local/$gameFolder")
+        val espDir = GamePlatforms.portPluginsFolder(File(portPath), selectedGameId)
         espDir.mkdirs()
 
         val activePlugins = ordered.filter { it.enabled }.joinToString("\n") { it.pluginName }
@@ -2308,8 +2307,7 @@ internal class SessionViewModel @JvmOverloads constructor(
         if (root.isBlank()) return
 
         val portDir = File(root, "port")
-        val gameFolder = GamePlatforms.portPluginsFolderName(selectedGameId)
-        val espDir = File(portDir, "save/AppData/Local/$gameFolder")
+        val espDir = GamePlatforms.portPluginsFolder(portDir, selectedGameId)
         if (!espDir.isDirectory) return
 
         val plugins = engine.loadPlugins().sortedBy { it.priority }

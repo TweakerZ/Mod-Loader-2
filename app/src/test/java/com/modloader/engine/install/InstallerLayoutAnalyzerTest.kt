@@ -88,4 +88,32 @@ class InstallerLayoutAnalyzerTest {
         assertEquals("Working", plan.displayName)
         assertTrue(plan.warnings.isEmpty())
     }
+
+    @Test
+    fun `a wrapper folder beside loose files is still peeled`() {
+        val root = File(temporary.root, "raw")
+        val wrapper = File(root, "My Mod")
+        File(wrapper, "meshes").mkdirs()
+        File(wrapper, "meshes/body.nif").writeText("mesh")
+        File(root, "readme.txt").writeText("notes")
+
+        val contentRoot = InstallerLayoutAnalyzer().resolveContentRoot(root)
+        assertEquals(wrapper.canonicalFile, contentRoot.canonicalFile)
+
+        val plan = InstallerLayoutAnalyzer().analyze(contentRoot, "My Mod")
+        assertEquals(InstallerType.SIMPLE, plan.installerType)
+    }
+
+    @Test
+    fun `an unknown folder beside recognized content stays a simple install`() {
+        val root = File(temporary.root, "raw2")
+        File(root, "meshes").mkdirs()
+        File(root, "meshes/body.nif").writeText("mesh")
+        File(root, "Some Extras").mkdirs()
+        File(root, "Some Extras/notes.txt").writeText("notes")
+
+        val plan = InstallerLayoutAnalyzer().analyze(root, "Mixed")
+
+        assertEquals(InstallerType.SIMPLE, plan.installerType)
+    }
 }

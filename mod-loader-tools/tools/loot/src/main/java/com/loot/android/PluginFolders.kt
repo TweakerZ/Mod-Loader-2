@@ -17,11 +17,10 @@ object PluginFolders {
     fun resolve(gameRoot: File, game: GamePlatform, primary: File? = null): File {
         if (primary != null && primary.path.isNotBlank()) return primary
 
-        val name = game.pluginsFolderName
+        val relativePath = game.pluginsRelativePath
         val candidates = buildList {
-            add("save/AppData/Local/$name")
-            add("port/save/AppData/Local/$name")
-            add("AppData/Local/$name")
+            add(relativePath)
+            add("port/$relativePath")
             if (game.id == GameCatalog.default.id) {
                 add("save/AppData/Local/Skyrim Special Edition")
             }

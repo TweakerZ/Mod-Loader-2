@@ -89,6 +89,9 @@ interface MainActivityUiState {
     var visibleModContentIndexes: Map<String, ModContentIndex>
     var visibleModFlags: Map<String, Set<ModFlag>>
     var visibleModOverlaps: Map<String, ModOverlapSummary>
+    var pluginMasters: Map<String, List<String>>
+    var pluginMissingMasters: Map<String, List<String>>
+    var modForeignGames: Map<String, String>
     var selectedModFilePreview: ModFilePreview?
     var showModFilePreviewDialog: Boolean
     var fullscreenPanel: FullscreenPanel
@@ -231,6 +234,9 @@ internal class MutableMainActivityUiState : MainActivityUiState {
     override var visibleModContentIndexes by mutableStateOf<Map<String, ModContentIndex>>(emptyMap())
     override var visibleModFlags by mutableStateOf<Map<String, Set<ModFlag>>>(emptyMap())
     override var visibleModOverlaps by mutableStateOf<Map<String, ModOverlapSummary>>(emptyMap())
+    override var pluginMasters by mutableStateOf<Map<String, List<String>>>(emptyMap())
+    override var pluginMissingMasters by mutableStateOf<Map<String, List<String>>>(emptyMap())
+    override var modForeignGames by mutableStateOf<Map<String, String>>(emptyMap())
     override var selectedModFilePreview by mutableStateOf<ModFilePreview?>(null)
     override var showModFilePreviewDialog by mutableStateOf(false)
     override var fullscreenPanel by mutableStateOf(FullscreenPanel.NONE)
@@ -342,6 +348,9 @@ internal class MutableMainActivityUiState : MainActivityUiState {
             modContentIndexes = visibleModContentIndexes,
             modFlags = visibleModFlags,
             modOverlaps = visibleModOverlaps,
+            pluginMasters = pluginMasters,
+            pluginMissingMasters = pluginMissingMasters,
+            modForeignGames = modForeignGames,
             pendingArchiveInstall = pendingArchiveInstall,
             selectedInstallerOptionIds = pendingInstallerSelectedOptionIds,
             installerChoices = installerChoices,

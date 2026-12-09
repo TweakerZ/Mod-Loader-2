@@ -1,18 +1,20 @@
 package com.modloader.engine.game
 
+import java.io.File
+
 /**
  * One game Mod Loader 2 can address. [available] is false while a game is
  * advertised in the UI but not yet fully supported ("coming soon").
+ *
+ * [portPluginsRelativePath] is the folder inside `<game root>/port` that holds
+ * the plugin lists. Skyrim and Oblivion live under `save/AppData/Local`, while
+ * the Fallout ports keep their files under `save/Documents`.
  */
 data class GamePlatform(
     val id: String,
     val displayName: String,
     val available: Boolean,
-    /**
-     * Folder under `<port>/save/AppData/Local` that holds the plugin lists.
-     * Oblivion and Skyrim share the parent and differ only by this name.
-     */
-    val portPluginsFolderName: String
+    val portPluginsRelativePath: String
 )
 
 /**
@@ -33,31 +35,31 @@ object GamePlatforms {
             id = SKYRIM_LE,
             displayName = "Skyrim Legendary Edition",
             available = true,
-            portPluginsFolderName = "Skyrim"
+            portPluginsRelativePath = "save/AppData/Local/Skyrim"
         ),
         GamePlatform(
             id = OBLIVION,
             displayName = "Oblivion",
             available = true,
-            portPluginsFolderName = "Oblivion"
+            portPluginsRelativePath = "save/AppData/Local/Oblivion"
         ),
         GamePlatform(
             id = FALLOUT_3,
             displayName = "Fallout 3",
-            available = false,
-            portPluginsFolderName = "Fallout3"
+            available = true,
+            portPluginsRelativePath = "save/Documents/Fallout3"
         ),
         GamePlatform(
             id = FALLOUT_NV,
             displayName = "Fallout: New Vegas",
-            available = false,
-            portPluginsFolderName = "FalloutNV"
+            available = true,
+            portPluginsRelativePath = "save/Documents/FalloutNV"
         ),
         GamePlatform(
             id = TTW,
             displayName = "Tale of Two Wastelands",
             available = false,
-            portPluginsFolderName = "FalloutNV"
+            portPluginsRelativePath = "save/Documents/FalloutNV"
         )
     )
 
@@ -70,8 +72,13 @@ object GamePlatforms {
 
     fun isAvailable(gameId: String): Boolean = find(gameId)?.available == true
 
-    fun portPluginsFolderName(gameId: String): String =
-        find(gameId)?.portPluginsFolderName ?: "Skyrim"
+    /** Path of the plugin folder relative to the port directory, e.g. `save/AppData/Local/Skyrim`. */
+    fun portPluginsRelativePath(gameId: String): String =
+        find(gameId)?.portPluginsRelativePath ?: "save/AppData/Local/Skyrim"
+
+    /** Absolute plugin folder under a given port directory. */
+    fun portPluginsFolder(portDir: File, gameId: String): File =
+        File(portDir, portPluginsRelativePath(gameId))
 
     fun supportedOrDefault(gameId: String): String =
         gameId.takeIf { find(it) != null } ?: DEFAULT_GAME_ID

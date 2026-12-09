@@ -21,6 +21,7 @@ class PluginListRepository(
             obj.put("enabled", entry.enabled)
             obj.put("priority", entry.priority)
             obj.put("pluginType", entry.pluginType)
+            obj.put("masters", JSONArray(entry.masters))
             array.put(obj)
         }
 
@@ -40,6 +41,15 @@ class PluginListRepository(
         for (i in 0 until array.length()) {
             val obj = array.getJSONObject(i)
 
+            val mastersArray = obj.optJSONArray("masters")
+            val masters = if (mastersArray == null) {
+                emptyList()
+            } else {
+                (0 until mastersArray.length()).mapNotNull { index ->
+                    mastersArray.optString(index, "").takeIf { it.isNotBlank() }
+                }
+            }
+
             results.add(
                 PluginEntry(
                     normalizedPath = obj.optString("normalizedPath", ""),
@@ -48,7 +58,8 @@ class PluginListRepository(
                     sourceModName = obj.optString("sourceModName", ""),
                     enabled = obj.optBoolean("enabled", true),
                     priority = obj.optInt("priority", 0),
-                    pluginType = obj.optString("pluginType", "ESP")
+                    pluginType = obj.optString("pluginType", "ESP"),
+                    masters = masters
                 )
             )
         }

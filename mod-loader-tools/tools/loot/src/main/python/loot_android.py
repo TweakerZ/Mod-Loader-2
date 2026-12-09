@@ -12,10 +12,21 @@ import traceback
 
 import loot
 
-GAME_TYPES = {
-    "skyrim_le": loot.GameType.Skyrim,
-    "oblivion": loot.GameType.Oblivion,
+GAME_TYPE_NAMES = {
+    "skyrim_le": "Skyrim",
+    "oblivion": "Oblivion",
+    "fallout_3": "Fallout3",
+    "fallout_nv": "FalloutNV",
 }
+
+
+def _resolve_game_type(game_id):
+    """Look the libloot GameType up by name so a missing enum member is a clear
+    'unsupported game' error rather than a module import failure."""
+    name = GAME_TYPE_NAMES.get(str(game_id).strip().lower())
+    if name is None:
+        return None
+    return getattr(loot.GameType, name, None)
 
 _MAX_LOGS = 300
 _MAX_MESSAGES = 500
@@ -155,7 +166,7 @@ def sort_load_order_json(
     _LOG_COLLECTOR.lines.clear()
 
     try:
-        game_type = GAME_TYPES.get(str(game_id).strip().lower())
+        game_type = _resolve_game_type(game_id)
         if game_type is None:
             raise ValueError("Unsupported game: %s" % game_id)
 

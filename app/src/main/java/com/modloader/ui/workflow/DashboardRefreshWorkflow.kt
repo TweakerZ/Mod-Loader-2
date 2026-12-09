@@ -9,6 +9,7 @@ import com.modloader.engine.deploy.health.DeploymentHealth
 import com.modloader.engine.deploy.health.ScopedIntegrityObservation
 import com.modloader.engine.model.Mod
 import com.modloader.engine.model.PluginEntry
+import com.modloader.engine.plugins.BethesdaGameFamilies
 
 internal interface DashboardRefreshEngine {
     fun getCurrentMods(): List<Mod>
@@ -48,7 +49,13 @@ internal data class DashboardRefreshResult(
     val modFlags: Map<String, Set<ModFlag>>,
     val summaryText: String,
     val modOverlaps: Map<String, ModOverlapSummary> = emptyMap(),
-    val deploymentHealth: DeploymentHealth? = null
+    val deploymentHealth: DeploymentHealth? = null,
+    /** normalizedPath -> master filenames declared in the plugin's TES4 header. */
+    val pluginMasters: Map<String, List<String>> = emptyMap(),
+    /** normalizedPath -> masters of an enabled plugin that are not present. */
+    val pluginMissingMasters: Map<String, List<String>> = emptyMap(),
+    /** modId -> display name of another game the mod's plugins target. */
+    val modForeignGames: Map<String, String> = emptyMap()
 )
 
 internal class DashboardRefreshWorkflow {
@@ -106,14 +113,42 @@ internal class DashboardRefreshWorkflow {
             )
         }
 
+        val modOverlaps = ModOverlapAnalyzer.analyze(mods, contentIndexes)
+
+        val knownPluginNames = plugins.flatMap {
+            listOf(it.pluginName.lowercase(), it.normalizedPath.substringAfterLast('/').lowercase())
+        }.toSet()
+
+        val pluginMasters = plugins.associate { it.normalizedPath to it.masters }
+        val pluginMissingMasters = plugins
+            .filter { it.enabled && it.masters.isNotEmpty() }
+            .mapNotNull { plugin ->
+                val missing = plugin.masters.filter { it.lowercase() !in knownPluginNames }
+                if (missing.isEmpty()) null else plugin.normalizedPath to missing
+            }
+            .toMap()
+
+        val modIds = mods.mapTo(HashSet()) { it.id }
+        val modForeignGames = plugins
+            .mapNotNull { plugin ->
+                if (plugin.sourceModId !in modIds) return@mapNotNull null
+                val game = BethesdaGameFamilies.foreignGameFor(selectedGameId, plugin.masters)
+                    ?: return@mapNotNull null
+                plugin.sourceModId to game
+            }
+            .toMap()
+
         return DashboardRefreshResult(
             mods = mods,
             plugins = plugins,
             modContentIndexes = contentIndexes,
             modFlags = modFlags,
-            modOverlaps = ModOverlapAnalyzer.analyze(mods, contentIndexes),
+            modOverlaps = modOverlaps,
             summaryText = summary,
-            deploymentHealth = engine.buildDeploymentHealth(profileId, selectedGameId, observation, contentIndexes)
+            deploymentHealth = engine.buildDeploymentHealth(profileId, selectedGameId, observation, contentIndexes),
+            pluginMasters = pluginMasters,
+            pluginMissingMasters = pluginMissingMasters,
+            modForeignGames = modForeignGames
         )
     }
 }

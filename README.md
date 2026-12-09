@@ -27,8 +27,8 @@ directory (see [Build](#build)).
 | --- | --- |
 | Skyrim Legendary Edition | Supported |
 | Oblivion | Supported |
-| Fallout 3 | Coming soon |
-| Fallout: New Vegas | Coming soon |
+| Fallout 3 | Supported |
+| Fallout: New Vegas | Supported |
 | Tale of Two Wastelands | Coming soon |
 
 A profile belongs to one game, so profiles for different games live side by side

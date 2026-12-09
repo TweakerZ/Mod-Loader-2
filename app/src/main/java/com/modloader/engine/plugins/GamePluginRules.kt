@@ -48,6 +48,8 @@ class GamePluginRules {
     private fun getOfficialRules(gameId: String): List<OfficialPluginRule> {
         return when (gameId) {
             "skyrim_le" -> skyrimLeRules()
+            "fallout_3" -> fallout3Rules()
+            "fallout_nv" -> falloutNvRules()
             else -> emptyList()
         }
     }
@@ -64,6 +66,34 @@ class GamePluginRules {
             OfficialPluginRule("HighResTexturePack01.esp", "official_dlc", 6, locked = false, defaultEnabled = true),
             OfficialPluginRule("HighResTexturePack02.esp", "official_dlc", 7, locked = false, defaultEnabled = true),
             OfficialPluginRule("HighResTexturePack03.esp", "official_dlc", 8, locked = false, defaultEnabled = true)
+        )
+    }
+
+    private fun fallout3Rules(): List<OfficialPluginRule> {
+        return listOf(
+            OfficialPluginRule("Fallout3.esm", "base_game", 1, locked = true, defaultEnabled = true),
+            OfficialPluginRule("Anchorage.esm", "official_dlc", 2, locked = true, defaultEnabled = true),
+            OfficialPluginRule("ThePitt.esm", "official_dlc", 3, locked = true, defaultEnabled = true),
+            OfficialPluginRule("BrokenSteel.esm", "official_dlc", 4, locked = true, defaultEnabled = true),
+            OfficialPluginRule("PointLookout.esm", "official_dlc", 5, locked = true, defaultEnabled = true),
+            OfficialPluginRule("Zeta.esm", "official_dlc", 6, locked = true, defaultEnabled = true)
+        )
+    }
+
+    private fun falloutNvRules(): List<OfficialPluginRule> {
+        return listOf(
+            OfficialPluginRule("FalloutNV.esm", "base_game", 1, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DeadMoney.esm", "official_dlc", 2, locked = true, defaultEnabled = true),
+            OfficialPluginRule("HonestHearts.esm", "official_dlc", 3, locked = true, defaultEnabled = true),
+            OfficialPluginRule("OldWorldBlues.esm", "official_dlc", 4, locked = true, defaultEnabled = true),
+            OfficialPluginRule("LonesomeRoad.esm", "official_dlc", 5, locked = true, defaultEnabled = true),
+            OfficialPluginRule("GunRunnersArsenal.esm", "official_dlc", 6, locked = true, defaultEnabled = true),
+
+            // Optional pre-order item packs stay moveable, like Skyrim's texture packs.
+            OfficialPluginRule("ClassicPack.esm", "official_dlc", 7, locked = false, defaultEnabled = true),
+            OfficialPluginRule("MercenaryPack.esm", "official_dlc", 8, locked = false, defaultEnabled = true),
+            OfficialPluginRule("TribalPack.esm", "official_dlc", 9, locked = false, defaultEnabled = true),
+            OfficialPluginRule("CaravanPack.esm", "official_dlc", 10, locked = false, defaultEnabled = true)
         )
     }
 }

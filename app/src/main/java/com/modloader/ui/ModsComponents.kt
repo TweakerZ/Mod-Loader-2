@@ -59,6 +59,7 @@ fun ModsCard(
     onOpenOverwriteFolder: () -> Unit,
     onDisableAllMods: () -> Unit,
     onEnableAllMods: () -> Unit,
+    foreignGames: Map<String, String> = emptyMap(),
     enabled: Boolean = true
 ) {
     Card(
@@ -108,6 +109,7 @@ fun ModsCard(
                         flags = modFlags[mod.id].orEmpty(),
                         overlap = modOverlaps[mod.id] ?: ModOverlapSummary(),
                         maxPosition = orderedMods.size,
+                        foreignGame = foreignGames[mod.id],
                         onToggleMod = onToggleMod,
                         onMoveModUp = onMoveModUp,
                         onMoveModDown = onMoveModDown,
@@ -377,6 +379,7 @@ fun CompactModRow(
     flags: Set<ModFlag>,
     overlap: ModOverlapSummary = ModOverlapSummary(),
     maxPosition: Int,
+    foreignGame: String? = null,
     onToggleMod: (String) -> Unit,
     onMoveModUp: (String) -> Unit,
     onMoveModDown: (String) -> Unit,
@@ -427,6 +430,15 @@ fun CompactModRow(
                         text = mod.modType.toString(),
                         style = MaterialTheme.typography.bodySmall
                     )
+
+                    if (foreignGame != null) {
+                        Text(
+                            text = "For $foreignGame (different game)",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
 
                     if (contentIndex != null) {
                         Text(

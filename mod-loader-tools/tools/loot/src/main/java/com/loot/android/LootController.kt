@@ -884,7 +884,7 @@ class LootController(
     private fun suggestPath(target: FileTarget): String {
         val root = gameFolder?.let(::File)
         val folder = root?.let { pluginFolder(it).absolutePath }
-            ?: "${suggestPath()}save/AppData/Local/${selectedGame.pluginsFolderName}"
+            ?: "${suggestPath()}${selectedGame.pluginsRelativePath}"
         return when (target) {
             FileTarget.PLUGINS -> "$folder/${PluginFolders.PLUGINS_FILE}"
             FileTarget.LOADORDER -> "$folder/${PluginFolders.LOADORDER_FILE}"

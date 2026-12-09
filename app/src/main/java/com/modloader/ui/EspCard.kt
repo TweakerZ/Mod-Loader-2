@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -32,12 +33,15 @@ import com.modloader.ui.theme.Ml2Colors
 import com.modloader.ui.theme.Ml2Defaults
 
 /**
- * Editable ESP / plugin inventory for the Skyrim Android static port.
+ * Editable ESP / plugin inventory for the Bethesda Android static ports.
  *
  * Plugins are shown with an enable/disable tick and a priority number, like the
  * Mods card. Reordering (Up / Down) and toggling are kept as pending changes and
  * only written to the port folder's Plugins.txt / loadorder.txt when "Save ESP
  * Order" is tapped. Nothing is written to the port folder until then.
+ *
+ * A plugin whose TES4 masters are missing from the profile is drawn red with a
+ * "Missing master" note; its "More" panel lists the masters it needs.
  */
 @Composable
 fun EspCard(
@@ -48,6 +52,8 @@ fun EspCard(
     onMovePluginDown: (String) -> Unit,
     onSaveEspOrder: () -> Unit,
     hasPendingChanges: Boolean = false,
+    pluginMasters: Map<String, List<String>> = emptyMap(),
+    pluginMissingMasters: Map<String, List<String>> = emptyMap(),
     enabled: Boolean = true
 ) {
     // Keep the caller's order exactly. The pending list is already in display
@@ -83,6 +89,8 @@ fun EspCard(
                         canMoveUp = index > 0 && !plugin.locked && !orderedPlugins[index - 1].locked,
                         canMoveDown = index < orderedPlugins.lastIndex && !plugin.locked &&
                             !orderedPlugins[index + 1].locked,
+                        masters = pluginMasters[plugin.normalizedPath].orEmpty(),
+                        missingMasters = pluginMissingMasters[plugin.normalizedPath].orEmpty(),
                         onTogglePlugin = onTogglePlugin,
                         onMovePluginUp = onMovePluginUp,
                         onMovePluginDown = onMovePluginDown,
@@ -127,18 +135,28 @@ private fun CompactPluginRow(
     position: Int,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
+    masters: List<String>,
+    missingMasters: List<String>,
     onTogglePlugin: (String) -> Unit,
     onMovePluginUp: (String) -> Unit,
     onMovePluginDown: (String) -> Unit,
     enabled: Boolean = true
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val hasMissingMasters = missingMasters.isNotEmpty()
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (plugin.locked) Modifier.alpha(0.45f) else Modifier),
-        colors = Ml2Defaults.raisedCardColors(),
+        colors = if (hasMissingMasters) {
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer
+            )
+        } else {
+            Ml2Defaults.raisedCardColors()
+        },
         border = BorderStroke(1.dp, Ml2Colors.BorderDim)
     ) {
         Column(
@@ -173,30 +191,59 @@ private fun CompactPluginRow(
                     Text(
                         text = plugin.pluginType + (if (plugin.locked) " (locked)" else ""),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (hasMissingMasters) {
+                            MaterialTheme.colorScheme.onErrorContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                     )
+                    if (hasMissingMasters) {
+                        Text(
+                            text = "Missing master" +
+                                (if (missingMasters.size == 1) ": " else "s: ") +
+                                missingMasters.joinToString(", "),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
 
                 TextButton(
                     onClick = { expanded = !expanded },
-                    enabled = enabled && !plugin.locked
+                    enabled = enabled && (!plugin.locked || hasMissingMasters)
                 ) {
                     Text(if (expanded) "Less" else "More")
                 }
             }
 
-            if (expanded && !plugin.locked) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Ml2Buttons.Secondary(
-                        text = "Up",
-                        onClick = { onMovePluginUp(plugin.normalizedPath) },
-                        enabled = enabled && canMoveUp
-                    )
+            if (expanded) {
+                if (!plugin.locked) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Ml2Buttons.Secondary(
+                            text = "Up",
+                            onClick = { onMovePluginUp(plugin.normalizedPath) },
+                            enabled = enabled && canMoveUp
+                        )
 
-                    Ml2Buttons.Secondary(
-                        text = "Down",
-                        onClick = { onMovePluginDown(plugin.normalizedPath) },
-                        enabled = enabled && canMoveDown
+                        Ml2Buttons.Secondary(
+                            text = "Down",
+                            onClick = { onMovePluginDown(plugin.normalizedPath) },
+                            enabled = enabled && canMoveDown
+                        )
+                    }
+                }
+
+                if (masters.isNotEmpty()) {
+                    DetailLine(
+                        label = "Masters",
+                        value = masters.joinToString(", ")
+                    )
+                }
+
+                if (hasMissingMasters) {
+                    DetailLine(
+                        label = "Missing",
+                        value = missingMasters.joinToString(", ")
                     )
                 }
             }

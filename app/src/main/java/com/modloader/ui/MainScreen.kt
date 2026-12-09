@@ -100,6 +100,9 @@ data class DashboardUiState(
     val modContentIndexes: Map<String, ModContentIndex>,
     val modFlags: Map<String, Set<ModFlag>>,
     val modOverlaps: Map<String, ModOverlapSummary> = emptyMap(),
+    val pluginMasters: Map<String, List<String>> = emptyMap(),
+    val pluginMissingMasters: Map<String, List<String>> = emptyMap(),
+    val modForeignGames: Map<String, String> = emptyMap(),
     val pendingArchiveInstall: PreparedArchiveInstall?,
     val selectedInstallerOptionIds: Set<String>,
     val showInstallerDialog: Boolean,
@@ -354,6 +357,8 @@ private fun MainDashboardScreen(
                 onMovePluginDown = actions.onMovePendingPluginDown,
                 onSaveEspOrder = actions.onSaveEspOrder,
                 hasPendingChanges = state.pendingEspHasChanges,
+                pluginMasters = state.pluginMasters,
+                pluginMissingMasters = state.pluginMissingMasters,
                 enabled = uiEnabled
             )
 

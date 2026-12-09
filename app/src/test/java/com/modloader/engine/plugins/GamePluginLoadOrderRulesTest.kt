@@ -8,46 +8,36 @@ class GamePluginLoadOrderRulesTest {
     private val rules = GamePluginLoadOrderRules()
 
     @Test
-    fun selectableGamesDeclareExpectedOrderingMechanisms() {
-        assertEquals(
-            PluginLoadOrderMechanism.TEXT_FILES,
-            rules.require("skyrim_le").mechanism
-        )
-
+    fun textFileGamesDeclareExpectedOrderingMechanisms() {
         listOf(
-            "oblivion",
+            "skyrim_le",
             "fallout_3",
             "fallout_nv",
             "ttw"
         ).forEach { gameId ->
             assertEquals(
-                PluginLoadOrderMechanism.FILE_TIMESTAMPS,
+                gameId,
+                PluginLoadOrderMechanism.TEXT_FILES,
                 rules.require(gameId).mechanism
             )
         }
     }
 
     @Test
-    fun skyrimWritesCompleteLoadorderFile() {
-        val rule = rules.require("skyrim_le")
+    fun oblivionKeepsTimestampOrdering() {
+        val rule = rules.require("oblivion")
 
-        assertEquals(
-            PluginListMembership.ENABLED_ONLY,
-            rule.pluginsTxtMembership
-        )
-        assertEquals(
-            PluginListMembership.COMPLETE_ORDER,
-            rule.loadorderTxtMembership
-        )
+        assertEquals(PluginLoadOrderMechanism.FILE_TIMESTAMPS, rule.mechanism)
+        assertEquals(PluginListMembership.ENABLED_ONLY, rule.pluginsTxtMembership)
+        assertNull(rule.loadorderTxtMembership)
     }
 
     @Test
-    fun timestampGamesDoNotDeclareLoadorderFile() {
+    fun textFileGamesWriteCompleteLoadorderFile() {
         listOf(
-            "oblivion",
+            "skyrim_le",
             "fallout_3",
-            "fallout_nv",
-            "ttw"
+            "fallout_nv"
         ).forEach { gameId ->
             val rule = rules.require(gameId)
 
@@ -55,7 +45,10 @@ class GamePluginLoadOrderRulesTest {
                 PluginListMembership.ENABLED_ONLY,
                 rule.pluginsTxtMembership
             )
-            assertNull(rule.loadorderTxtMembership)
+            assertEquals(
+                PluginListMembership.COMPLETE_ORDER,
+                rule.loadorderTxtMembership
+            )
         }
     }
 

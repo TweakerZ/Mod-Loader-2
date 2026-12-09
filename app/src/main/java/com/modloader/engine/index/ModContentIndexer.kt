@@ -25,11 +25,18 @@ class ModContentIndexer {
         // invalidate when ML2 promotes a freshly staged install over the folder
         // (which changes its modification time).
         val stamp = root.lastModified()
-        val entries = IndexCache.get(mod.installPath, stamp)
-            ?: scanEntries(root).also { scanned ->
-                IndexCache.put(mod.installPath, stamp, scanned)
-                warmPluginPathCache(root, stamp, scanned)
-            }
+        val cachedEntries = IndexCache.get(mod.installPath, stamp)
+        val entries = if (cachedEntries != null) {
+            cachedEntries
+        } else {
+            val scanned = scanEntries(root)
+            IndexCache.put(mod.installPath, stamp, scanned.entries)
+            // The plugin sync also needs the plugin files, and it used to walk
+            // every mod again. Warm its cache from this scan so
+            // enable/disable/delete do not pay for a second full-library walk.
+            PluginPathCache.put(root.absolutePath, stamp, scanned.pluginPaths)
+            scanned.entries
+        }
 
         return ModContentIndex(
             modId = mod.id,
@@ -38,31 +45,32 @@ class ModContentIndexer {
         )
     }
 
-    private fun scanEntries(root: File): List<ModContentEntry> =
+    private data class ScanResult(
+        val entries: List<ModContentEntry>,
+        val pluginPaths: List<PluginPathCache.PluginPath>
+    )
+
+    private fun scanEntries(root: File): ScanResult {
+        val entries = mutableListOf<ModContentEntry>()
+        val pluginPaths = mutableListOf<PluginPathCache.PluginPath>()
+
         root.walkTopDown()
             .filter { it.isFile }
-            .mapNotNull { file ->
+            .forEach { file ->
                 val relative = file.relativeTo(root).path.replace("\\", "/")
-                val normalized = PathUtils.normalize(relative) ?: return@mapNotNull null
-                classify(relative, normalized)
+                val normalized = PathUtils.normalize(relative) ?: return@forEach
+                entries.add(classify(relative, normalized))
+                if (isPluginPath(normalized) && !isIgnoredPath(normalized)) {
+                    pluginPaths.add(
+                        PluginPathCache.PluginPath(
+                            normalizedPath = normalized,
+                            absolutePath = file.absolutePath
+                        )
+                    )
+                }
             }
-            .toList()
 
-    /**
-     * The plugin sync also needs the plugin paths, and it used to walk every
-     * mod again. Warm its cache from this scan so enable/disable/delete do not
-     * pay for a second full-library walk.
-     */
-    private fun warmPluginPathCache(
-        root: File,
-        stamp: Long,
-        entries: List<ModContentEntry>
-    ) {
-        val pluginPaths = entries.asSequence()
-            .map { it.normalizedPath }
-            .filter { path -> isPluginPath(path) && !isIgnoredPath(path) }
-            .toList()
-        PluginPathCache.put(root.absolutePath, stamp, pluginPaths)
+        return ScanResult(entries, pluginPaths)
     }
 
     private fun isPluginPath(path: String): Boolean {

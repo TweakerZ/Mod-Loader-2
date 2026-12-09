@@ -151,25 +151,29 @@ since your app was launched.
 | --- | --- | --- |
 | `skyrim_le` | Skyrim Legendary Edition | supported |
 | `oblivion` | Oblivion | supported |
-| `fallout_3` | Fallout 3 | coming soon |
-| `fallout_nv` | Fallout: New Vegas | coming soon |
+| `fallout_3` | Fallout 3 | supported |
+| `fallout_nv` | Fallout: New Vegas | supported |
 | `ttw` | Tale of Two Wastelands | coming soon |
 
 Branch on `gameId`, never on `gameDisplayName`.
 
 ## Plugin and load-order locations
 
-Oblivion and Skyrim keep their plugin lists in the **same parent folder** and
-differ only by the game name under `AppData/Local`:
+Oblivion and Skyrim keep their plugin lists under `AppData/Local`; the Fallout
+ports keep theirs under `Documents`:
 
 ```
 <gameRoot>/port/save/AppData/Local/Skyrim/Plugins.txt
 <gameRoot>/port/save/AppData/Local/Skyrim/loadorder.txt
 <gameRoot>/port/save/AppData/Local/Oblivion/Plugins.txt
+<gameRoot>/port/save/Documents/Fallout3/Plugins.txt
+<gameRoot>/port/save/Documents/Fallout3/loadorder.txt
+<gameRoot>/port/save/Documents/FalloutNV/Plugins.txt
+<gameRoot>/port/save/Documents/FalloutNV/loadorder.txt
 ```
 
-Skyrim writes both `Plugins.txt` (enabled plugins) and `loadorder.txt` (full
-order). Oblivion and the Fallout games order with file timestamps and write
+Skyrim and the Fallout ports write both `Plugins.txt` (enabled plugins) and
+`loadorder.txt` (full order). Oblivion orders with file timestamps and writes
 only `Plugins.txt`. `pluginsFolderPath` already points at the right folder, so
 use it rather than rebuilding the path.
 

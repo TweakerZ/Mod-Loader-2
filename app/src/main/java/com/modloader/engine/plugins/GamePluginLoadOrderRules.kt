@@ -29,12 +29,20 @@ class GamePluginLoadOrderRules {
                 loadorderTxtMembership = PluginListMembership.COMPLETE_ORDER
             )
 
-            // Oblivion and the Fallout games keep their order with file
-            // timestamps; only Plugins.txt is written.
-            GamePlatforms.OBLIVION,
+            // The Fallout ports read the order from Plugins.txt and
+            // loadorder.txt (under save/Documents), like Skyrim.
             GamePlatforms.FALLOUT_3,
             GamePlatforms.FALLOUT_NV,
             GamePlatforms.TTW -> GamePluginLoadOrderRule(
+                gameId = gameId,
+                mechanism = PluginLoadOrderMechanism.TEXT_FILES,
+                pluginsTxtMembership = PluginListMembership.ENABLED_ONLY,
+                loadorderTxtMembership = PluginListMembership.COMPLETE_ORDER
+            )
+
+            // Oblivion keeps its order with file timestamps; only Plugins.txt
+            // is written.
+            GamePlatforms.OBLIVION -> GamePluginLoadOrderRule(
                 gameId = gameId,
                 mechanism = PluginLoadOrderMechanism.FILE_TIMESTAMPS,
                 pluginsTxtMembership = PluginListMembership.ENABLED_ONLY,

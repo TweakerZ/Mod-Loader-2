@@ -45,6 +45,39 @@ class DashboardRefreshWorkflowTest {
         assertEquals(DeploymentHealthPhase.UNVERIFIED, result.deploymentHealth!!.phase)
         assertTrue(!result.summaryText.contains("Deploy mode:"))
     }
+
+    @Test
+    fun `flags missing masters and foreign-game mods`() {
+        val mod = mod("m", priority = 1, enabled = true)
+        val base = plugin("FalloutNV.esm", priority = 1)
+        val good = plugin("good.esp", priority = 2)
+            .copy(sourceModId = "m", masters = listOf("FalloutNV.esm"))
+        val orphan = plugin("orphan.esp", priority = 3)
+            .copy(sourceModId = "m", masters = listOf("Missing.esm"))
+        val foreign = plugin("foreign.esp", priority = 4)
+            .copy(sourceModId = "m", masters = listOf("Skyrim.esm"))
+        val engine = FakeEngine(
+            mods = listOf(mod),
+            plugins = listOf(base, good, orphan, foreign),
+            health = emptyHealth()
+        )
+
+        val result = DashboardRefreshWorkflow().build(engine, "fallout_nv")
+
+        assertEquals(listOf("Missing.esm"), result.pluginMissingMasters["orphan.esp"])
+        assertEquals(null, result.pluginMissingMasters["good.esp"])
+        assertEquals(listOf("Skyrim.esm"), result.pluginMasters["foreign.esp"])
+        assertEquals("Skyrim", result.modForeignGames["m"])
+    }
+
+    private fun emptyHealth(): DeploymentHealth = DeploymentHealthProjector.project(
+        DeploymentHealthFacts(
+            "profile", "fallout_nv", GameTargetType.entries.map {
+                DeploymentTargetHealth(it, DeploymentTargetIdentity("fallout_nv", "real_path", "/games/fnv/${it.name}"),
+                    TargetReadiness.READY, 0)
+            }, DeploymentRecoveryFact.NONE, DeploymentIntegrityEvidence(), true, 1
+        )
+    )
     private fun mod(id: String, priority: Int, enabled: Boolean): Mod {
         return Mod(
             id = id,

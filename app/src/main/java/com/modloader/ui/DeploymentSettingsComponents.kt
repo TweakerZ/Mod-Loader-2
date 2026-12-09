@@ -26,7 +26,7 @@ fun DeploymentSettingsCard(
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SuiteSectionHeader(
             title = "Game folders",
-            subtitle = "SML checks the game folder and finds its Data folder automatically."
+            subtitle = "ML2 checks the game folder and finds its Data folder automatically."
         )
 
         SuitePathRow(

@@ -132,6 +132,19 @@ class InstallerLayoutAnalyzer {
                 continue
             }
 
+            // A single wrapper folder surrounded by loose readme/metadata files
+            // is still a wrapper when it holds the mod's game content. Archives
+            // that pair an unknown top-level folder with Data/meshes/textures
+            // land here instead of becoming an unrecognized manual install.
+            if (dirs.size == 1) {
+                val onlyDir = dirs.single()
+
+                if (hasRecognizedGameContent(onlyDir)) {
+                    current = onlyDir
+                    continue
+                }
+            }
+
             return current
         }
 

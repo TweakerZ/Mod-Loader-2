@@ -13,6 +13,7 @@ import com.modloader.engine.plugins.ManagedPluginScanner
 import com.modloader.engine.plugins.PluginApplicationResult
 import com.modloader.engine.plugins.PluginConfigurationApplier
 import com.modloader.engine.plugins.PluginConfigurationApplyException
+import com.modloader.engine.plugins.PluginHeaderReader
 import com.modloader.engine.plugins.PluginLoadOrderMechanism
 import com.modloader.engine.plugins.PluginOutputBuilder
 import com.modloader.engine.plugins.PluginTimestampOrderer
@@ -68,10 +69,41 @@ internal class PluginManagementService(
     fun getCurrentPlugins(): List<PluginEntry> {
         val saved = loadPlugins().sortedBy { it.priority }
         return if (saved.isNotEmpty()) {
-            saved
+            withMasters(saved)
         } else {
             discoverPluginsFromCurrentMods()
         }
+    }
+
+    /**
+     * Fills in TES4 master lists for saved plugins that predate master tracking.
+     * Managed plugins are located under their source mod; the file is matched
+     * case-insensitively because [PluginEntry.normalizedPath] is lowercased.
+     */
+    private fun withMasters(plugins: List<PluginEntry>): List<PluginEntry> {
+        if (plugins.all { it.masters.isNotEmpty() }) return plugins
+
+        val modsById = getCurrentMods().associateBy { it.id }
+
+        return plugins.map { plugin ->
+            if (plugin.masters.isNotEmpty()) return@map plugin
+            val mod = modsById[plugin.sourceModId] ?: return@map plugin
+            val file = resolveCaseInsensitive(File(mod.installPath), plugin.normalizedPath)
+                ?: return@map plugin
+            plugin.copy(masters = PluginHeaderReader.readMasters(file))
+        }
+    }
+
+    private fun resolveCaseInsensitive(root: File, relativePath: String): File? {
+        var current = root
+        for (segment in relativePath.split('/')) {
+            if (segment.isEmpty()) return null
+            val child = current.listFiles()?.firstOrNull {
+                it.name.equals(segment, ignoreCase = true)
+            } ?: return null
+            current = child
+        }
+        return current.takeIf { it.isFile }
     }
 
 
@@ -90,10 +122,7 @@ internal class PluginManagementService(
         val plugins = getCurrentPlugins().sortedBy { it.priority }
         if (portFolderPath.isNullOrBlank()) return plugins
 
-        val espDir = File(
-            portFolderPath,
-            "save/AppData/Local/${GamePlatforms.portPluginsFolderName(gameId)}"
-        )
+        val espDir = GamePlatforms.portPluginsFolder(File(portFolderPath), gameId)
         val pluginsFile = File(espDir, "Plugins.txt")
         val loadorderFile = File(espDir, "loadorder.txt")
 
@@ -197,15 +226,13 @@ internal class PluginManagementService(
     fun scanDataFolderPlugins(gameId: String): List<PluginEntry> {
         val config = getGameDeploymentConfig(gameId) ?: return emptyList()
 
-        val foundNames = when {
-            config.realDeployEnabled && validateTargetDataPath(config.targetDataPath) -> {
-                dataFolderPluginScanner.scanLocalDataFolder(File(config.targetDataPath))
-            }
-
-            else -> {
-                dataFolderPluginScanner.scanLocalDataFolder(deployRootDir)
-            }
+        val dataFolder = if (config.realDeployEnabled && validateTargetDataPath(config.targetDataPath)) {
+            File(config.targetDataPath)
+        } else {
+            deployRootDir
         }
+
+        val foundNames = dataFolderPluginScanner.scanLocalDataFolder(dataFolder)
 
         return foundNames.mapIndexed { index, pluginName ->
             val rule = gamePluginRules.findRule(gameId, pluginName)
@@ -226,7 +253,8 @@ internal class PluginManagementService(
                 pluginType = pluginType,
                 sourceType = rule?.sourceType ?: "unmanaged_data",
                 locked = rule?.locked ?: false,
-                filePresentInDataFolder = true
+                filePresentInDataFolder = true,
+                masters = PluginHeaderReader.readMasters(File(dataFolder, pluginName))
             )
         }
     }

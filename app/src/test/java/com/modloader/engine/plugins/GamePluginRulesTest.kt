@@ -105,8 +105,38 @@ class GamePluginRulesTest {
 
     @Test
     fun `unsupported games return no rules`() {
-        assertNull(rules.findRule("fallout_nv", "FalloutNV.esm"))
         assertNull(rules.findRule("oblivion", "Oblivion.esm"))
+        assertNull(rules.findRule("fallout_4", "Fallout4.esm"))
+    }
+
+    @Test
+    fun `fallout official plugins have the expected fixed order`() {
+        val expectedRanks = linkedMapOf(
+            "Fallout3.esm" to 1,
+            "Anchorage.esm" to 2,
+            "ThePitt.esm" to 3,
+            "BrokenSteel.esm" to 4,
+            "PointLookout.esm" to 5,
+            "Zeta.esm" to 6
+        )
+
+        expectedRanks.forEach { (pluginName, expectedRank) ->
+            val rule = requireNotNull(rules.findRule("fallout_3", pluginName))
+
+            assertEquals(expectedRank, rule.orderRank)
+            assertTrue("$pluginName should be locked", rule.locked)
+        }
+
+        assertEquals(
+            1,
+            requireNotNull(rules.findRule("fallout_nv", "FalloutNV.esm")).orderRank
+        )
+        assertTrue(requireNotNull(rules.findRule("fallout_nv", "FalloutNV.esm")).locked)
+        // Pre-order packs stay moveable.
+        assertEquals(
+            false,
+            requireNotNull(rules.findRule("fallout_nv", "ClassicPack.esm")).locked
+        )
     }
 
     @Test

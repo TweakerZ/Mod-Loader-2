@@ -12,4 +12,7 @@ data class PluginEntry(
     val sourceType: String = "managed_mod",
     val locked: Boolean = false,
     val filePresentInDataFolder: Boolean = false,
+
+    /** Filenames this plugin declares as masters in its TES4 header, if read. */
+    val masters: List<String> = emptyList(),
 )
