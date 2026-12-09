@@ -32,13 +32,17 @@ import com.skyrimsuite.ui.SuiteCard
 import com.skyrimsuite.ui.SuiteChip
 import com.skyrimsuite.ui.SuiteChipTone
 import com.skyrimsuite.ui.SuiteDetailRow
+import com.skyrimsuite.ui.SuiteDetailEntry
 import com.skyrimsuite.ui.SuiteDropdown
 import com.skyrimsuite.ui.SuiteEmptyState
+import com.skyrimsuite.ui.SuiteGameDetailsCard
+import com.skyrimsuite.ui.SuiteGameSelectorCard
 import com.skyrimsuite.ui.SuiteLogCard
 import com.skyrimsuite.ui.SuiteLogDialog
 import com.skyrimsuite.ui.SuitePathRow
 import com.skyrimsuite.ui.SuitePermissionNotice
 import com.skyrimsuite.ui.SuitePrimaryButton
+import com.skyrimsuite.ui.SuiteReadyCard
 import com.skyrimsuite.ui.SuiteScreen
 import com.skyrimsuite.ui.SuiteSectionHeader
 import com.skyrimsuite.ui.SuiteSettingsSheet
@@ -82,6 +86,11 @@ fun BodySlideScreen(
     gameName: String?,
     gameFolder: String?,
     gameSource: GameSource?,
+    gameLabels: List<String>,
+    selectedGameIndex: Int,
+    selectedGameName: String,
+    selectedGameShortName: String,
+    onSelectGame: (Int) -> Unit,
     setupPrompt: SetupPromptUi?,
     onSetupConfirm: () -> Unit,
     onSetupDismiss: () -> Unit,
@@ -138,7 +147,7 @@ fun BodySlideScreen(
         title = appTitle ?: stringResource(R.string.app_name),
         subtitle = stringResource(R.string.app_subtitle),
         chips = listOf(
-            SuiteChip(stringResource(R.string.target_skyrim_le_short)),
+            SuiteChip(selectedGameShortName),
             SuiteChip(
                 label = stringResource(
                     if (storageGranted) R.string.chip_storage_granted
@@ -179,43 +188,41 @@ fun BodySlideScreen(
             onGrant = onGrantStorage
         )
 
-        SuiteCard {
-            SuiteSectionHeader(
-                title = stringResource(R.string.label_game),
-                subtitle = gameName ?: stringResource(R.string.msg_not_selected)
-            )
-            SuitePathRow(
-                title = stringResource(R.string.label_game_folder),
-                path = gameFolder,
-                onChange = null,
-                placeholder = stringResource(R.string.msg_not_selected),
-                supportingText = stringResource(
-                    if (gameSource == GameSource.LOADER) R.string.hint_game_from_loader
-                    else R.string.hint_game_manual
-                )
-            )
-            if (gameDataPath == null) {
-                SuitePrimaryButton(
-                    text = stringResource(R.string.btn_choose_game),
-                    onClick = onPickGameData
-                )
-            }
-        }
+        SuiteGameSelectorCard(
+            title = stringResource(R.string.label_game),
+            options = gameLabels,
+            selectedIndex = selectedGameIndex,
+            onSelect = onSelectGame,
+            enabled = !busy
+        )
 
-        SuiteCard {
-            Text(
-                text = if (busy && progressText.isNotBlank()) progressText else statusText,
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                text = stringResource(
-                    if (projectPath == null || outputPath == null) R.string.summary_empty
-                    else R.string.hint_ready
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        val sourceText = when (gameSource) {
+            GameSource.LOADER -> stringResource(R.string.game_source_loader)
+            GameSource.MANUAL -> stringResource(R.string.game_source_manual)
+            null -> null
         }
+        SuiteGameDetailsCard(
+            title = stringResource(R.string.label_game_selection),
+            rows = listOfNotNull(
+                SuiteDetailEntry(stringResource(R.string.label_game), selectedGameName),
+                sourceText?.let { SuiteDetailEntry(stringResource(R.string.label_source), it) }
+            ),
+            folderLabel = stringResource(R.string.label_game_folder),
+            folderPath = gameFolder,
+            folderHint = stringResource(
+                if (gameSource == GameSource.LOADER) R.string.hint_game_from_loader
+                else R.string.hint_game_manual
+            ),
+            onFolderChange = if (gameSource == GameSource.LOADER) null else onPickGameData
+        )
+
+        SuiteReadyCard(
+            status = if (busy && progressText.isNotBlank()) progressText else statusText,
+            hint = stringResource(
+                if (projectPath == null || outputPath == null) R.string.summary_empty
+                else R.string.hint_ready
+            )
+        )
 
         SuiteCard {
             SuiteDropdown(
@@ -300,7 +307,7 @@ fun BodySlideScreen(
     ) {
         SuiteDetailRow(
             label = stringResource(R.string.label_target_game),
-            value = stringResource(R.string.target_skyrim_le)
+            value = selectedGameName
         )
         SuitePathRow(
             title = stringResource(R.string.label_project_path),

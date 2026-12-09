@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Body Tool</string>
-    <string name="app_subtitle">Skyrim LE · preset builder</string>
+    <string name="app_subtitle">Bethesda · preset builder</string>
 
     <!-- Storage -->
     <string name="storage_checking">Checking storage access...</string>
@@ -24,25 +24,29 @@
 
     <!-- Game selection -->
     <string name="label_game">Game</string>
+    <string name="label_game_selection">Game selection</string>
+    <string name="label_source">Source</string>
     <string name="label_game_folder">Game folder</string>
     <string name="game_source_loader">Set by MOD Loader 2</string>
     <string name="game_source_manual">Selected folder</string>
     <string name="game_from_loader">Using the MOD Loader 2 game: %1$s</string>
-    <string name="game_loader_not_skyrim">MOD Loader 2 is set to %1$s. Body Tool only builds Skyrim Legendary Edition.</string>
+    <string name="game_loader_not_supported">MOD Loader 2 is set to %1$s. Body Tool does not support that game yet.</string>
+    <string name="game_loader_different">MOD Loader 2 is on %1$s. Body Tool is using the game you picked instead.</string>
     <string name="game_loader_missing">MOD Loader 2 has not published a game folder yet.</string>
+    <string name="game_not_supported">%1$s is coming soon.</string>
     <string name="hint_game_from_loader">MOD Loader 2 supplies this folder. Switch games there, then reopen Body Tool.</string>
-    <string name="hint_game_manual">Pick the Skyrim LE game folder that contains Data. The folder can also come from MOD Loader 2.</string>
-    <string name="hint_project_auto">Auto-set from the game folder to CalienteTools/BodySlide. Change it only to override.</string>
+    <string name="hint_game_manual">Pick the game folder that contains Data. It can also come from MOD Loader 2.</string>
+    <string name="hint_project_auto">Auto-set from the game folder. Change it only to override.</string>
     <string name="btn_choose_game">Choose game folder</string>
-    <string name="status_setup_needed">Choose your Skyrim LE game folder to begin.</string>
+    <string name="status_setup_needed">Choose your game folder to begin.</string>
 
     <!-- First-run setup -->
     <string name="setup_title">Set up Body Tool</string>
     <string name="setup_storage_title">Allow file access</string>
     <string name="setup_storage_body">Body Tool and MOD Loader 2 keep games, projects and mod zips on shared storage, so the app needs all-files access. Grant it first; then the game folder is read from MOD Loader 2 or you pick it.</string>
-    <string name="setup_missing_body">MOD Loader 2 has not published a game folder yet. Choose the Skyrim Legendary Edition game folder — the one that contains Data. The BodySlide project is filled in automatically.</string>
-    <string name="setup_wrong_game_body">MOD Loader 2 is set to %1$s, but Body Tool only builds Skyrim Legendary Edition. Choose the Skyrim LE game folder — the one that contains Data.</string>
-    <string name="setup_no_data_body">MOD Loader 2 points at %1$s, but no Data folder was found there. Choose the Skyrim LE game folder — the one that contains Data.</string>
+    <string name="setup_missing_body">MOD Loader 2 has not published a game folder yet. Choose a supported game folder — the one that contains Data. The BodySlide project is filled in automatically.</string>
+    <string name="setup_wrong_game_body">MOD Loader 2 is set to %1$s, which Body Tool cannot build. Choose a supported game folder — the one that contains Data.</string>
+    <string name="setup_no_data_body">MOD Loader 2 points at %1$s, but no Data folder was found there. Choose the game folder — the one that contains Data.</string>
     <string name="setup_choose_game">Choose game folder</string>
     <string name="setup_output_title">Choose an output folder</string>
     <string name="setup_output_body">Built meshes and mod zips are written here. Pick a folder your mod manager can read, such as a downloads or generated-mods folder.</string>

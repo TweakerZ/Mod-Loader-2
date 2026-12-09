@@ -70,6 +70,13 @@ class BodyController(
     /** Display name and origin of the current game folder. */
     internal var gameName by mutableStateOf<String?>(null)
     internal var gameSource by mutableStateOf<GameSource?>(null)
+    /** The game the user (or MOD Loader 2) selected; drives project detection. */
+    internal var selectedGameId by mutableStateOf(BodyGameCatalog.default.id)
+    /** True once the user picked a game in this session, so ML2 cannot override it. */
+    internal var gameChosenByUser = false
+
+    internal val selectedGame: BodyGame
+        get() = BodyGameCatalog.availableOr(selectedGameId)
     /** Last project path Body Tool filled in itself; a manual pick is never overwritten. */
     private var projectAuto by mutableStateOf(false)
     /** First-run prompt asking for a game or output folder, if any. */
@@ -111,6 +118,8 @@ class BodyController(
         packageZip = prefs.getBoolean(PREF_PACKAGE_ZIP, true)
         modName = prefs.getString(PREF_MOD_NAME, null).orEmpty()
 
+        migratePrefs()
+        restoreGameSelection()
         updatePathViews()
         refreshStorageStatus()
         File(context.filesDir, PROGRESS_FILE).takeIf { it.isFile }?.let { progress ->
@@ -227,20 +236,20 @@ class BodyController(
         }
         when (target) {
             PickTarget.GAME_DATA -> {
-                // Skyrim LE (static port) convenience: accept the port root and
-                // store the Data folder it contains.
+                // Static-port convenience: accept the port root and store the
+                // Data folder it contains.
                 if (!file.name.equals("Data", ignoreCase = true)) {
                     ProjectScanner.childDir(file, "Data")?.let { file = it }
                 }
-                adoptGameFolder(file, GameSource.MANUAL, context.getString(R.string.target_skyrim_le))
+                adoptGameFolder(file, GameSource.MANUAL, selectedGame)
                 clearSetup()
                 maybeScanProject()
                 if (outputPath == null) showOutputSetupPrompt()
             }
             PickTarget.PROJECT -> {
-                prefs.edit().putString(PREF_PROJECT_PATH, file.absolutePath).apply()
+                prefs.edit().putString(projectKey(selectedGameId), file.absolutePath).apply()
                 // A manual project is kept when the game folder changes later.
-                prefs.edit().putBoolean(PREF_PROJECT_AUTO, false).apply()
+                prefs.edit().putBoolean(projectAutoKey(selectedGameId), false).apply()
                 projectAuto = false
                 log("${labelFor(target)}: ${file.absolutePath}")
                 updatePathViews()
@@ -262,16 +271,81 @@ class BodyController(
         PickTarget.OUTPUT -> context.getString(R.string.label_output_path)
     }
 
+    private fun gameDataKey(gameId: String) = "${PREF_GAME_DATA_PATH}_$gameId"
+    private fun projectKey(gameId: String) = "${PREF_PROJECT_PATH}_$gameId"
+    private fun projectAutoKey(gameId: String) = "${PREF_PROJECT_AUTO}_$gameId"
+
+    /**
+     * Moves the pre-selector single-game prefs (always Skyrim LE) onto the
+     * per-game keys. Runs once; afterwards [PREF_GAME_ID] is present.
+     */
+    private fun migratePrefs() {
+        if (prefs.contains(PREF_GAME_ID)) return
+
+        val editor = prefs.edit().putString(PREF_GAME_ID, BodyGameCatalog.default.id)
+        val legacyData = prefs.getString(PREF_GAME_DATA_PATH, null)
+        if (legacyData != null) {
+            editor.putString(gameDataKey(BodyGameCatalog.default.id), legacyData)
+        }
+        val legacyProject = prefs.getString(PREF_PROJECT_PATH, null)
+        if (legacyProject != null) {
+            editor.putString(projectKey(BodyGameCatalog.default.id), legacyProject)
+        }
+        editor.putBoolean(
+            projectAutoKey(BodyGameCatalog.default.id),
+            prefs.getBoolean(PREF_PROJECT_AUTO, false)
+        )
+        editor.apply()
+    }
+
+    private fun restoreGameSelection() {
+        selectedGameId = BodyGameCatalog.availableOr(prefs.getString(PREF_GAME_ID, null)).id
+    }
+
     private fun updatePathViews() {
-        projectPath = prefs.getString(PREF_PROJECT_PATH, null)
-        gameDataPath = prefs.getString(PREF_GAME_DATA_PATH, null)
+        val id = selectedGameId
+        projectPath = prefs.getString(projectKey(id), null)
+        gameDataPath = prefs.getString(gameDataKey(id), null)
         outputPath = prefs.getString(PREF_OUTPUT_PATH, null)
-        projectAuto = prefs.getBoolean(PREF_PROJECT_AUTO, false)
+        projectAuto = prefs.getBoolean(projectAutoKey(id), false)
         // Until the MOD Loader 2 manifest is read, a saved folder is a manual pick.
         if (gameDataPath != null && gameName == null) {
-            gameName = context.getString(R.string.target_skyrim_le)
+            gameName = selectedGame.displayName
             gameSource = GameSource.MANUAL
         }
+    }
+
+    // -----------------------------------------------------------------------
+    // Game selection (same list as the LOOT tool)
+    // -----------------------------------------------------------------------
+
+    internal fun gameLabels(): List<String> = BodyGameCatalog.all.map { it.displayName }
+
+    internal fun selectedGameIndex(): Int =
+        BodyGameCatalog.all.indexOfFirst { it.id == selectedGameId }.coerceAtLeast(0)
+
+    /**
+     * Switches the target game. The game folder, BodySlide project and output
+     * are stored per game, so switching restores what that game last used.
+     */
+    internal fun selectGame(game: BodyGame) {
+        if (!game.available) {
+            toast(context.getString(R.string.game_not_supported, game.displayName))
+            return
+        }
+        if (game.id == selectedGameId) return
+
+        gameChosenByUser = true
+        selectedGameId = game.id
+        prefs.edit().putString(PREF_GAME_ID, game.id).apply()
+        log("${context.getString(R.string.label_game)}: ${game.displayName}")
+
+        gameName = null
+        gameSource = null
+        updatePathViews()
+        clearSetup()
+        maybeScanProject()
+        refreshSummary()
     }
 
     private fun saveModPrefs() {
@@ -313,9 +387,17 @@ class BodyController(
             if (gameDataPath == null && storageGranted) log(context.getString(R.string.game_loader_missing))
             return false
         }
-        if (!game.isSkyrimLe) {
-            log(context.getString(R.string.game_loader_not_skyrim, game.displayName))
+        val supported = BodyGameCatalog.availableOrNull(game.gameId) ?: run {
+            log(context.getString(R.string.game_loader_not_supported, game.displayName))
             return false
+        }
+        if (gameChosenByUser && supported.id != selectedGameId) {
+            log(context.getString(R.string.game_loader_different, game.displayName))
+            return false
+        }
+        if (selectedGameId != supported.id) {
+            selectedGameId = supported.id
+            prefs.edit().putString(PREF_GAME_ID, supported.id).apply()
         }
         val data = dataDirFor(game) ?: run {
             log("MOD Loader 2 game folder has no Data: ${game.gameRoot}")
@@ -327,8 +409,8 @@ class BodyController(
             gameSource == GameSource.LOADER
         if (unchanged) return false
 
-        adoptGameFolder(data, GameSource.LOADER, game.displayName)
-        log(context.getString(R.string.game_from_loader, game.displayName))
+        adoptGameFolder(data, GameSource.LOADER, supported)
+        log(context.getString(R.string.game_from_loader, supported.displayName))
         return true
     }
 
@@ -374,20 +456,24 @@ class BodyController(
 
     /**
      * Stores a game folder and fills in the standard BodySlide project under it.
-     * A project the user picked themselves is never overwritten.
+     * A project the user picked themselves is never overwritten. The folder,
+     * project and source are remembered per game so switching games restores
+     * what that game last used.
      */
-    private fun adoptGameFolder(dataDir: File, source: GameSource, name: String) {
+    private fun adoptGameFolder(dataDir: File, source: GameSource, game: BodyGame) {
         gameDataPath = dataDir.absolutePath
-        gameName = name
+        gameName = game.displayName
         gameSource = source
-        val editor = prefs.edit().putString(PREF_GAME_DATA_PATH, dataDir.absolutePath)
+        val editor = prefs.edit()
+            .putString(gameDataKey(game.id), dataDir.absolutePath)
+            .putString(PREF_GAME_ID, game.id)
 
-        val standard = File(dataDir, "CalienteTools/BodySlide")
+        val standard = File(dataDir, game.projectRelativePath)
         if (projectPath.isNullOrBlank() || projectAuto) {
             projectPath = standard.absolutePath
             projectAuto = true
-            editor.putString(PREF_PROJECT_PATH, standard.absolutePath)
-            editor.putBoolean(PREF_PROJECT_AUTO, true)
+            editor.putString(projectKey(game.id), standard.absolutePath)
+            editor.putBoolean(projectAutoKey(game.id), true)
         }
         editor.apply()
 
@@ -404,7 +490,11 @@ class BodyController(
         val loader = loaderGame
         val body = when {
             loader == null -> context.getString(R.string.setup_missing_body)
-            !loader.isSkyrimLe -> context.getString(R.string.setup_wrong_game_body, loader.displayName)
+            BodyGameCatalog.availableOrNull(loader.gameId) == null ->
+                context.getString(
+                    R.string.setup_wrong_game_body,
+                    loader.displayName.ifBlank { loader.gameId }
+                )
             else -> context.getString(R.string.setup_no_data_body, loader.gameRoot)
         }
         setupKind = SetupKind.GAME
@@ -1204,6 +1294,7 @@ class BodyController(
         private const val LOG_MAX_CHARS = 200_000
         private const val LOG_KEEP_CHARS = 150_000
         private const val PREFS = "bodyslide_android"
+        private const val PREF_GAME_ID = "game_id"
         private const val PREF_PROJECT_PATH = "project_path"
         private const val PREF_GAME_DATA_PATH = "game_data_path"
         private const val PREF_OUTPUT_PATH = "output_path"
@@ -1217,6 +1308,10 @@ class BodyController(
     internal fun pickProject() = pickDirectory(PickTarget.PROJECT)
     internal fun pickGameData() = pickDirectory(PickTarget.GAME_DATA)
     internal fun pickOutput() = pickDirectory(PickTarget.OUTPUT)
+
+    internal fun selectGameByIndex(index: Int) {
+        BodyGameCatalog.all.getOrNull(index)?.let(::selectGame)
+    }
 
     internal fun setGroupIndex(index: Int) {
         selectedGroup = index

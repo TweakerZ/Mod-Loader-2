@@ -17,12 +17,16 @@ import com.skyrimsuite.ui.SuiteCard
 import com.skyrimsuite.ui.SuiteChip
 import com.skyrimsuite.ui.SuiteChipTone
 import com.skyrimsuite.ui.SuiteDetailRow
+import com.skyrimsuite.ui.SuiteDetailEntry
 import com.skyrimsuite.ui.SuiteDropdown
+import com.skyrimsuite.ui.SuiteGameDetailsCard
+import com.skyrimsuite.ui.SuiteGameSelectorCard
 import com.skyrimsuite.ui.SuiteLogCard
 import com.skyrimsuite.ui.SuiteLogDialog
 import com.skyrimsuite.ui.SuitePathRow
 import com.skyrimsuite.ui.SuitePermissionNotice
 import com.skyrimsuite.ui.SuitePrimaryButton
+import com.skyrimsuite.ui.SuiteReadyCard
 import com.skyrimsuite.ui.SuiteScreen
 import com.skyrimsuite.ui.SuiteSettingsSheet
 import com.skyrimsuite.ui.SuiteTextInputDialog
@@ -116,55 +120,34 @@ fun LootScreen(
             onGrant = onGrantStorage
         )
 
-        SuiteDropdown(
+        SuiteGameSelectorCard(
             title = stringResource(R.string.label_game),
             options = gameLabels,
             selectedIndex = selectedGameIndex,
             onSelect = onSelectGame
         )
 
-        if (loaderGame != null) {
-            SuiteCard {
-                Text(
-                    text = stringResource(R.string.label_loader_selection),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                SuiteDetailRow(
-                    label = stringResource(R.string.label_source),
-                    value = stringResource(R.string.source_loader)
-                )
-                SuiteDetailRow(
-                    label = stringResource(R.string.label_game),
-                    value = loaderGame.displayName.ifBlank { loaderGame.gameId }
-                )
-                Text(
-                    text = loaderGame.gameRoot,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (loaderNote != null) {
-                    Text(
-                        text = loaderNote,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.tertiary
-                    )
+        SuiteGameDetailsCard(
+            title = stringResource(R.string.label_loader_selection),
+            rows = listOfNotNull(
+                SuiteDetailEntry(stringResource(R.string.label_game), selectedGameName),
+                loaderGame?.let {
+                    SuiteDetailEntry(stringResource(R.string.label_source), stringResource(R.string.source_loader))
                 }
-            }
-        }
+            ),
+            folderLabel = stringResource(R.string.label_game_folder),
+            folderPath = gameFolder,
+            folderHint = stringResource(R.string.hint_game_folder),
+            onFolderChange = onPickGameFolder,
+            note = loaderNote
+        )
 
-        SuiteCard {
-            Text(
-                text = statusText,
-                style = MaterialTheme.typography.titleMedium
+        SuiteReadyCard(
+            status = statusText,
+            hint = stringResource(
+                if (configured) R.string.status_hint_ready else R.string.summary_empty
             )
-            Text(
-                text = stringResource(
-                    if (configured) R.string.status_hint_ready else R.string.summary_empty
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        )
 
         if (configured) {
             SuiteCard {

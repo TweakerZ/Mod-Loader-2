@@ -19,11 +19,14 @@ import com.skyrimsuite.ui.SuiteCard
 import com.skyrimsuite.ui.SuiteCheckRow
 import com.skyrimsuite.ui.SuiteChip
 import com.skyrimsuite.ui.SuiteChipTone
+import com.skyrimsuite.ui.SuiteDetailEntry
 import com.skyrimsuite.ui.SuiteDetailRow
 import com.skyrimsuite.ui.SuiteEmptyState
+import com.skyrimsuite.ui.SuiteGameDetailsCard
 import com.skyrimsuite.ui.SuiteLogCard
 import com.skyrimsuite.ui.SuitePathRow
 import com.skyrimsuite.ui.SuitePrimaryButton
+import com.skyrimsuite.ui.SuiteReadyCard
 import com.skyrimsuite.ui.SuiteSecondaryButton
 import com.skyrimsuite.ui.SuitePermissionNotice
 import com.skyrimsuite.ui.SuiteScreen
@@ -121,19 +124,23 @@ fun FnisScreen(
             onGrant = onGrantStorage
         )
 
-        if (summaryText.isNotBlank()) {
-            SuiteCard {
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = summaryText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        SuiteGameDetailsCard(
+            title = stringResource(R.string.label_game_selection),
+            rows = listOfNotNull(
+                gameSourceText.takeIf { it.isNotBlank() }?.let {
+                    SuiteDetailEntry(stringResource(R.string.label_game_source), it)
+                }
+            ),
+            folderLabel = stringResource(R.string.label_data_folder),
+            folderPath = folderPath,
+            folderHint = stringResource(R.string.hint_data_folder),
+            onFolderChange = onPickFolder
+        )
+
+        SuiteReadyCard(
+            status = statusText.ifBlank { readyLabel },
+            hint = summaryText.ifBlank { stringResource(R.string.hint_data_folder) }
+        )
 
         SuiteSectionHeader(
             title = stringResource(R.string.title_patches),

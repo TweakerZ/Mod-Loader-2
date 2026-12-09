@@ -27,6 +27,7 @@
 
     <!-- Game selection -->
     <string name="label_game_source">Game source</string>
+    <string name="label_game_selection">Game selection</string>
     <string name="game_source_manual">Selected in this app</string>
     <string name="game_source_loader">MOD Loader 2: %1$s</string>
     <string name="game_source_other">MOD Loader 2: %1$s (needs Skyrim LE)</string>

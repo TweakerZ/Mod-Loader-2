@@ -25,12 +25,15 @@ import com.skyrimsuite.ui.SuiteCard
 import com.skyrimsuite.ui.SuiteCheckRow
 import com.skyrimsuite.ui.SuiteChip
 import com.skyrimsuite.ui.SuiteChipTone
+import com.skyrimsuite.ui.SuiteDetailEntry
 import com.skyrimsuite.ui.SuiteDetailRow
 import com.skyrimsuite.ui.SuiteDropdown
 import com.skyrimsuite.ui.SuiteEmptyState
+import com.skyrimsuite.ui.SuiteGameDetailsCard
 import com.skyrimsuite.ui.SuiteLogCard
 import com.skyrimsuite.ui.SuitePathRow
 import com.skyrimsuite.ui.SuitePermissionNotice
+import com.skyrimsuite.ui.SuiteReadyCard
 import com.skyrimsuite.ui.SuiteScreen
 import com.skyrimsuite.ui.SuiteSecondaryButton
 import com.skyrimsuite.ui.SuiteSectionHeader
@@ -115,6 +118,26 @@ fun ResaverScreen(
             body = "Saves live in a real folder on shared storage. Cleaning needs to read the .ess and write it back with a backup.",
             grantLabel = "Grant all files access",
             onGrant = onGrantStorage
+        )
+
+        SuiteGameDetailsCard(
+            title = "Game selection",
+            rows = listOfNotNull(
+                summary?.let { SuiteDetailEntry("Game", it.game) }
+            ),
+            folderLabel = "Saves folder",
+            folderPath = savesFolderPath,
+            folderHint = "The folder that holds your .ess saves.",
+            onFolderChange = onChooseFolder
+        )
+
+        SuiteReadyCard(
+            status = statusText,
+            hint = when {
+                summary != null -> "Toggle what to strip, then Clean and save."
+                savesFolderPath == null -> "Choose the folder that holds your .ess saves."
+                else -> "No saves found yet."
+            }
         )
 
         if (savesFolderPath == null) {
