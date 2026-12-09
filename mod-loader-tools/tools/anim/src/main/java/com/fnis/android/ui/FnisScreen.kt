@@ -133,8 +133,7 @@ fun FnisScreen(
             ),
             folderLabel = stringResource(R.string.label_data_folder),
             folderPath = folderPath,
-            folderHint = stringResource(R.string.hint_data_folder),
-            onFolderChange = onPickFolder
+            folderHint = stringResource(R.string.hint_data_folder)
         )
 
         SuiteReadyCard(

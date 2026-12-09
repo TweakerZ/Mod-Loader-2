@@ -127,8 +127,7 @@ fun ResaverScreen(
             ),
             folderLabel = "Saves folder",
             folderPath = savesFolderPath,
-            folderHint = "The folder that holds your .ess saves.",
-            onFolderChange = onChooseFolder
+            folderHint = "The folder that holds your .ess saves."
         )
 
         SuiteReadyCard(

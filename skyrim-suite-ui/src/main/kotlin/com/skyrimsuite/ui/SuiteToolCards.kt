@@ -42,8 +42,8 @@ fun SuiteGameSelectorCard(
 
 /**
  * Card 2: which game is active, where its folder came from and the detected
- * paths. [onFolderChange] adds a "Change" affordance when a manual pick is
- * allowed; [note] carries an advisory line.
+ * paths. Display only — folders are changed in the tool's Settings sheet, not
+ * here. [note] carries an advisory line.
  */
 @Composable
 fun SuiteGameDetailsCard(
@@ -52,7 +52,6 @@ fun SuiteGameDetailsCard(
     folderLabel: String? = null,
     folderPath: String? = null,
     folderHint: String? = null,
-    onFolderChange: (() -> Unit)? = null,
     note: String? = null
 ) {
     SuiteCard {
@@ -62,7 +61,7 @@ fun SuiteGameDetailsCard(
             SuitePathRow(
                 title = folderLabel,
                 path = folderPath,
-                onChange = onFolderChange,
+                onChange = null,
                 supportingText = folderHint
             )
         }

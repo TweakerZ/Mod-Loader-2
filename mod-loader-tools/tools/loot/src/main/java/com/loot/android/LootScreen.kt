@@ -138,7 +138,6 @@ fun LootScreen(
             folderLabel = stringResource(R.string.label_game_folder),
             folderPath = gameFolder,
             folderHint = stringResource(R.string.hint_game_folder),
-            onFolderChange = onPickGameFolder,
             note = loaderNote
         )
 

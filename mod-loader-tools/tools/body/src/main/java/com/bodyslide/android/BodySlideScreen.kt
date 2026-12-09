@@ -212,8 +212,7 @@ fun BodySlideScreen(
             folderHint = stringResource(
                 if (gameSource == GameSource.LOADER) R.string.hint_game_from_loader
                 else R.string.hint_game_manual
-            ),
-            onFolderChange = if (gameSource == GameSource.LOADER) null else onPickGameData
+            )
         )
 
         SuiteReadyCard(
