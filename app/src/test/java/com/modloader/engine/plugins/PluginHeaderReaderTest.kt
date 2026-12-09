@@ -16,10 +16,17 @@ class PluginHeaderReaderTest {
     val temporary = TemporaryFolder()
 
     @Test
-    fun `reads masters from a TES4 header`() {
-        val file = writePlugin("masters.esp", listOf("Skyrim.esm", "Update.esm"))
+    fun `reads masters from a Skyrim 24-byte header`() {
+        val file = writePlugin("masters.esp", listOf("Skyrim.esm", "Update.esm"), formVersion = true)
 
         assertEquals(listOf("Skyrim.esm", "Update.esm"), PluginHeaderReader.readMasters(file))
+    }
+
+    @Test
+    fun `reads masters from an Oblivion 20-byte header`() {
+        val file = writePlugin("oblivion.esp", listOf("Oblivion.esm"), formVersion = false)
+
+        assertEquals(listOf("Oblivion.esm"), PluginHeaderReader.readMasters(file))
     }
 
     @Test
@@ -42,7 +49,11 @@ class PluginHeaderReaderTest {
         assertTrue(PluginHeaderReader.readMasters(File(temporary.root, "nope.esp")).isEmpty())
     }
 
-    private fun writePlugin(name: String, masters: List<String>): File {
+    private fun writePlugin(
+        name: String,
+        masters: List<String>,
+        formVersion: Boolean = true
+    ): File {
         val subrecords = ByteArrayOutputStream()
 
         fun subrecord(type: String, payload: ByteArray) {
@@ -59,13 +70,14 @@ class PluginHeaderReaderTest {
         }
 
         val data = subrecords.toByteArray()
-        val header = ByteBuffer.allocate(20).order(ByteOrder.LITTLE_ENDIAN)
+        val headerSize = if (formVersion) 24 else 20
+        val header = ByteBuffer.allocate(headerSize).order(ByteOrder.LITTLE_ENDIAN)
             .put("TES4".toByteArray(Charsets.US_ASCII))
             .putInt(data.size)
             .putInt(0)
             .putInt(0)
-            .putShort(0)
-            .putShort(0)
+            .putInt(0)
+            .apply { if (formVersion) putInt(43) }
             .array()
 
         val file = File(temporary.root, name)

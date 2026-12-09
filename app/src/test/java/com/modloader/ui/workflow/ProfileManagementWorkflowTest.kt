@@ -156,7 +156,7 @@ class ProfileManagementWorkflowTest {
     }
 
     @Test
-    fun createAdditionalProfileClearsPreviousDeploymentBeforeActivatingNewProfile() {
+    fun createAdditionalProfileLeavesThePreviousGameDeploymentAlone() {
         val repository = createRepository("additional-profile-switch")
         val currentProfile = profile("current", "Current", "skyrim_le")
         repository.saveProfiles(listOf(currentProfile))
@@ -168,17 +168,8 @@ class ProfileManagementWorkflowTest {
         )
 
         val events = mutableListOf<String>()
-        val originalMods = listOf(mod("a"), mod("b", enabled = false))
-        val originalPlugins = listOf(plugin("A.esp"))
-        val previousEngine = FakeSwitchEngine(
-            initialMods = originalMods,
-            initialPlugins = originalPlugins,
-            events = events,
-            label = "previous"
-        )
         val targetEngine = FakeSwitchEngine(events = events, label = "target")
         val engines = ArrayDeque<ProfileSwitchEngine>()
-        engines.add(previousEngine)
         engines.add(targetEngine)
 
         var appliedProfiles: List<GameProfile> = emptyList()
@@ -223,23 +214,12 @@ class ProfileManagementWorkflowTest {
         assertEquals(newProfile.profileId, repository.loadSetupState().activeProfileId)
         assertEquals(savedProfiles, appliedProfiles)
         assertEquals(newProfile, appliedProfile)
-        assertEquals(originalMods, previousEngine.mods)
-        assertEquals(originalPlugins, previousEngine.plugins)
-        assertEquals(1, previousEngine.deployCount)
         assertEquals(1, targetEngine.deployCount)
         assertEquals(
             listOf(
                 "begin",
                 "close",
                 "save-esp",
-                "previous:get-mods",
-                "previous:get-plugins",
-                "previous:disable-mods",
-                "previous:sync",
-                "previous:deploy-skyrim_le",
-                "previous:restore-mods",
-                "previous:save-plugins",
-                "previous:sync",
                 "apply",
                 "target:deploy-fallout_nv",
                 "target:sync",
@@ -251,7 +231,7 @@ class ProfileManagementWorkflowTest {
     }
 
     @Test
-    fun switchActiveProfileSavesCurrentDashboardStateBeforeActivatingTarget() {
+    fun switchActiveProfileSavesDashboardStateAndLeavesTheOtherGameDeployed() {
         val repository = createRepository("switch-profile")
         val currentProfile = profile(
             id = "current",
@@ -274,17 +254,8 @@ class ProfileManagementWorkflowTest {
         var activeProfileId: String? = currentProfile.profileId
         var switchedProfile: GameProfile? = null
         val events = mutableListOf<String>()
-        val originalMods = listOf(mod("a"), mod("b", enabled = false))
-        val originalPlugins = listOf(plugin("A.esp"))
-        val previousEngine = FakeSwitchEngine(
-            initialMods = originalMods,
-            initialPlugins = originalPlugins,
-            events = events,
-            label = "previous"
-        )
         val targetEngine = FakeSwitchEngine(events = events, label = "target")
         val engines = ArrayDeque<ProfileSwitchEngine>()
-        engines.add(previousEngine)
         engines.add(targetEngine)
 
         val workflow = createWorkflow(
@@ -341,23 +312,12 @@ class ProfileManagementWorkflowTest {
             targetProfile.profileId,
             repository.loadSetupState().activeProfileId
         )
-        assertEquals(originalMods, previousEngine.mods)
-        assertEquals(originalPlugins, previousEngine.plugins)
-        assertEquals(1, previousEngine.deployCount)
         assertEquals(1, targetEngine.deployCount)
         assertEquals(
             listOf(
                 "begin",
                 "close",
                 "save-esp",
-                "previous:get-mods",
-                "previous:get-plugins",
-                "previous:disable-mods",
-                "previous:sync",
-                "previous:deploy-skyrim_le",
-                "previous:restore-mods",
-                "previous:save-plugins",
-                "previous:sync",
                 "apply",
                 "load-config",
                 "recover",
@@ -369,6 +329,60 @@ class ProfileManagementWorkflowTest {
             ),
             events
         )
+    }
+
+    @Test
+    fun switchActiveProfileWithinTheSameGameClearsAndRestoresTheOutgoingProfile() {
+        val repository = createRepository("switch-same-game")
+        val currentProfile = profile("current", "Current", "skyrim_le")
+        val targetProfile = profile("target", "Target", "skyrim_le")
+        repository.saveProfiles(listOf(currentProfile, targetProfile))
+        repository.saveSetupState(
+            AppSetupState(
+                setupComplete = true,
+                activeProfileId = currentProfile.profileId
+            )
+        )
+
+        val events = mutableListOf<String>()
+        val originalMods = listOf(mod("a"), mod("b", enabled = false))
+        val originalPlugins = listOf(plugin("A.esp"))
+        val previousEngine = FakeSwitchEngine(
+            initialMods = originalMods,
+            initialPlugins = originalPlugins,
+            events = events,
+            label = "previous"
+        )
+        val targetEngine = FakeSwitchEngine(events = events, label = "target")
+        val engines = ArrayDeque<ProfileSwitchEngine>()
+        engines.add(previousEngine)
+        engines.add(targetEngine)
+
+        val workflow = createWorkflow(
+            repository = repository,
+            activeProfileIdProvider = { currentProfile.profileId },
+            applySwitchedProfileUiState = { events += "apply" },
+            refreshDashboard = { events += "refresh" },
+            createSwitchEngine = { engines.removeFirstOrNull() },
+            savePendingEspOrder = {
+                events += "save-esp"
+                true
+            },
+            beginOperation = { events += "begin" },
+            finishOperation = { events += "finish" },
+            closeProfileDialog = { events += "close" }
+        )
+
+        workflow.switchActiveProfile(targetProfile.profileId)
+
+        assertEquals(originalMods, previousEngine.mods)
+        assertEquals(originalPlugins, previousEngine.plugins)
+        assertEquals(1, previousEngine.deployCount)
+        assertEquals(1, targetEngine.deployCount)
+        assertTrue(events.contains("previous:disable-mods"))
+        assertTrue(events.contains("previous:deploy-skyrim_le"))
+        assertTrue(events.contains("previous:restore-mods"))
+        assertTrue(events.contains("target:deploy-skyrim_le"))
     }
 
     @Test
@@ -410,7 +424,7 @@ class ProfileManagementWorkflowTest {
     fun switchActiveProfileRestoresPreviousProfileWhenDeploymentCannotBeCleared() {
         val repository = createRepository("switch-clear-failure")
         val currentProfile = profile("current", "Current", "skyrim_le")
-        val targetProfile = profile("target", "Target", "fallout_nv")
+        val targetProfile = profile("target", "Target", "skyrim_le")
         repository.saveProfiles(listOf(currentProfile, targetProfile))
         repository.saveSetupState(
             AppSetupState(
@@ -459,7 +473,7 @@ class ProfileManagementWorkflowTest {
     fun switchActiveProfileKeepsNewProfileWhenItsDeploymentFails() {
         val repository = createRepository("switch-target-deploy-failure")
         val currentProfile = profile("current", "Current", "skyrim_le")
-        val targetProfile = profile("target", "Target", "fallout_nv")
+        val targetProfile = profile("target", "Target", "skyrim_le")
         repository.saveProfiles(listOf(currentProfile, targetProfile))
         repository.saveSetupState(
             AppSetupState(

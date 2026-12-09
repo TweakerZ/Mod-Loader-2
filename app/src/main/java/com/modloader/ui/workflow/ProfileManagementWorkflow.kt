@@ -287,13 +287,20 @@ internal class ProfileManagementWorkflow(
                 return
             }
 
-            if (previousProfile != null) {
-                val snapshot = captureProfileState(previousProfile)
+            // Only clear the outgoing profile's deployment when it shares a game
+            // with the incoming profile: those two write to the same Data folder.
+            // A different game has its own folder, so its deployment is left
+            // alone and stays live.
+            val outgoingProfile = previousProfile
+            val sameGame = outgoingProfile != null && outgoingProfile.gameId == target.gameId
+
+            if (sameGame && outgoingProfile != null) {
+                val snapshot = captureProfileState(outgoingProfile)
 
                 try {
-                    clearDeployment(snapshot, previousProfile.gameId)
+                    clearDeployment(snapshot, outgoingProfile.gameId)
                 } catch (failure: Exception) {
-                    restorePreviousProfile(previousProfile, snapshot)
+                    restorePreviousProfile(outgoingProfile, snapshot)
                     failOperation(
                         "$operationLabel cancelled: the current deployment could not be cleared. " +
                             failure.message,

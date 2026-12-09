@@ -13,8 +13,12 @@ import java.nio.ByteOrder
  * and results are cached per file (length + modification time).
  */
 object PluginHeaderReader {
+    private const val MIN_HEADER_BYTES = 24
+    private const val PROBE_BYTES = 64
     private const val MAX_HEADER_BYTES = 1 shl 20
     private const val CACHE_SIZE = 1024
+
+    private val HEDR = "HEDR".toByteArray(Charsets.US_ASCII)
 
     private data class Cached(val stamp: String, val masters: List<String>)
 
@@ -40,14 +44,17 @@ object PluginHeaderReader {
 
     private fun parse(file: File): List<String> {
         RandomAccessFile(file, "r").use { raf ->
-            if (raf.length() < HEADER_BYTES) return emptyList()
+            if (raf.length() < MIN_HEADER_BYTES) return emptyList()
 
-            val header = ByteArray(HEADER_BYTES)
-            raf.readFully(header)
-            if (String(header, 0, 4, Charsets.US_ASCII) != "TES4") return emptyList()
+            val probeSize = minOf(PROBE_BYTES.toLong(), raf.length()).toInt()
+            val probe = ByteArray(probeSize)
+            raf.readFully(probe)
+            if (String(probe, 0, 4, Charsets.US_ASCII) != "TES4") return emptyList()
 
-            val dataSize = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN).getInt(4)
+            val dataSize = ByteBuffer.wrap(probe).order(ByteOrder.LITTLE_ENDIAN).getInt(4)
             if (dataSize <= 0 || dataSize > MAX_HEADER_BYTES) return emptyList()
+
+            raf.seek(findDataStart(probe).toLong())
 
             val data = ByteArray(dataSize)
             raf.readFully(data)
@@ -76,6 +83,31 @@ object PluginHeaderReader {
         }
     }
 
-    private const val HEADER_BYTES = 20
+    /**
+     * The TES4 record header is 20 bytes for Oblivion, Fallout 3 and New Vegas
+     * and 24 bytes for Skyrim and later, where the extra field holds the form
+     * version. The record data always starts with the HEDR subrecord, so locate
+     * that instead of assuming a header length.
+     */
+    private fun findDataStart(probe: ByteArray): Int {
+        for (candidate in intArrayOf(20, 24)) {
+            if (matchesAt(probe, HEDR, candidate)) return candidate
+        }
+
+        for (offset in 16..(probe.size - HEDR.size)) {
+            if (matchesAt(probe, HEDR, offset)) return offset
+        }
+
+        return 20
+    }
+
+    private fun matchesAt(source: ByteArray, target: ByteArray, offset: Int): Boolean {
+        if (offset < 0 || offset + target.size > source.size) return false
+        for (index in target.indices) {
+            if (source[offset + index] != target[index]) return false
+        }
+        return true
+    }
+
     private const val SUBRECORD_HEADER_BYTES = 6
 }

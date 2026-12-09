@@ -7,7 +7,7 @@ import org.junit.Test
 class ProfileConfigUiMapperTest {
 
     @Test
-    fun activeProfileNameUsesPersistedProfileName() {
+    fun activeProfileNameUsesPersistedProfileNameAndGame() {
         val profile = GameProfile(
             profileId = "fallout_nv_test",
             profileName = "Fallout NV Test",
@@ -19,9 +19,23 @@ class ProfileConfigUiMapperTest {
         )
 
         assertEquals(
-            "Fallout NV Test",
+            "Fallout NV Test (Fallout New Vegas)",
             ProfileConfigUiMapper.activeProfileName(profile)
         )
+    }
+
+    @Test
+    fun displayNameFallsBackToTheCatalogWhenTheProfileHasNoGameName() {
+        val profile = GameProfile(
+            profileId = "skyrim_le_test",
+            profileName = "Default",
+            gameId = "skyrim_le",
+            gameDisplayName = "",
+            targetDataPath = "",
+            realDeployEnabled = false
+        )
+
+        assertEquals("Default (Skyrim Legendary Edition)", ProfileConfigUiMapper.displayName(profile))
     }
 
     @Test

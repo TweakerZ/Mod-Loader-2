@@ -5,7 +5,13 @@ import com.modloader.engine.model.GameProfile
 internal object ProfileConfigUiMapper {
 
     fun activeProfileName(profile: GameProfile?): String {
-        return profile?.profileName ?: "No profile"
+        return profile?.let(::displayName) ?: "No profile"
+    }
+
+    /** Profile name with its game in parentheses, e.g. `Default (Fallout: New Vegas)`. */
+    fun displayName(profile: GameProfile): String {
+        val game = profile.gameDisplayName.ifBlank { GameCatalog.displayName(profile.gameId) }
+        return if (game.isBlank()) profile.profileName else "${profile.profileName} ($game)"
     }
 
     fun fromProfile(profile: GameProfile): ProfileConfigUiState {

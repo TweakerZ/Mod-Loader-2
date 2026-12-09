@@ -362,7 +362,7 @@ private fun ProfileCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = profile.profileName,
+                    text = "${profile.profileName} ($gameName)",
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

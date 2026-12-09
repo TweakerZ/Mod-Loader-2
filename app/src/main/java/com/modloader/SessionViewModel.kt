@@ -1158,7 +1158,7 @@ internal class SessionViewModel @JvmOverloads constructor(
                 activityThreadRunner.runOnUiThreadBlocking {
                     setupComplete = true
                     activeProfileId = profile.profileId
-                    activeProfileName = profile.profileName
+                    activeProfileName = ProfileConfigUiMapper.displayName(profile)
                     profileOptions = profiles
 
                     profileSessionCoordinator.applyProfileConfigUiState(
@@ -1171,7 +1171,7 @@ internal class SessionViewModel @JvmOverloads constructor(
                 activityThreadRunner.runOnUiThreadBlocking {
                     profileOptions = profiles
                     activeProfileId = profile.profileId
-                    activeProfileName = profile.profileName
+                    activeProfileName = ProfileConfigUiMapper.displayName(profile)
                     profileSessionCoordinator.applyProfileConfigUiState(
                         ProfileConfigUiMapper.fromProfile(profile)
                     )
@@ -1192,7 +1192,7 @@ internal class SessionViewModel @JvmOverloads constructor(
             applySwitchedProfileUiState = { profile ->
                 activityThreadRunner.runOnUiThreadBlocking {
                     activeProfileId = profile.profileId
-                    activeProfileName = profile.profileName
+                    activeProfileName = ProfileConfigUiMapper.displayName(profile)
                     profileSessionCoordinator.applyProfileConfigUiState(
                         ProfileConfigUiMapper.fromProfile(profile)
                     )
@@ -1208,14 +1208,15 @@ internal class SessionViewModel @JvmOverloads constructor(
             applySavedProfileUiState = { profiles, updatedProfile ->
                 runOnUiThread {
                     profileOptions = profiles
-                    activeProfileName = updatedProfile.profileName
+                    activeProfileName = ProfileConfigUiMapper.displayName(updatedProfile)
                 }
             },
             applyDeletedProfileUiStateAsync = { profiles, newActiveProfile ->
                 runOnUiThread {
                     profileOptions = profiles
                     activeProfileId = newActiveProfile?.profileId
-                    activeProfileName = newActiveProfile?.profileName ?: "No profile"
+                    activeProfileName = newActiveProfile?.let(ProfileConfigUiMapper::displayName)
+                        ?: "No profile"
                     setupComplete = profiles.isNotEmpty()
 
                     if (newActiveProfile != null) {
@@ -1237,7 +1238,8 @@ internal class SessionViewModel @JvmOverloads constructor(
                 activityThreadRunner.runOnUiThreadBlocking {
                     profileOptions = profiles
                     activeProfileId = newActiveProfile?.profileId
-                    activeProfileName = newActiveProfile?.profileName ?: "No profile"
+                    activeProfileName = newActiveProfile?.let(ProfileConfigUiMapper::displayName)
+                        ?: "No profile"
                     setupComplete = profiles.isNotEmpty()
 
                     if (newActiveProfile != null) {
