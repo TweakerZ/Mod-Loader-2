@@ -1055,6 +1055,7 @@ internal class SessionViewModel @JvmOverloads constructor(
                     installerChoices = InstallerDialogState()
                     showInstallerDialog = false
                     installerDialogFullscreen = false
+                    installCollisionNotice = emptyList()
                 }
             },
             refreshDashboard = {
@@ -1725,7 +1726,8 @@ internal class SessionViewModel @JvmOverloads constructor(
                                         ),
                                         mod
                                     )
-                            }
+                            },
+                            gameIdProvider = { selectedGameId }
                         )
                     }
             },
@@ -1735,7 +1737,8 @@ internal class SessionViewModel @JvmOverloads constructor(
                     prepared,
                     archiveRecordId,
                     operation,
-                    existingModWarning ->
+                    existingModWarning,
+                    manualCollisions ->
                 runOnUiThread {
                     pendingArchiveInstall = prepared
                     installerChoices = InstallerDialogState(
@@ -1750,8 +1753,14 @@ internal class SessionViewModel @JvmOverloads constructor(
                     pendingInstallerSelectedOptionIds =
                         prepared.plan
                             .initialSelection()
-                    showInstallerDialog = true
-                    installerDialogFullscreen = false
+                    if (manualCollisions.isEmpty()) {
+                        showInstallerDialog = true
+                        installerDialogFullscreen = false
+                    } else {
+                        // Warn about hand-installed files first; the installer
+                        // dialog opens once the notice is acknowledged.
+                        installCollisionNotice = manualCollisions
+                    }
                 }
             },
             appendLog = { message ->

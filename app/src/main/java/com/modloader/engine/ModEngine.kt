@@ -34,6 +34,8 @@ import com.modloader.engine.model.PluginEntry
 import com.modloader.engine.overwrite.OverwriteScanResult
 import com.modloader.engine.plugins.PluginApplicationResult
 import com.modloader.engine.resolve.ResolvedDataGraph
+import com.modloader.engine.rules.DeployFileClassifier
+import com.modloader.engine.util.PathUtils
 import com.modloader.engine.service.DeploymentService
 import com.modloader.engine.service.DownloadedArchiveService
 import com.modloader.engine.service.ModInspectionService
@@ -167,6 +169,61 @@ class ModEngine(
     fun getGameDeploymentConfig(gameId: String): GameDeploymentConfig? =
         deploymentService.getGameDeploymentConfig(gameId)
     fun validateTargetDataPath(path: String): Boolean = deploymentService.validateTargetDataPath(path)
+
+    /**
+     * Normalized paths a prepared install would write that already exist in the
+     * active game folder and are not managed by ML2 — i.e. files from a mod the
+     * user installed by hand. Used to warn before the install dialog. Read-only.
+     */
+    fun findManualInstallCollisions(
+        gameId: String,
+        prepared: PreparedArchiveInstall
+    ): List<String> {
+        val config = deploymentService.getGameDeploymentConfig(gameId) ?: return emptyList()
+
+        val dataDir =
+            if (config.realDeployEnabled && deploymentService.validateTargetDataPath(config.targetDataPath)) {
+                File(config.targetDataPath)
+            } else {
+                deployRootDir
+            }
+        val gameRootDir = config.targetRootPath.takeIf { it.isNotBlank() }?.let(::File)
+
+        val managedData = getCurrentDataWinningRecords().mapTo(HashSet()) { it.normalizedPath }
+        val managedGameRoot = getCurrentRootWinningRecords().mapTo(HashSet()) { it.normalizedPath }
+
+        val installRoot = File(prepared.installRootPath)
+        if (!installRoot.isDirectory) return emptyList()
+
+        val classifier = DeployFileClassifier()
+        val collisions = linkedSetOf<String>()
+
+        installRoot.walkTopDown()
+            .onEnter { dir -> !dir.name.startsWith(".") }
+            .forEach { file ->
+                if (!file.isFile) return@forEach
+                val relative = file.relativeTo(installRoot).path.replace('\\', '/')
+                val normalized = PathUtils.normalize(relative) ?: return@forEach
+                when (classifier.classify(normalized)) {
+                    DeployScope.DATA ->
+                        if (normalized !in managedData && File(dataDir, normalized).isFile) {
+                            collisions.add(normalized)
+                        }
+
+                    DeployScope.GAME_ROOT ->
+                        if (gameRootDir != null && normalized !in managedGameRoot &&
+                            File(gameRootDir, normalized).isFile
+                        ) {
+                            collisions.add(normalized)
+                        }
+
+                    else -> Unit
+                }
+            }
+
+        return collisions.toList()
+    }
+
     fun deployForGame(gameId: String): ScopedDeploymentResult {
         requireNoPendingInstallRecovery()
         return deploymentService.deployForGame(gameId)

@@ -160,6 +160,15 @@ internal class DashboardActionBindings(
             onToggleInstallerOption = installerWorkflowController::toggleOption,
             onConfirmInstaller = installerWorkflowController::finalizeInstall,
             onCancelInstaller = installerWorkflowController::cancelInstall,
+            onAcknowledgeInstallCollision = {
+                state.installCollisionNotice = emptyList()
+                state.showInstallerDialog = true
+                state.installerDialogFullscreen = false
+            },
+            onDismissInstallCollision = {
+                state.installCollisionNotice = emptyList()
+                installerWorkflowController.cancelInstall()
+            },
             onInstallerAction = installerWorkflowController::action,
             onToggleInstallerFullscreen = previewDialogActionWorkflowController::toggleInstallerFullscreen,
             onViewModFiles = modActionWorkflowController::viewModFiles,

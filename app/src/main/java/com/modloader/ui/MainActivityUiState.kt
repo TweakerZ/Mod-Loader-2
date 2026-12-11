@@ -81,6 +81,7 @@ interface MainActivityUiState {
     var pendingArchiveInstall: PreparedArchiveInstall?
     var archiveImportInProgress: Boolean
     var pendingArchiveImportCount: Int
+    var installCollisionNotice: List<String>
     var pendingInstallerArchiveRecordId: String?
     var pendingInstallerSelectedOptionIds: Set<String>
     var installerChoices: InstallerDialogState
@@ -226,6 +227,7 @@ internal class MutableMainActivityUiState : MainActivityUiState {
     override var pendingArchiveInstall by mutableStateOf<PreparedArchiveInstall?>(null)
     override var archiveImportInProgress by mutableStateOf(false)
     override var pendingArchiveImportCount by mutableStateOf(0)
+    override var installCollisionNotice by mutableStateOf<List<String>>(emptyList())
     override var pendingInstallerArchiveRecordId by mutableStateOf<String?>(null)
     override var pendingInstallerSelectedOptionIds by mutableStateOf<Set<String>>(emptySet())
     override var installerChoices by mutableStateOf(InstallerDialogState())
@@ -383,6 +385,7 @@ internal class MutableMainActivityUiState : MainActivityUiState {
             directFolderBrowserState = directFolderState.browserState,
             archiveImportInProgress = archiveImportInProgress,
             pendingArchiveImportCount = pendingArchiveImportCount,
+            installCollisionNotice = installCollisionNotice
         )
     }
 }

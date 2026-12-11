@@ -60,12 +60,16 @@ internal interface ArchiveImportEngine {
     )
 
     fun findExistingModName(name: String): String?
+
+    /** Normalized paths that already exist in the game folder and are not managed by ML2. */
+    fun findManualInstallCollisions(prepared: PreparedArchiveInstall): List<String> = emptyList()
 }
 
 internal class ArchiveImportEngineAdapter(
     private val engine: ModEngine,
     private val syncPluginsFromCurrentState: () -> Unit,
-    private val appendRoutingSummary: (Mod) -> Unit
+    private val appendRoutingSummary: (Mod) -> Unit,
+    private val gameIdProvider: () -> String = { "" }
 ) : ArchiveImportEngine {
     override fun registerDownloadedArchive(
         archiveFile: File,
@@ -144,6 +148,12 @@ internal class ArchiveImportEngineAdapter(
     override fun findExistingModName(name: String): String? {
         return engine.findExistingModName(name)
     }
+
+    override fun findManualInstallCollisions(prepared: PreparedArchiveInstall): List<String> {
+        val gameId = gameIdProvider()
+        if (gameId.isBlank()) return emptyList()
+        return engine.findManualInstallCollisions(gameId, prepared)
+    }
 }
 
 internal class ArchiveImportExecutionWorkflow(
@@ -152,7 +162,7 @@ internal class ArchiveImportExecutionWorkflow(
     private val createEngine: () -> ArchiveImportEngine?,
     private val archiveImportFileStore: ArchiveImportFileStore,
     private val showInstallerChoices:
-        (PreparedArchiveInstall, String?, OperationAttempt, Boolean) -> Unit,
+        (PreparedArchiveInstall, String?, OperationAttempt, Boolean, List<String>) -> Unit,
     private val appendLog: (String) -> Unit,
     private val appendError: (String, Throwable?) -> Unit,
     private val updateLastOperationStatus: (String) -> Unit,
@@ -339,7 +349,13 @@ internal class ArchiveImportExecutionWorkflow(
             // Warn early if a mod with this name already exists (an update never warns).
             val existingModWarning = targetModId == null &&
                 engine.findExistingModName(preparedInstall.modName) != null
-            showInstallerChoices(effectivePrepared, null, operation, existingModWarning)
+            val manualCollisions = if (targetModId == null) {
+                runCatching { engine.findManualInstallCollisions(effectivePrepared) }
+                    .getOrDefault(emptyList())
+            } else {
+                emptyList()
+            }
+            showInstallerChoices(effectivePrepared, null, operation, existingModWarning, manualCollisions)
             operation.waitForChoices("Choose installer options.")
         } catch (exception: InstallCancelledException) {
             exception.suppressed.forEach { cleanupFailure ->

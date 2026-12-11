@@ -1,6 +1,7 @@
 package com.modloader.ui
 
 import com.skyrimsuite.ui.SuiteScaledAlertDialog
+import com.skyrimsuite.ui.SuiteAlertDialog
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -140,6 +141,7 @@ data class DashboardUiState(
     val rootTargetReady: Boolean = false,
     val operationHistory: OperationHistoryPresentation = OperationHistoryPresentation(),
     val installerChoices: InstallerDialogState = InstallerDialogState(),
+    val installCollisionNotice: List<String> = emptyList(),
 )
 
 data class DashboardActions(
@@ -190,6 +192,8 @@ data class DashboardActions(
     val onToggleInstallerOption: (String) -> Unit,
     val onConfirmInstaller: () -> Unit,
     val onCancelInstaller: () -> Unit,
+    val onAcknowledgeInstallCollision: () -> Unit = {},
+    val onDismissInstallCollision: () -> Unit = {},
     val onInstallerAction: (InstallerDialogAction) -> Unit = {},
     val onToggleInstallerFullscreen: () -> Unit,
 
@@ -566,6 +570,27 @@ fun ModLoader2Screen(
             choices = state.installerChoices,
             busy = state.operationInProgress || state.installerChoices.busy,
             onAction = actions.onInstallerAction
+        )
+    }
+
+    if (state.installCollisionNotice.isNotEmpty()) {
+        val shown = state.installCollisionNotice.take(8)
+        val extra = state.installCollisionNotice.size - shown.size
+        SuiteAlertDialog(
+            title = "Files already in the game folder",
+            body = buildString {
+                append("This mod writes ${state.installCollisionNotice.size} file(s) that " +
+                    "already exist in the game folder and were not installed by Mod Loader 2 " +
+                    "(likely installed by hand).\n\n")
+                append("Continuing installs the mod. On deploy, ML2 backs up the existing " +
+                    "files before overwriting them, and restores them if the mod is removed.\n\n")
+                append(shown.joinToString("\n"))
+                if (extra > 0) append("\n+$extra more")
+            },
+            confirmLabel = "Continue",
+            dismissLabel = "Cancel",
+            onConfirm = actions.onAcknowledgeInstallCollision,
+            onDismiss = actions.onDismissInstallCollision
         )
     }
 
