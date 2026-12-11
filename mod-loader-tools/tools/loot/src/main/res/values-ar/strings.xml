@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loot_app_name">Loot</string>
+    <string name="loot_app_subtitle">رفيق MOD Loader 2</string>
+
+    <!-- Storage -->
+    <string name="storage_checking">جارٍ التحقق من الوصول إلى التخزين…</string>
+    <string name="storage_granted">تم منح الوصول إلى جميع الملفات. يمكن لـ LOOT قراءة ملفات اللعبة وكتابتها مباشرة.</string>
+    <string name="storage_missing">يلزم الوصول إلى جميع الملفات لقراءة مجلد اللعبة واختيار MOD Loader 2. يحتاج libloot إلى مسارات حقيقية لنظام الملفات، وليس عناوين SAF.</string>
+    <string name="btn_grant_storage">منح الوصول إلى جميع الملفات</string>
+    <string name="storage_permission_title">مطلوب الوصول إلى التخزين</string>
+    <string name="storage_prompt_title">الوصول إلى جميع الملفات</string>
+    <string name="storage_prompt_body">يحتاج Loot إلى الوصول إلى جميع الملفات لقراءة اختيار اللعبة في MOD Loader 2 ومجلد اللعبة. امنحه، ثم سيختار Loot المجلد أو يطلبه.</string>
+    <string name="btn_grant_access">منح الوصول</string>
+
+    <!-- Header chips -->
+    <string name="chip_storage_granted">التخزين جاهز</string>
+    <string name="chip_storage_missing">لا وصول للتخزين</string>
+    <string name="chip_plugins">%1$d إضافة</string>
+    <string name="chip_active">%1$d نشِط</string>
+
+    <!-- Game -->
+    <string name="label_game">اللعبة</string>
+    <string name="game_coming_soon">%1$s (قريبًا)</string>
+    <string name="game_not_supported">%1$s غير مدعومة بعد.</string>
+
+    <!-- Overview -->
+    <string name="label_overview">نظرة عامة على ترتيب التحميل</string>
+    <string name="label_plugins_found">الإضافات المكتشفة</string>
+    <string name="label_active_plugins">الإضافات النشطة</string>
+    <string name="label_loadorder_count">في loadorder.txt</string>
+    <string name="label_missing_plugins">مُدرجة لكن غير مثبّتة</string>
+    <string name="status_hint_ready">يعيد LOOT كتابة قوائم الإضافات في مجلد إضافات المنفذ.</string>
+    <string name="settings_title">إعدادات متقدمة</string>
+
+    <!-- MOD Loader 2 -->
+    <string name="label_loader_selection">اختيار اللعبة</string>
+    <string name="label_source">المصدر</string>
+    <string name="source_loader">MOD Loader 2</string>
+    <string name="loader_other_game">MOD Loader 2 مختار عليه %1$s. لا يستطيع Loot ترتيب هذه اللعبة بعد. اختر لعبة مدعومة في الأعلى وحدّد مجلدها.</string>
+    <string name="loader_different_game">MOD Loader 2 على %1$s. تم ضبط Loot على لعبة أخرى لهذه الجلسة.</string>
+    <string name="loader_stale">حدّث MOD Loader 2 هذا الاختيار %1$s. أعد فتح MOD Loader 2 إن كان هذا المجلد غير صحيح.</string>
+    <string name="age_unknown">في وقت غير معروف</string>
+    <string name="age_just_now">الآن</string>
+    <string name="age_minutes">قبل %1$d دقيقة</string>
+    <string name="age_hours">قبل %1$d ساعة</string>
+    <string name="age_days">قبل %1$d يوم</string>
+
+    <!-- Folder and files -->
+    <string name="label_game_folder">مجلد اللعبة (جذر المنفذ)</string>
+    <string name="hint_game_folder">المجلد الذي يحتوي على Data. يمكن لـ MOD Loader 2 ضبطه أو اختياره هنا. يحفظ المنفذ قوائم الإضافات في save/AppData/Local/&lt;Game&gt;.</string>
+    <string name="label_plugins_file">Plugins.txt</string>
+    <string name="hint_plugins_file">الإضافات النشطة، اسم واحد في كل سطر دون بادئة *.</string>
+    <string name="label_loadorder_file">loadorder.txt</string>
+    <string name="hint_loadorder_file">ترتيب الإضافات الكامل، بما في ذلك المعطّلة. سكايريم فقط.</string>
+    <string name="btn_select">اختيار</string>
+    <string name="msg_not_selected">غير محدد</string>
+
+    <!-- Actions -->
+    <string name="btn_sort_loot">ترتيب بـ LOOT</string>
+    <string name="btn_view_logs">سجلات LOOT</string>
+    <string name="label_loot_logs">آخر ترتيب</string>
+    <string name="logs_empty">لم يُنفَّذ أي ترتيب بعد.</string>
+    <string name="summary_empty">اختر مجلد اللعبة للبدء.</string>
+    <string name="setup_hint">اختر مجلد اللعبة، أو اضبطه في MOD Loader 2. يعثر Loot على قوائم الإضافات في save/AppData/Local/&lt;Game&gt;.</string>
+    <string name="setup_title">اختر مجلد لعبتك</string>
+    <string name="setup_prompt_body">لم يتم ضبط مجلد لعبة لهذه اللعبة بعد. اختر مجلد اللعبة الذي يحتوي على Data، أو حدّد اللعبة في MOD Loader 2 وافتح Loot منها.</string>
+    <string name="btn_choose_folder">اختيار مجلد</string>
+    <string name="btn_later">لاحقًا</string>
+    <string name="status_ready">جاهز.</string>
+    <string name="status_sorting">جارٍ الترتيب بواسطة LOOT…</string>
+    <string name="status_sorted">تم ترتيب قائمة التحميل وكتابتها.</string>
+    <string name="status_failed">فشل الترتيب.</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_path_title">مسار نظام الملفات</string>
+    <string name="dialog_path_message">لم يوفّر هذا المنتقي مسارًا حقيقيًا لنظام الملفات. أدخل المسار على التخزين المشترك بدلاً من ذلك.</string>
+    <string name="dialog_path_hint">/storage/emulated/0/Skyrim</string>
+    <string name="dialog_ok">موافق</string>
+    <string name="dialog_cancel">إلغاء</string>
+    <string name="dialog_logs_title">سجل LOOT</string>
+    <string name="dialog_logs_empty">لا يوجد سجل متاح بعد.</string>
+    <string name="dialog_close">إغلاق</string>
+</resources>

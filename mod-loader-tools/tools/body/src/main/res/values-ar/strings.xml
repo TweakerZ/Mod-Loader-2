@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Body Tool</string>
+    <string name="app_subtitle">Bethesda · منشئ الإعدادات المسبقة</string>
+
+    <!-- Storage -->
+    <string name="storage_checking">جارٍ التحقق من الوصول إلى التخزين…</string>
+    <string name="storage_granted">تم منح الوصول إلى جميع الملفات. تتوفر مسارات حقيقية لنظام الملفات لبيانات اللعبة والمشاريع.</string>
+    <string name="storage_missing">يُوصى بالوصول إلى جميع الملفات. تعيش بيانات المجسمات/المشاريع خارج تخزين التطبيق وغالبًا ما تحتاج إلى مسارات حقيقية.</string>
+    <string name="btn_grant_storage">منح الوصول إلى جميع الملفات</string>
+    <string name="storage_permission_title">مطلوب الوصول إلى التخزين</string>
+
+    <!-- Header chips -->
+    <string name="chip_storage_granted">التخزين جاهز</string>
+    <string name="chip_storage_missing">لا وصول للتخزين</string>
+    <string name="chip_sets">%1$d مجموعة</string>
+    <string name="chip_presets">%1$d إعداد مسبق</string>
+    <string name="settings_title">إعدادات متقدمة</string>
+    <string name="target_skyrim_le_short">Skyrim LE</string>
+
+    <!-- Target -->
+    <string name="label_target_game">الهدف</string>
+    <string name="target_skyrim_le">Skyrim Legendary Edition</string>
+
+    <!-- Game selection -->
+    <string name="label_game">اللعبة</string>
+    <string name="label_game_selection">اختيار اللعبة</string>
+    <string name="label_source">المصدر</string>
+    <string name="label_game_folder">مجلد اللعبة</string>
+    <string name="game_source_loader">محدَّد بواسطة MOD Loader 2</string>
+    <string name="game_source_manual">المجلد المختار</string>
+    <string name="game_from_loader">باستخدام لعبة MOD Loader 2: %1$s</string>
+    <string name="game_loader_not_supported">MOD Loader 2 على %1$s. لا يدعم Body Tool هذه اللعبة بعد.</string>
+    <string name="game_loader_different">MOD Loader 2 على %1$s. سيستخدم Body Tool اللعبة التي اخترتها بدلاً منها.</string>
+    <string name="game_loader_missing">لم ينشر MOD Loader 2 مجلد لعبة بعد.</string>
+    <string name="game_not_supported">%1$s قريبًا.</string>
+    <string name="hint_game_from_loader">يوفّر MOD Loader 2 هذا المجلد. بدّل اللعبة هناك ثم أعد فتح Body Tool.</string>
+    <string name="hint_game_manual">اختر مجلد اللعبة الذي يحتوي على Data. يمكن أن يأتي أيضًا من MOD Loader 2.</string>
+    <string name="hint_project_auto">يُضبط تلقائيًا من مجلد اللعبة. غيّره فقط للتجاوز.</string>
+    <string name="btn_choose_game">اختيار مجلد اللعبة</string>
+    <string name="status_setup_needed">اختر مجلد لعبتك للبدء.</string>
+
+    <!-- First-run setup -->
+    <string name="setup_title">إعداد Body Tool</string>
+    <string name="setup_storage_title">السماح بالوصول إلى الملفات</string>
+    <string name="setup_storage_body">يحتفظ Body Tool وMOD Loader 2 بالألعاب والمشاريع وملفات zip الخاصة بالإضافات على التخزين المشترك، لذا يحتاج التطبيق إلى الوصول إلى جميع الملفات. امنحه أولاً؛ ثم يُقرأ مجلد اللعبة من MOD Loader 2 أو تختاره أنت.</string>
+    <string name="setup_missing_body">لم ينشر MOD Loader 2 مجلد لعبة بعد. اختر مجلد لعبة مدعومة، وهو الذي يحتوي على Data. يُملأ مشروع BodySlide تلقائيًا.</string>
+    <string name="setup_wrong_game_body">MOD Loader 2 على %1$s، وهي لعبة لا يستطيع Body Tool إنشاؤها. اختر مجلد لعبة مدعومة، وهو الذي يحتوي على Data.</string>
+    <string name="setup_no_data_body">يشير MOD Loader 2 إلى %1$s، لكن لم يُعثر على مجلد Data هناك. اختر مجلد اللعبة، وهو الذي يحتوي على Data.</string>
+    <string name="setup_choose_game">اختيار مجلد اللعبة</string>
+    <string name="setup_output_title">اختر مجلد الإخراج</string>
+    <string name="setup_output_body">تُكتب هنا المجسمات المُنشأة وملفات zip الخاصة بالإضافات. اختر مجلدًا يمكن لمدير الإضافات قراءته، مثل مجلد التنزيلات أو الإضافات المُنشأة.</string>
+    <string name="setup_choose_output">اختيار مجلد الإخراج</string>
+    <string name="setup_later">ليس الآن</string>
+
+    <!-- Paths -->
+    <string name="label_game_data">مجلد بيانات اللعبة / الإضافات</string>
+    <string name="hint_game_data">مجلد بيانات منفذ/إضافات Skyrim LE الذي يحتوي على Data (المجسمات، القوام). استخدم جذر المنفذ أو المجلد الذي يحتوي على Data.</string>
+    <string name="label_project_path">مجلد مشروع BodySlide</string>
+    <string name="hint_project_path">مجلد مشروع BodySlide الذي يحتوي على SliderSets وSliderPresets وSliderGroups لـ Skyrim LE.</string>
+    <string name="label_output_path">مجلد إخراج الإضافات</string>
+    <string name="hint_output_path">حيث يُكتب ملف zip للإضافة المُنشأة (أو المجسمات المنفصلة). وجّه هذا إلى مجلد التنزيلات/الإضافات في مدير الإضافات.</string>
+    <string name="btn_select">اختيار</string>
+    <string name="msg_not_selected">غير محدد</string>
+
+    <!-- Mod package -->
+    <string name="label_mod_package">حزمة الإضافة</string>
+    <string name="hint_mod_package">تُجمَّع المجسمات المُنشأة في ملف zip للإضافة بمسارات نسبية للعبة حتى يتمكن مدير الإضافات من تثبيتها مباشرة.</string>
+    <string name="hint_mod_name">اسم الإضافة (اسم ملف zip)</string>
+    <string name="label_package_zip">تجميع المجسمات المُنشأة كملف zip للإضافة</string>
+    <string name="mod_zip_created">تم إنشاء ملف zip للإضافة: %1$s</string>
+    <string name="mod_files_written">تمت كتابة %1$d ملف/ملفات مجسم في: %2$s</string>
+
+    <!-- Outfit / preset -->
+    <string name="label_group_filter">تصفية المجموعة</string>
+    <string name="filter_all">الكل</string>
+    <string name="no_items">لم يُعثر على عناصر</string>
+    <string name="label_outfit">الزي / الجسم (مجموعة المنزلقات)</string>
+    <string name="hint_outfit">اختر مجموعة المنزلقات لإنشائها. تُطبَّق الإعدادات المسبقة عند الإنشاء.</string>
+    <string name="label_preset">إعداد مسبق</string>
+    <string name="hint_preset">تُطبَّق قيم الإعداد المسبق المحدد على كل مجموعة مُنشأة. بدون تعديل يدوي للمنزلقات.</string>
+    <string name="preset_none">(بدون إعداد مسبق)</string>
+
+    <!-- Preset values (read-only) -->
+    <string name="label_preset_values">قيم الإعداد المسبق</string>
+    <string name="hint_preset_values">معاينة للقراءة فقط للقيم التي يطبّقها الإعداد المسبق على المجموعة المحددة.</string>
+    <string name="preset_values_empty">اختر زيًا وإعدادًا مسبقًا لرؤية القيم المطبَّقة.</string>
+
+    <!-- Conflict resolution -->
+    <string name="label_conflict">تعارضات الإخراج</string>
+    <string name="conflict_none">لا يكتب زيّان محددان نفس ملف الإخراج.</string>
+    <string name="conflict_summary_free">%1$d مجموعة في الانتظار، بدون تعارضات إخراج.</string>
+    <string name="conflict_summary">تم العثور على %1$d تعارض/تعارضات إخراج. سيتم إنشاء %2$d مجموعة.</string>
+    <string name="conflict_dialog_title">حل تعارضات الإخراج</string>
+    <string name="conflict_dialog_message">تكتب عدة أزياء نفس ملف الإخراج. اختر الزي الفائز لكل منها، أو تابع مع فوز المجموعة الأولى بكل تعارض. يُتخطّى الخاسرون لذلك الملف فقط.</string>
+    <string name="conflict_many_message">%1$d تعارض إخراج عبر %2$d مجموعة. اختر الفائزين لكل ملف، أو تابع مع فوز المجموعة الأولى بكل تعارض.</string>
+    <string name="conflict_winner_hint">إنشاء هذا الزي</string>
+    <string name="conflict_chooser_hint">اضغط على ملف لاختيار الزي الذي ينشئه.</string>
+    <string name="conflict_btn_choose">اختيار الفائزين</string>
+    <string name="conflict_btn_build_chosen">إنشاء المختارة</string>
+    <string name="btn_continue">متابعة الإنشاء</string>
+
+    <!-- Actions -->
+    <string name="btn_build">إنشاء</string>
+    <string name="btn_batch_build">إنشاء دفعي</string>
+    <string name="btn_view_logs">عرض السجلات</string>
+
+    <!-- Progress -->
+    <string name="progress_idle">خامل.</string>
+    <string name="progress_preparing">جارٍ تحضير الإنشاء…</string>
+    <string name="progress_text">جارٍ الإنشاء %1$d / %2$d · %3$s</string>
+    <string name="progress_packaging">جارٍ تجميع ملف zip للإضافة…</string>
+
+    <!-- Status / logs -->
+    <string name="status_ready">جاهز.</string>
+    <string name="status_scanning">جارٍ فحص المشاريع والإعدادات المسبقة…</string>
+    <string name="status_building">جارٍ إنشاء المجسمات…</string>
+    <string name="status_done">انتهى الإنشاء.</string>
+    <string name="status_failed">فشل الإنشاء.</string>
+    <string name="summary_empty">اختر المشروع والمخرجات والزي والإعداد المسبق للبدء.</string>
+    <string name="hint_ready">اختر زيًا وإعدادًا مسبقًا ثم إنشاء. توجد المسارات في الإعدادات المتقدمة.</string>
+    <string name="logs_empty">لم يُنفَّذ أي إجراء بعد.</string>
+    <string name="dialog_logs_title">سجل الإنشاء</string>
+    <string name="dialog_close">إغلاق</string>
+
+    <!-- Misc -->
+    <string name="dialog_ok">موافق</string>
+    <string name="dialog_cancel">إلغاء</string>
+</resources>

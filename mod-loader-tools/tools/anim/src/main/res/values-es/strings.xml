@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Anim Tool</string>
+    <string name="app_subtitle">Generación de behavior de FNIS para el port estático de Android de Skyrim</string>
+
+    <!-- Data folder -->
+    <string name="label_data_folder">Carpeta Data de Skyrim</string>
+    <string name="hint_data_folder">La carpeta que contiene meshes/, scripts/, tools/ y FNIS.ini.</string>
+    <string name="label_zip_output">Carpeta de salida del zip del mod</string>
+    <string name="hint_zip_output">Donde se escribe Skyrim Anim.zip. Apunta esto a la carpeta de descargas o de mods de tu gestor de mods.</string>
+    <string name="btn_select">Seleccionar</string>
+    <string name="msg_not_selected">Sin seleccionar</string>
+
+    <!-- Storage -->
+    <string name="storage_checking">Comprobando el acceso al almacenamiento…</string>
+    <string name="storage_granted">Acceso a todos los archivos concedido. Los archivos de FNIS se leen directamente de la carpeta Data de Skyrim.</string>
+    <string name="storage_missing">Se requiere acceso a todos los archivos para leer los archivos de FNIS por ruta real del sistema de archivos.</string>
+    <string name="btn_grant_storage">Conceder acceso a todos los archivos</string>
+    <string name="msg_path_unresolved">No se pudo resolver una ruta del sistema de archivos para esa carpeta. Usa la app Archivos del sistema, o introduce la ruta manualmente.</string>
+
+    <!-- Manual path fallback -->
+    <string name="dialog_path_title">Ruta del sistema de archivos</string>
+    <string name="dialog_path_message">Este selector no expuso una ruta real del sistema de archivos. Introduce la ruta en el almacenamiento compartido.</string>
+    <string name="dialog_path_hint">/storage/emulated/0/Skyrim/Data</string>
+    <string name="dialog_ok">Aceptar</string>
+    <string name="dialog_cancel">Cancelar</string>
+
+    <!-- Game selection -->
+    <string name="label_game_source">Origen del juego</string>
+    <string name="label_game_selection">Selección de juego</string>
+    <string name="game_source_manual">Seleccionado en esta app</string>
+    <string name="game_source_loader">MOD Loader 2: %1$s</string>
+    <string name="game_source_other">MOD Loader 2: %1$s (requiere Skyrim LE)</string>
+    <string name="game_source_stale">MOD Loader 2: %1$s (obsoleto)</string>
+    <string name="game_source_unavailable">MOD Loader 2: %1$s (falta la carpeta)</string>
+    <string name="msg_loader_missing">MOD Loader 2 no tiene una carpeta de juego definida. Selecciona tu carpeta Data de Skyrim.</string>
+    <string name="msg_loader_need_access">Se necesita acceso a todos los archivos para encontrar la carpeta del juego.</string>
+    <string name="msg_loader_other_game">MOD Loader 2 está configurado en %1$s. Esta app necesita Skyrim Legendary Edition.</string>
+    <string name="msg_loader_stale">La carpeta de juego de MOD Loader 2 está obsoleta. Selecciona tu carpeta Data de Skyrim.</string>
+    <string name="msg_loader_folder_missing">Falta la carpeta de juego de MOD Loader 2. Selecciona tu carpeta Data de Skyrim.</string>
+    <string name="msg_loader_applied">Usando la carpeta de juego de MOD Loader 2: %1$s</string>
+    <string name="status_waiting_game_folder">Esperando una carpeta de juego.</string>
+
+    <!-- Options -->
+    <string name="label_options">Opciones de generación</string>
+    <string name="label_pscd">Dirección correcta de lanzamiento de hechizos (PSCD)</string>
+    <string name="label_instant">Ejecución instantánea (modo headless)</string>
+    <string name="label_ctd">Cálculo de carga de CTD</string>
+
+    <!-- Actions and status -->
+    <string name="btn_generate">Generar archivos de behavior</string>
+    <string name="btn_export">Crear zip del mod</string>
+    <string name="summary_empty">Esperando una carpeta Data de Skyrim.</string>
+    <string name="status_ready">Listo.</string>
+    <string name="status_loading">Cargando datos de FNIS…</string>
+    <string name="status_waiting_access">Esperando acceso a todos los archivos.</string>
+    <string name="status_generating">Generando archivos de behavior…</string>
+    <string name="status_generating_file">Generando %1$s…</string>
+    <string name="status_building_zip">Creando archivo del mod…</string>
+    <string name="status_complete">Generación completada.</string>
+    <string name="status_error">Algo salió mal</string>
+    <string name="msg_no_data_folder">Selecciona primero tu carpeta Data de Skyrim</string>
+    <string name="msg_generation_complete">Generación finalizada</string>
+    <string name="msg_zip_saved">Archivo del mod guardado: %1$s</string>
+    <string name="msg_zip_install">Instala el archivo con tu gestor de mods y deja que despliegue los archivos.</string>
+    <string name="msg_zip_output_folder">Carpeta de salida del zip del mod: %1$s</string>
+    <string name="msg_zip_output_missing">Selecciona primero una carpeta de salida del zip del mod.</string>
+    <string name="msg_zip_failed">No se pudo crear el archivo del mod: %1$s</string>
+    <string name="msg_zip_skipped">Sin empaquetar: %1$s</string>
+    <string name="msg_no_export_files">No hay archivos para empaquetar. Genera primero.</string>
+    <string name="msg_skipping_patches">Omitiendo %1$d parche(s) desactivado(s): %2$s</string>
+    <string name="msg_no_fnis_data">Aún no se han cargado datos de FNIS. Selecciona primero la carpeta Data de Skyrim.</string>
+    <string name="msg_generation_kept_in_app">Los archivos se guardan en el almacenamiento de la app. Usa Crear zip del mod cuando quieras empaquetarlos para tu gestor de mods.</string>
+    <string name="msg_warning">Aviso: %1$s</string>
+    <string name="msg_data_folder">Carpeta Data: %1$s</string>
+    <string name="msg_folder_missing">La carpeta no existe: %1$s</string>
+    <string name="msg_picker_failed">No se pudo abrir el selector de carpetas: %1$s</string>
+    <string name="msg_data_loaded">Datos de FNIS cargados desde %1$s</string>
+    <string name="msg_ini_write_failed">No se pudo escribir FNIS.ini: %1$s</string>
+    <string name="label_generated_file">Generado: %1$s</string>
+    <string name="label_zip_entry">Empaquetado: %1$s</string>
+    <string name="label_generated_count">%1$d archivo(s) generado(s) · pulsa Crear zip del mod para empaquetarlos</string>
+    <string name="label_generated_skipped">%1$d archivo(s) de behavior omitido(s): grafo incompleto. Los behaviors existentes se dejaron intactos para evitar una pose en T.</string>
+    <string name="label_zip_saved">Archivo del mod guardado</string>
+
+    <!-- Patches -->
+    <string name="title_patches">Parches</string>
+    <string name="patches_hint">Definiciones de parches leídas de PatchList.txt en la carpeta Data seleccionada.</string>
+    <string name="label_patch_count">Parches encontrados: %1$d</string>
+    <string name="label_patch_enabled">%1$d de %2$d activados</string>
+    <string name="label_patch_ctd">CTD: %1$d</string>
+    <string name="label_enabled">Activado</string>
+    <string name="empty_no_patches">No hay parches cargados</string>
+    <string name="empty_patches_hint">Selecciona una carpeta Data de Skyrim que contenga tools/GenerateFNIS_for_Users/PatchList.txt.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Ajustes avanzados</string>
+
+    <!-- Log -->
+    <string name="title_log">Registro de generación</string>
+    <string name="log_hint">Salida de la sesión actual.</string>
+    <string name="logs_empty">Aún no se ha ejecutado ninguna generación.</string>
+    <string name="btn_clear_log">Borrar registro</string>
+</resources>
