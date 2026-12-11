@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loot_app_name">Loot</string>
+    <string name="loot_app_subtitle">Компаньон MOD Loader 2</string>
+
+    <string name="storage_checking">Проверка доступа к хранилищу…</string>
+    <string name="storage_granted">Доступ ко всем файлам предоставлен. LOOT может напрямую читать и записывать файлы игры.</string>
+    <string name="storage_missing">Для чтения папки игры и выбора MOD Loader 2 требуется доступ ко всем файлам. libloot нужны реальные пути файловой системы, а не URI SAF.</string>
+    <string name="btn_grant_storage">Предоставить доступ ко всем файлам</string>
+    <string name="storage_permission_title">Требуется доступ к хранилищу</string>
+    <string name="storage_prompt_title">Доступ ко всем файлам</string>
+    <string name="storage_prompt_body">Loot нужен доступ ко всем файлам, чтобы прочитать выбор игры MOD Loader 2 и папку игры. Предоставьте его, затем Loot выберет папку или запросит её.</string>
+    <string name="btn_grant_access">Предоставить доступ</string>
+
+    <string name="chip_storage_granted">Хранилище в порядке</string>
+    <string name="chip_storage_missing">Нет доступа к хранилищу</string>
+    <string name="chip_plugins">%1$d плагинов</string>
+    <string name="chip_active">%1$d активных</string>
+
+    <string name="label_game">Игра</string>
+    <string name="game_coming_soon">%1$s (скоро)</string>
+    <string name="game_not_supported">%1$s пока не поддерживается.</string>
+
+    <string name="label_overview">Обзор порядка загрузки</string>
+    <string name="label_plugins_found">Найдено плагинов</string>
+    <string name="label_active_plugins">Активные плагины</string>
+    <string name="label_loadorder_count">В loadorder.txt</string>
+    <string name="label_missing_plugins">Указаны, но не установлены</string>
+    <string name="status_hint_ready">LOOT перезаписывает списки плагинов в папке плагинов порта.</string>
+    <string name="settings_title">Дополнительные настройки</string>
+
+    <string name="label_loader_selection">Выбор игры</string>
+    <string name="label_source">Источник</string>
+    <string name="source_loader">MOD Loader 2</string>
+    <string name="loader_other_game">В MOD Loader 2 выбрана %1$s. Loot пока не может сортировать эту игру. Выберите поддерживаемую игру выше и её папку.</string>
+    <string name="loader_different_game">MOD Loader 2 на %1$s. Loot для этой сессии настроен на другую игру.</string>
+    <string name="loader_stale">MOD Loader 2 обновил этот выбор %1$s. Переоткройте MOD Loader 2, если эта папка неверна.</string>
+    <string name="age_unknown">в неизвестное время</string>
+    <string name="age_just_now">только что</string>
+    <string name="age_minutes">%1$d мин назад</string>
+    <string name="age_hours">%1$d ч назад</string>
+    <string name="age_days">%1$d дн назад</string>
+
+    <string name="label_game_folder">Папка игры (корень порта)</string>
+    <string name="hint_game_folder">Папка, содержащая Data. MOD Loader 2 может задать её, или выберите её здесь. Порт хранит списки плагинов в save/AppData/Local/&lt;Game&gt;.</string>
+    <string name="label_plugins_file">Plugins.txt</string>
+    <string name="hint_plugins_file">Активные плагины, по одному имени в строке без префикса *.</string>
+    <string name="label_loadorder_file">loadorder.txt</string>
+    <string name="hint_loadorder_file">Полный порядок плагинов, включая отключённые. Только Skyrim.</string>
+    <string name="btn_select">Выбрать</string>
+    <string name="msg_not_selected">Не выбрано</string>
+
+    <string name="btn_sort_loot">Сортировать через LOOT</string>
+    <string name="btn_view_logs">Журналы LOOT</string>
+    <string name="label_loot_logs">Последняя сортировка</string>
+    <string name="logs_empty">Сортировка ещё не выполнялась.</string>
+    <string name="summary_empty">Выберите папку игры, чтобы начать.</string>
+    <string name="setup_hint">Выберите папку игры или задайте её в MOD Loader 2. Loot находит списки плагинов в save/AppData/Local/&lt;Game&gt;.</string>
+    <string name="setup_title">Выберите папку вашей игры</string>
+    <string name="setup_prompt_body">Для этой игры ещё не задана папка. Выберите папку игры, содержащую Data, или выберите игру в MOD Loader 2 и откройте Loot оттуда.</string>
+    <string name="btn_choose_folder">Выбрать папку</string>
+    <string name="btn_later">Позже</string>
+    <string name="status_ready">Готово.</string>
+    <string name="status_sorting">Сортировка через LOOT…</string>
+    <string name="status_sorted">Порядок загрузки отсортирован и записан.</string>
+    <string name="status_failed">Сортировка не удалась.</string>
+
+    <string name="dialog_path_title">Путь файловой системы</string>
+    <string name="dialog_path_message">Этот выбор не предоставил реальный путь. Введите путь в общем хранилище.</string>
+    <string name="dialog_path_hint">/storage/emulated/0/Skyrim</string>
+    <string name="dialog_ok">ОК</string>
+    <string name="dialog_cancel">Отмена</string>
+    <string name="dialog_logs_title">Журнал LOOT</string>
+    <string name="dialog_logs_empty">Журнал пока недоступен.</string>
+    <string name="dialog_close">Закрыть</string>
+</resources>

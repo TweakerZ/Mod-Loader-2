@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loot_app_name">Loot</string>
+    <string name="loot_app_subtitle">Begleiter für MOD Loader 2</string>
+
+    <string name="storage_checking">Speicherzugriff wird geprüft…</string>
+    <string name="storage_granted">Zugriff auf alle Dateien gewährt. LOOT kann Spieldateien direkt lesen und schreiben.</string>
+    <string name="storage_missing">Zugriff auf alle Dateien ist erforderlich, um den Spielordner und die Auswahl von MOD Loader 2 zu lesen. libloot benötigt echte Dateisystempfade, keine SAF-URIs.</string>
+    <string name="btn_grant_storage">Zugriff auf alle Dateien gewähren</string>
+    <string name="storage_permission_title">Speicherzugriff erforderlich</string>
+    <string name="storage_prompt_title">Zugriff auf alle Dateien</string>
+    <string name="storage_prompt_body">Loot benötigt Zugriff auf alle Dateien, um die Spielauswahl von MOD Loader 2 und den Spielordner zu lesen. Gewähre ihn, dann wählt Loot den Ordner oder fragt danach.</string>
+    <string name="btn_grant_access">Zugriff gewähren</string>
+
+    <string name="chip_storage_granted">Speicher OK</string>
+    <string name="chip_storage_missing">Kein Speicherzugriff</string>
+    <string name="chip_plugins">%1$d Plugins</string>
+    <string name="chip_active">%1$d aktiv</string>
+
+    <string name="label_game">Spiel</string>
+    <string name="game_coming_soon">%1$s (bald verfügbar)</string>
+    <string name="game_not_supported">%1$s wird noch nicht unterstützt.</string>
+
+    <string name="label_overview">Übersicht der Ladeordnung</string>
+    <string name="label_plugins_found">Gefundene Plugins</string>
+    <string name="label_active_plugins">Aktive Plugins</string>
+    <string name="label_loadorder_count">In loadorder.txt</string>
+    <string name="label_missing_plugins">Gelistet, aber nicht installiert</string>
+    <string name="status_hint_ready">LOOT schreibt die Plugin-Listen im Plugin-Ordner des Ports neu.</string>
+    <string name="settings_title">Erweiterte Einstellungen</string>
+
+    <string name="label_loader_selection">Spielauswahl</string>
+    <string name="label_source">Quelle</string>
+    <string name="source_loader">MOD Loader 2</string>
+    <string name="loader_other_game">MOD Loader 2 hat %1$s ausgewählt. Loot kann dieses Spiel noch nicht sortieren. Wähle oben ein unterstütztes Spiel und seinen Ordner.</string>
+    <string name="loader_different_game">MOD Loader 2 ist auf %1$s. Loot ist für diese Sitzung auf ein anderes Spiel eingestellt.</string>
+    <string name="loader_stale">MOD Loader 2 hat diese Auswahl %1$s aktualisiert. Öffne MOD Loader 2 erneut, wenn dieser Ordner falsch ist.</string>
+    <string name="age_unknown">zu einem unbekannten Zeitpunkt</string>
+    <string name="age_just_now">gerade eben</string>
+    <string name="age_minutes">vor %1$d Min.</string>
+    <string name="age_hours">vor %1$d Std.</string>
+    <string name="age_days">vor %1$d Tagen</string>
+
+    <string name="label_game_folder">Spielordner (Port-Stamm)</string>
+    <string name="hint_game_folder">Der Ordner, der Data enthält. MOD Loader 2 kann ihn setzen, oder wähle ihn hier. Der Port hält die Plugin-Listen unter save/AppData/Local/&lt;Game&gt;.</string>
+    <string name="label_plugins_file">Plugins.txt</string>
+    <string name="hint_plugins_file">Aktive Plugins, ein Name pro Zeile ohne *-Präfix.</string>
+    <string name="label_loadorder_file">loadorder.txt</string>
+    <string name="hint_loadorder_file">Vollständige Plugin-Reihenfolge, einschließlich deaktivierter Plugins. Nur Skyrim.</string>
+    <string name="btn_select">Auswählen</string>
+    <string name="msg_not_selected">Nicht ausgewählt</string>
+
+    <string name="btn_sort_loot">Mit LOOT sortieren</string>
+    <string name="btn_view_logs">LOOT-Protokolle</string>
+    <string name="label_loot_logs">Letzte Sortierung</string>
+    <string name="logs_empty">Es wurde noch keine Sortierung ausgeführt.</string>
+    <string name="summary_empty">Wähle den Spielordner, um zu beginnen.</string>
+    <string name="setup_hint">Wähle den Spielordner oder lege ihn in MOD Loader 2 fest. Loot findet die Plugin-Listen unter save/AppData/Local/&lt;Game&gt;.</string>
+    <string name="setup_title">Wähle deinen Spielordner</string>
+    <string name="setup_prompt_body">Für dieses Spiel ist noch kein Spielordner festgelegt. Wähle den Spielordner, der Data enthält, oder wähle das Spiel in MOD Loader 2 und öffne Loot von dort.</string>
+    <string name="btn_choose_folder">Ordner wählen</string>
+    <string name="btn_later">Später</string>
+    <string name="status_ready">Bereit.</string>
+    <string name="status_sorting">Sortierung mit LOOT…</string>
+    <string name="status_sorted">Ladeordnung sortiert und geschrieben.</string>
+    <string name="status_failed">Sortierung fehlgeschlagen.</string>
+
+    <string name="dialog_path_title">Dateisystempfad</string>
+    <string name="dialog_path_message">Dieser Auswähler hat keinen echten Dateisystempfad bereitgestellt. Gib stattdessen den Pfad im gemeinsamen Speicher ein.</string>
+    <string name="dialog_path_hint">/storage/emulated/0/Skyrim</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">Abbrechen</string>
+    <string name="dialog_logs_title">LOOT-Protokoll</string>
+    <string name="dialog_logs_empty">Noch kein Protokoll verfügbar.</string>
+    <string name="dialog_close">Schließen</string>
+</resources>

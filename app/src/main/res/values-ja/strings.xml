@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mod Loader 2</string>
+
+    <string name="chip_profile">プロファイル: %1$s</string>
+    <string name="chip_game_folder_ready">ゲームフォルダ準備完了</string>
+    <string name="chip_game_folder_missing">ゲームフォルダがありません</string>
+    <string name="chip_data_ready">Data 準備完了</string>
+    <string name="chip_data_missing">Data がありません</string>
+    <string name="chip_mods">%1$d 個の MOD</string>
+    <string name="chip_plugins">%1$d 個のプラグイン</string>
+    <string name="chip_notices">%1$d 件の通知</string>
+    <string name="chip_working">処理中</string>
+
+    <string name="btn_deploy">MOD を展開</string>
+    <string name="btn_import">MOD をインポート</string>
+    <string name="btn_importing">インポート中…</string>
+    <string name="btn_profiles">プロファイル</string>
+
+    <string name="section_notifications">通知</string>
+    <string name="settings_title">詳細設定</string>
+    <string name="settings_version">バージョン</string>
+    <string name="settings_mod_storage">MOD ストレージ</string>
+    <string name="settings_app_storage">アプリのストレージ</string>
+    <string name="btn_change_mod_storage">MOD ストレージフォルダを変更</string>
+    <string name="recovery_details_title">復元の詳細</string>
+    <string name="btn_close">閉じる</string>
+    <string name="default_folder_title">フォルダを選択</string>
+
+    <string name="collision_title">ゲームフォルダに既存のファイルがあります</string>
+    <string name="collision_body">この MOD は、ゲームフォルダに既に存在し、Mod Loader 2 によってインストールされていない %1$d 個のファイルを書き込みます（おそらく手動でインストールされたもの）。\n\n続行すると MOD がインストールされます。展開時に ML2 は既存のファイルを上書き前にバックアップし、MOD が削除されると復元します。\n\n%2$s</string>
+    <string name="collision_more">\n+%1$d 件</string>
+    <string name="btn_continue">続行</string>
+    <string name="btn_cancel">キャンセル</string>
+
+    <string name="force_redeploy_title">完全な再展開を強制</string>
+    <string name="force_redeploy_body">このプロファイルの現在管理されているすべてのファイルを書き換えます。\n\n管理されていないファイルを意図的に削除することはありませんが、Mod Loader 2 が既に管理しているファイルを置き換える場合があります。\n\nこれは中断された操作の修復ではありません。以前の展開やインストールの復元が必要な間、ML2 はこれをブロックします。</string>
+    <string name="btn_run_full_redeploy">完全な再展開を実行</string>
+
+    <string name="delete_title">MOD を削除</string>
+    <string name="delete_body">「%1$s」を削除しますか？\n\nこのインストール済み MOD フォルダを Mod Loader 2 から完全に削除します。\n\n後で「展開」を実行して、選択したゲームの Data フォルダから展開済みファイルを削除してください。</string>
+    <string name="btn_delete">削除</string>
+
+    <string name="mods_title">MOD</string>
+    <string name="btn_open_overwrite">上書きフォルダを開く</string>
+    <string name="btn_disable_all">すべて無効化</string>
+    <string name="btn_enable_all">すべて有効化</string>
+    <string name="no_mods">インストール済みの MOD が見つかりません。</string>
+    <string name="mod_contents">MOD の内容</string>
+
+    <string name="stat_deployable">展開可能</string>
+    <string name="stat_data_folder">Data フォルダ</string>
+    <string name="stat_game_root">ゲームルート</string>
+    <string name="stat_plugins">プラグイン</string>
+    <string name="stat_archives">アーカイブ</string>
+    <string name="stat_config">設定</string>
+    <string name="stat_setup">セットアップ</string>
+    <string name="stat_docs">ドキュメント</string>
+    <string name="stat_optional">オプション</string>
+    <string name="stat_ignored">無視</string>
+    <string name="stat_unknown">不明</string>
+    <string name="list_plugins">プラグイン</string>
+    <string name="list_archives">アーカイブ</string>
+    <string name="list_config_files">設定ファイル</string>
+    <string name="list_game_root_files">ゲームルートのファイル</string>
+    <string name="list_optional">オプション</string>
+    <string name="list_unknown">不明</string>
+    <string name="more_count">+%1$d 件</string>
+
+    <string name="flag_missing_folder">フォルダがありません</string>
+    <string name="flag_no_valid_game_data">有効なゲームデータがありません</string>
+    <string name="flags_label">フラグ: %1$s</string>
+    <string name="overwrites">上書き</string>
+    <string name="overwritten_by">上書き元</string>
+    <string name="mods_count_one">1 個の MOD</string>
+    <string name="mods_count_many">%1$d 個の MOD</string>
+    <string name="files_count_one">1 ファイル</string>
+    <string name="files_count_many">%1$d ファイル</string>
+    <string name="overlap_item">%1$s（%2$s）</string>
+    <string name="foreign_game">%1$s 用（別のゲーム）</string>
+    <string name="content_summary">Data %1$d | ルート %2$d | プラグイン %3$d | オプション %4$d</string>
+    <string name="contains_game_root_files">ゲームルートのファイルが含まれています。展開前にゲームのメインフォルダを選択して確認してください。</string>
+
+    <string name="btn_less">閉じる</string>
+    <string name="btn_more">詳細</string>
+    <string name="btn_up">上へ</string>
+    <string name="btn_down">下へ</string>
+    <string name="btn_set">設定</string>
+    <string name="btn_update">更新</string>
+    <string name="btn_view_files">ファイルを表示</string>
+    <string name="install_path">インストールパス</string>
+
+    <string name="esp_title">ESP / プラグイン</string>
+    <string name="esp_hint">ESP/ESM/ESL プラグイン。チェックで有効/無効、上へ/下へで並べ替え。ロックされたゲームファイルは変更できません。「並び順を保存」をタップすると変更が適用されます。</string>
+    <string name="no_plugins">プラグインが見つかりません。</string>
+    <string name="archives_count">アーカイブ（%1$d）</string>
+    <string name="no_archives">BSA/BA2 アーカイブが見つかりません。</string>
+    <string name="btn_save_esp_order">ESP の並び順を保存</string>
+    <string name="plugin_locked">%1$s（ロック）</string>
+    <string name="missing_master_one">マスターがありません: %1$s</string>
+    <string name="missing_masters">マスターがありません: %1$s</string>
+    <string name="masters">マスター</string>
+    <string name="missing">不足</string>
+
+    <string name="status_prefix">状態: %1$s</string>
+    <string name="btn_manage_profiles">プロファイルを管理</string>
+    <string name="quick_start_title">クイックスタート</string>
+    <string name="quick_start_subtitle">通常のワークフローの簡単な説明。</string>
+    <string name="quick_start_1">1. インストール済みの Skyrim フォルダを一度選択します。</string>
+    <string name="quick_start_2">2. 「MOD をインポート」をタップし、zip、7z、rar ファイルを 1 つ以上選びます。</string>
+    <string name="quick_start_3">3. 展開された MOD を確認し、必要なファイルを選びます。</string>
+    <string name="quick_start_4">4. 読み取り専用の ESP/BSA 一覧を確認します。</string>
+    <string name="quick_start_5">5. 「MOD を展開」をタップして、有効な MOD のファイルを書き込みます。</string>
+    <string name="quick_start_6">6. 問題がある場合はログを共有してください。</string>
+
+    <string name="share_logs">ログを共有</string>
+</resources>

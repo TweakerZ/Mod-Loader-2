@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">ReSaver</string>
+    <string name="status_ready">选择一个存档文件夹以开始。</string>
+</resources>

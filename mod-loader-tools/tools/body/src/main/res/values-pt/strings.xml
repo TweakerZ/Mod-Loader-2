@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Body Tool</string>
+    <string name="app_subtitle">Bethesda · criador de presets</string>
+
+    <!-- Storage -->
+    <string name="storage_checking">Verificando acesso ao armazenamento...</string>
+    <string name="storage_granted">Acesso a todos os arquivos concedido. Caminhos reais do sistema de arquivos estão disponíveis para dados e projetos do jogo.</string>
+    <string name="storage_missing">O acesso a todos os arquivos é recomendado. Os dados de malhas/projetos ficam fora do armazenamento do app e muitas vezes exigem caminhos reais.</string>
+    <string name="btn_grant_storage">Conceder acesso a todos os arquivos</string>
+    <string name="storage_permission_title">Acesso ao armazenamento necessário</string>
+
+    <!-- Header chips -->
+    <string name="chip_storage_granted">Armazenamento OK</string>
+    <string name="chip_storage_missing">Sem acesso ao armazenamento</string>
+    <string name="chip_sets">%1$d conjuntos</string>
+    <string name="chip_presets">%1$d presets</string>
+    <string name="settings_title">Configurações avançadas</string>
+    <string name="target_skyrim_le_short">Skyrim LE</string>
+
+    <!-- Target -->
+    <string name="label_target_game">Destino</string>
+    <string name="target_skyrim_le">Skyrim Legendary Edition</string>
+
+    <!-- Game selection -->
+    <string name="label_game">Jogo</string>
+    <string name="label_game_selection">Seleção de jogo</string>
+    <string name="label_source">Origem</string>
+    <string name="label_game_folder">Pasta do jogo</string>
+    <string name="game_source_loader">Definido pelo MOD Loader 2</string>
+    <string name="game_source_manual">Pasta selecionada</string>
+    <string name="game_from_loader">Usando o jogo do MOD Loader 2: %1$s</string>
+    <string name="game_loader_not_supported">O MOD Loader 2 está definido como %1$s. O Body Tool ainda não suporta esse jogo.</string>
+    <string name="game_loader_different">O MOD Loader 2 está em %1$s. O Body Tool está usando o jogo que você escolheu.</string>
+    <string name="game_loader_missing">O MOD Loader 2 ainda não publicou uma pasta de jogo.</string>
+    <string name="game_not_supported">%1$s chegará em breve.</string>
+    <string name="hint_game_from_loader">O MOD Loader 2 fornece esta pasta. Troque de jogo lá e reabra o Body Tool.</string>
+    <string name="hint_game_manual">Escolha a pasta do jogo que contém Data. Ela também pode vir do MOD Loader 2.</string>
+    <string name="hint_project_auto">Definido automaticamente a partir da pasta do jogo. Altere apenas para substituir.</string>
+    <string name="btn_choose_game">Escolher pasta do jogo</string>
+    <string name="status_setup_needed">Escolha a pasta do jogo para começar.</string>
+
+    <!-- First-run setup -->
+    <string name="setup_title">Configurar o Body Tool</string>
+    <string name="setup_storage_title">Permitir acesso a arquivos</string>
+    <string name="setup_storage_body">O Body Tool e o MOD Loader 2 mantêm jogos, projetos e zips de mods no armazenamento compartilhado, então o app precisa de acesso a todos os arquivos. Conceda-o primeiro; depois a pasta do jogo é lida do MOD Loader 2 ou você a escolhe.</string>
+    <string name="setup_missing_body">O MOD Loader 2 ainda não publicou uma pasta de jogo. Escolha uma pasta de jogo compatível — a que contém Data. O projeto BodySlide é preenchido automaticamente.</string>
+    <string name="setup_wrong_game_body">O MOD Loader 2 está definido como %1$s, um jogo que o Body Tool não consegue gerar. Escolha uma pasta de jogo compatível — a que contém Data.</string>
+    <string name="setup_no_data_body">O MOD Loader 2 aponta para %1$s, mas nenhuma pasta Data foi encontrada lá. Escolha a pasta do jogo — a que contém Data.</string>
+    <string name="setup_choose_game">Escolher pasta do jogo</string>
+    <string name="setup_output_title">Escolher uma pasta de saída</string>
+    <string name="setup_output_body">As malhas geradas e os zips de mods são gravados aqui. Escolha uma pasta que seu gerenciador de mods possa ler, como uma pasta de downloads ou de mods gerados.</string>
+    <string name="setup_choose_output">Escolher pasta de saída</string>
+    <string name="setup_later">Agora não</string>
+
+    <!-- Paths -->
+    <string name="label_game_data">Pasta de dados do jogo / mods</string>
+    <string name="hint_game_data">Pasta de dados do port/mod do Skyrim LE que contém Data (malhas, texturas). Use a raiz do port ou a pasta que contém Data.</string>
+    <string name="label_project_path">Pasta do projeto BodySlide</string>
+    <string name="hint_project_path">Pasta do projeto BodySlide que contém SliderSets, SliderPresets e SliderGroups para Skyrim LE.</string>
+    <string name="label_output_path">Pasta de saída de mods</string>
+    <string name="hint_output_path">Onde o zip do mod gerado (ou malhas soltas) é gravado. Aponte para a pasta de downloads/mods do seu gerenciador de mods.</string>
+    <string name="btn_select">Selecionar</string>
+    <string name="msg_not_selected">Não selecionado</string>
+
+    <!-- Mod package -->
+    <string name="label_mod_package">Pacote de mod</string>
+    <string name="hint_mod_package">As malhas geradas são agrupadas em um zip de mod com caminhos relativos ao jogo para que um carregador de mods possa instalá-lo diretamente.</string>
+    <string name="hint_mod_name">Nome do mod (nome do arquivo zip)</string>
+    <string name="label_package_zip">Empacotar as malhas geradas como um zip de mod</string>
+    <string name="mod_zip_created">Zip de mod criado: %1$s</string>
+    <string name="mod_files_written">%1$d arquivo(s) de malha gravado(s) em: %2$s</string>
+
+    <!-- Outfit / preset -->
+    <string name="label_group_filter">Filtro de grupo</string>
+    <string name="filter_all">Tudo</string>
+    <string name="no_items">Nenhum item encontrado</string>
+    <string name="label_outfit">Traje / corpo (conjunto de sliders)</string>
+    <string name="hint_outfit">Escolha o conjunto de sliders a gerar. Os presets são aplicados no momento da geração.</string>
+    <string name="label_preset">Preset</string>
+    <string name="hint_preset">Os valores do preset selecionado são aplicados a cada conjunto gerado. Sem edição manual dos sliders.</string>
+    <string name="preset_none">(sem preset)</string>
+
+    <!-- Preset values (read-only) -->
+    <string name="label_preset_values">Valores do preset</string>
+    <string name="hint_preset_values">Pré-visualização somente leitura dos valores que o preset aplica ao conjunto selecionado.</string>
+    <string name="preset_values_empty">Selecione um traje e um preset para ver os valores aplicados.</string>
+
+    <!-- Conflict resolution -->
+    <string name="label_conflict">Conflitos de saída</string>
+    <string name="conflict_none">Dois trajes selecionados não gravam o mesmo arquivo de saída.</string>
+    <string name="conflict_summary_free">%1$d conjunto(s) na fila, sem conflitos de saída.</string>
+    <string name="conflict_summary">%1$d conflito(s) de saída encontrado(s). %2$d conjunto(s) serão gerados.</string>
+    <string name="conflict_dialog_title">Resolver conflitos de saída</string>
+    <string name="conflict_dialog_message">Vários trajes gravam o mesmo arquivo de saída. Escolha qual traje vence para cada um, ou continue com o primeiro conjunto vencendo cada conflito. Os perdedores são ignorados apenas para esse arquivo.</string>
+    <string name="conflict_many_message">%1$d conflitos de saída em %2$d conjuntos. Escolha os vencedores para cada arquivo, ou continue com o primeiro conjunto vencendo todos os conflitos.</string>
+    <string name="conflict_winner_hint">Gerar este traje</string>
+    <string name="conflict_chooser_hint">Toque em um arquivo para escolher o traje que o gera.</string>
+    <string name="conflict_btn_choose">Escolher vencedores</string>
+    <string name="conflict_btn_build_chosen">Gerar escolhidos</string>
+    <string name="btn_continue">Continuar geração</string>
+
+    <!-- Actions -->
+    <string name="btn_build">Gerar</string>
+    <string name="btn_batch_build">Geração em lote</string>
+    <string name="btn_view_logs">Ver registros</string>
+
+    <!-- Progress -->
+    <string name="progress_idle">Inativo.</string>
+    <string name="progress_preparing">Preparando geração...</string>
+    <string name="progress_text">Gerando %1$d / %2$d · %3$s</string>
+    <string name="progress_packaging">Empacotando zip de mod...</string>
+
+    <!-- Status / logs -->
+    <string name="status_ready">Pronto.</string>
+    <string name="status_scanning">Escaneando projetos e presets...</string>
+    <string name="status_building">Gerando malhas...</string>
+    <string name="status_done">Geração concluída.</string>
+    <string name="status_failed">Falha na geração.</string>
+    <string name="summary_empty">Selecione projeto, saída, traje e preset para começar.</string>
+    <string name="hint_ready">Escolha um traje e um preset, depois Gerar. Os caminhos ficam em Configurações avançadas.</string>
+    <string name="logs_empty">Nenhuma ação foi executada ainda.</string>
+    <string name="dialog_logs_title">Registro de geração</string>
+    <string name="dialog_close">Fechar</string>
+
+    <!-- Misc -->
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">Cancelar</string>
+</resources>

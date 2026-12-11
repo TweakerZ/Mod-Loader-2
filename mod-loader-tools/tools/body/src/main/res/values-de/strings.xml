@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Body Tool</string>
+    <string name="app_subtitle">Bethesda · Preset-Ersteller</string>
+
+    <string name="storage_checking">Speicherzugriff wird geprüft…</string>
+    <string name="storage_granted">Zugriff auf alle Dateien gewährt. Echte Dateisystempfade sind für Spieldaten und Projekte verfügbar.</string>
+    <string name="storage_missing">Zugriff auf alle Dateien wird empfohlen. Mesh-/Projektdaten liegen außerhalb des App-Speichers und benötigen oft echte Pfade.</string>
+    <string name="btn_grant_storage">Zugriff auf alle Dateien gewähren</string>
+    <string name="storage_permission_title">Speicherzugriff erforderlich</string>
+
+    <string name="chip_storage_granted">Speicher OK</string>
+    <string name="chip_storage_missing">Kein Speicherzugriff</string>
+    <string name="chip_sets">%1$d Sets</string>
+    <string name="chip_presets">%1$d Presets</string>
+    <string name="settings_title">Erweiterte Einstellungen</string>
+    <string name="target_skyrim_le_short">Skyrim LE</string>
+
+    <string name="label_target_game">Ziel</string>
+    <string name="target_skyrim_le">Skyrim Legendary Edition</string>
+
+    <string name="label_game">Spiel</string>
+    <string name="label_game_selection">Spielauswahl</string>
+    <string name="label_source">Quelle</string>
+    <string name="label_game_folder">Spielordner</string>
+    <string name="game_source_loader">Von MOD Loader 2 festgelegt</string>
+    <string name="game_source_manual">Ausgewählter Ordner</string>
+    <string name="game_from_loader">Verwende das Spiel von MOD Loader 2: %1$s</string>
+    <string name="game_loader_not_supported">MOD Loader 2 ist auf %1$s. Body Tool unterstützt dieses Spiel noch nicht.</string>
+    <string name="game_loader_different">MOD Loader 2 ist auf %1$s. Body Tool verwendet stattdessen das von dir gewählte Spiel.</string>
+    <string name="game_loader_missing">MOD Loader 2 hat noch keinen Spielordner veröffentlicht.</string>
+    <string name="game_not_supported">%1$s ist bald verfügbar.</string>
+    <string name="hint_game_from_loader">MOD Loader 2 liefert diesen Ordner. Wechsle dort das Spiel und öffne Body Tool erneut.</string>
+    <string name="hint_game_manual">Wähle den Spielordner, der Data enthält. Er kann auch von MOD Loader 2 kommen.</string>
+    <string name="hint_project_auto">Automatisch aus dem Spielordner festgelegt. Ändere es nur zum Überschreiben.</string>
+    <string name="btn_choose_game">Spielordner wählen</string>
+    <string name="status_setup_needed">Wähle deinen Spielordner, um zu beginnen.</string>
+
+    <string name="setup_title">Body Tool einrichten</string>
+    <string name="setup_storage_title">Dateizugriff erlauben</string>
+    <string name="setup_storage_body">Body Tool und MOD Loader 2 speichern Spiele, Projekte und Mod-Zips im gemeinsamen Speicher, daher benötigt die App Zugriff auf alle Dateien. Gewähre ihn zuerst; danach wird der Spielordner aus MOD Loader 2 gelesen oder du wählst ihn.</string>
+    <string name="setup_missing_body">MOD Loader 2 hat noch keinen Spielordner veröffentlicht. Wähle einen unterstützten Spielordner, den mit Data. Das BodySlide-Projekt wird automatisch ausgefüllt.</string>
+    <string name="setup_wrong_game_body">MOD Loader 2 ist auf %1$s, einem Spiel, das Body Tool nicht erstellen kann. Wähle einen unterstützten Spielordner, den mit Data.</string>
+    <string name="setup_no_data_body">MOD Loader 2 zeigt auf %1$s, aber dort wurde kein Data-Ordner gefunden. Wähle den Spielordner, den mit Data.</string>
+    <string name="setup_choose_game">Spielordner wählen</string>
+    <string name="setup_output_title">Ausgabeordner wählen</string>
+    <string name="setup_output_body">Hier werden generierte Meshes und Mod-Zips geschrieben. Wähle einen Ordner, den dein Mod-Manager lesen kann, z. B. einen Downloads- oder Generated-Mods-Ordner.</string>
+    <string name="setup_choose_output">Ausgabeordner wählen</string>
+    <string name="setup_later">Nicht jetzt</string>
+
+    <string name="label_game_data">Spiel-/Mod-Datenordner</string>
+    <string name="hint_game_data">Datenordner des Skyrim LE Ports/Mods mit Data (Meshes, Texturen). Verwende den Port-Stamm oder den Ordner mit Data.</string>
+    <string name="label_project_path">BodySlide-Projektordner</string>
+    <string name="hint_project_path">BodySlide-Projektordner mit SliderSets, SliderPresets und SliderGroups für Skyrim LE.</string>
+    <string name="label_output_path">Mod-Ausgabeordner</string>
+    <string name="hint_output_path">Wohin das generierte Mod-Zip (oder die Meshes) geschrieben wird. Richte ihn auf den Downloads/Mods-Ordner deines Mod-Managers.</string>
+    <string name="btn_select">Auswählen</string>
+    <string name="msg_not_selected">Nicht ausgewählt</string>
+
+    <string name="label_mod_package">Mod-Paket</string>
+    <string name="hint_mod_package">Generierte Meshes werden mit spielrelativen Pfaden in ein Mod-Zip gepackt, damit ein Mod-Loader es direkt installieren kann.</string>
+    <string name="hint_mod_name">Mod-Name (Zip-Dateiname)</string>
+    <string name="label_package_zip">Generierte Meshes als Mod-Zip packen</string>
+    <string name="mod_zip_created">Mod-Zip erstellt: %1$s</string>
+    <string name="mod_files_written">%1$d Mesh-Datei(en) geschrieben nach: %2$s</string>
+
+    <string name="label_group_filter">Gruppenfilter</string>
+    <string name="filter_all">Alle</string>
+    <string name="no_items">Keine Elemente gefunden</string>
+    <string name="label_outfit">Outfit / Körper (Slider-Set)</string>
+    <string name="hint_outfit">Wähle das zu erstellende Slider-Set. Presets werden beim Erstellen angewendet.</string>
+    <string name="label_preset">Preset</string>
+    <string name="hint_preset">Die Werte des gewählten Presets werden auf jedes erstellte Set angewendet. Keine manuelle Slider-Bearbeitung.</string>
+    <string name="preset_none">(kein Preset)</string>
+
+    <string name="label_preset_values">Preset-Werte</string>
+    <string name="hint_preset_values">Schreibgeschützte Vorschau der Werte, die das Preset auf das gewählte Set anwendet.</string>
+    <string name="preset_values_empty">Wähle ein Outfit und ein Preset, um die angewendeten Werte zu sehen.</string>
+
+    <string name="label_conflict">Ausgabekonflikte</string>
+    <string name="conflict_none">Zwei gewählte Outfits schreiben nicht dieselbe Ausgabedatei.</string>
+    <string name="conflict_summary_free">%1$d Set(s) in der Warteschlange, keine Ausgabekonflikte.</string>
+    <string name="conflict_summary">%1$d Ausgabekonflikt(e) gefunden. %2$d Set(s) werden erstellt.</string>
+    <string name="conflict_dialog_title">Ausgabekonflikte lösen</string>
+    <string name="conflict_dialog_message">Mehrere Outfits schreiben dieselbe Ausgabedatei. Wähle, welches Outfit für jede gewinnt, oder fahre fort, wobei das erste Set jeden Konflikt gewinnt. Verlierer werden nur für diese Datei übersprungen.</string>
+    <string name="conflict_many_message">%1$d Ausgabekonflikte über %2$d Sets. Wähle die Gewinner für jede Datei oder fahre fort, wobei das erste Set jeden Konflikt gewinnt.</string>
+    <string name="conflict_winner_hint">Dieses Outfit erstellen</string>
+    <string name="conflict_chooser_hint">Tippe auf eine Datei, um das Outfit zu wählen, das sie erstellt.</string>
+    <string name="conflict_btn_choose">Gewinner wählen</string>
+    <string name="conflict_btn_build_chosen">Gewählte erstellen</string>
+    <string name="btn_continue">Erstellung fortsetzen</string>
+
+    <string name="btn_build">Erstellen</string>
+    <string name="btn_batch_build">Stapelerstellung</string>
+    <string name="btn_view_logs">Protokolle anzeigen</string>
+
+    <string name="progress_idle">Inaktiv.</string>
+    <string name="progress_preparing">Erstellung wird vorbereitet…</string>
+    <string name="progress_text">Erstelle %1$d / %2$d · %3$s</string>
+    <string name="progress_packaging">Mod-Zip wird gepackt…</string>
+
+    <string name="status_ready">Bereit.</string>
+    <string name="status_scanning">Projekte und Presets werden gescannt…</string>
+    <string name="status_building">Meshes werden erstellt…</string>
+    <string name="status_done">Erstellung abgeschlossen.</string>
+    <string name="status_failed">Erstellung fehlgeschlagen.</string>
+    <string name="summary_empty">Wähle Projekt, Ausgabe, Outfit und Preset, um zu beginnen.</string>
+    <string name="hint_ready">Wähle ein Outfit und ein Preset, dann Erstellen. Pfade findest du in den erweiterten Einstellungen.</string>
+    <string name="logs_empty">Es wurden noch keine Aktionen ausgeführt.</string>
+    <string name="dialog_logs_title">Erstellungsprotokoll</string>
+    <string name="dialog_close">Schließen</string>
+
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">Abbrechen</string>
+</resources>

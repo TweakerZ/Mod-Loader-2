@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mod Loader 2</string>
+
+    <string name="chip_profile">Profil : %1$s</string>
+    <string name="chip_game_folder_ready">Dossier du jeu prêt</string>
+    <string name="chip_game_folder_missing">Dossier du jeu manquant</string>
+    <string name="chip_data_ready">Data prêt</string>
+    <string name="chip_data_missing">Data manquant</string>
+    <string name="chip_mods">%1$d mods</string>
+    <string name="chip_plugins">%1$d plugins</string>
+    <string name="chip_notices">%1$d notification(s)</string>
+    <string name="chip_working">En cours</string>
+
+    <string name="btn_deploy">Déployer les mods</string>
+    <string name="btn_import">Importer des mods</string>
+    <string name="btn_importing">Importation…</string>
+    <string name="btn_profiles">Profils</string>
+
+    <string name="section_notifications">Notifications</string>
+    <string name="settings_title">Paramètres avancés</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_mod_storage">Stockage des mods</string>
+    <string name="settings_app_storage">Stockage de l\'app</string>
+    <string name="btn_change_mod_storage">Changer le dossier de stockage des mods</string>
+    <string name="recovery_details_title">Détails de récupération</string>
+    <string name="btn_close">Fermer</string>
+    <string name="default_folder_title">Choisir un dossier</string>
+
+    <string name="collision_title">Fichiers déjà présents dans le dossier du jeu</string>
+    <string name="collision_body">Ce mod écrit %1$d fichier(s) qui existent déjà dans le dossier du jeu et n\'ont pas été installés par Mod Loader 2 (probablement installés à la main).\n\nContinuer installe le mod. Lors du déploiement, ML2 sauvegarde les fichiers existants avant de les remplacer, et les restaure si le mod est supprimé.\n\n%2$s</string>
+    <string name="collision_more">\n+%1$d de plus</string>
+    <string name="btn_continue">Continuer</string>
+    <string name="btn_cancel">Annuler</string>
+
+    <string name="force_redeploy_title">Forcer un redéploiement complet</string>
+    <string name="force_redeploy_body">Cela réécrira tous les fichiers actuellement gérés pour ce profil.\n\nCela ne supprimera pas intentionnellement les fichiers non gérés, mais peut remplacer des fichiers déjà gérés par Mod Loader 2.\n\nCe n\'est pas une réparation d\'une opération interrompue. ML2 le bloque tant qu\'un déploiement ou une installation précédent nécessite une récupération.</string>
+    <string name="btn_run_full_redeploy">Lancer le redéploiement complet</string>
+
+    <string name="delete_title">Supprimer le mod</string>
+    <string name="delete_body">Voulez-vous vraiment supprimer \'%1$s\' ?\n\nCela supprimera définitivement ce dossier de mod installé de Mod Loader 2.\n\nLancez Déployer ensuite pour retirer ses fichiers déployés du dossier Data du jeu sélectionné.</string>
+    <string name="btn_delete">Supprimer</string>
+
+    <string name="mods_title">Mods</string>
+    <string name="btn_open_overwrite">Ouvrir le dossier de remplacement</string>
+    <string name="btn_disable_all">Tout désactiver</string>
+    <string name="btn_enable_all">Tout activer</string>
+    <string name="no_mods">Aucun mod installé trouvé.</string>
+    <string name="mod_contents">Contenu du mod</string>
+
+    <string name="stat_deployable">Déployables</string>
+    <string name="stat_data_folder">Dossier Data</string>
+    <string name="stat_game_root">Racine du jeu</string>
+    <string name="stat_plugins">Plugins</string>
+    <string name="stat_archives">Archives</string>
+    <string name="stat_config">Config</string>
+    <string name="stat_setup">Installation</string>
+    <string name="stat_docs">Documents</string>
+    <string name="stat_optional">Optionnels</string>
+    <string name="stat_ignored">Ignorés</string>
+    <string name="stat_unknown">Inconnus</string>
+    <string name="list_plugins">Plugins</string>
+    <string name="list_archives">Archives</string>
+    <string name="list_config_files">Fichiers de configuration</string>
+    <string name="list_game_root_files">Fichiers de la racine du jeu</string>
+    <string name="list_optional">Optionnels</string>
+    <string name="list_unknown">Inconnus</string>
+    <string name="more_count">+%1$d de plus</string>
+
+    <string name="flag_missing_folder">Dossier manquant</string>
+    <string name="flag_no_valid_game_data">Aucune donnée de jeu valide</string>
+    <string name="flags_label">Indicateurs : %1$s</string>
+    <string name="overwrites">Remplace</string>
+    <string name="overwritten_by">Remplacé par</string>
+    <string name="mods_count_one">1 mod</string>
+    <string name="mods_count_many">%1$d mods</string>
+    <string name="files_count_one">1 fichier</string>
+    <string name="files_count_many">%1$d fichiers</string>
+    <string name="overlap_item">%1$s (%2$s)</string>
+    <string name="foreign_game">Pour %1$s (autre jeu)</string>
+    <string name="content_summary">Data %1$d | Racine %2$d | Plugins %3$d | Optionnels %4$d</string>
+    <string name="contains_game_root_files">Contient des fichiers à la racine du jeu. Choisissez et vérifiez le dossier principal du jeu avant le déploiement.</string>
+
+    <string name="btn_less">Moins</string>
+    <string name="btn_more">Plus</string>
+    <string name="btn_up">Monter</string>
+    <string name="btn_down">Descendre</string>
+    <string name="btn_set">Définir</string>
+    <string name="btn_update">Mettre à jour</string>
+    <string name="btn_view_files">Voir les fichiers</string>
+    <string name="install_path">Chemin d\'installation</string>
+
+    <string name="esp_title">ESP / Plugins</string>
+    <string name="esp_hint">Plugins ESP/ESM/ESL. Cochez pour activer/désactiver ; utilisez Monter/Descendre pour réordonner. Les fichiers de jeu verrouillés ne peuvent pas être modifiés. Les changements s\'appliquent quand vous appuyez sur Enregistrer l\'ordre.</string>
+    <string name="no_plugins">Aucun plugin trouvé.</string>
+    <string name="archives_count">Archives (%1$d)</string>
+    <string name="no_archives">Aucune archive BSA/BA2 trouvée.</string>
+    <string name="btn_save_esp_order">Enregistrer l\'ordre ESP</string>
+    <string name="plugin_locked">%1$s (verrouillé)</string>
+    <string name="missing_master_one">Maître manquant : %1$s</string>
+    <string name="missing_masters">Maîtres manquants : %1$s</string>
+    <string name="masters">Maîtres</string>
+    <string name="missing">Manquants</string>
+
+    <string name="status_prefix">Statut : %1$s</string>
+    <string name="btn_manage_profiles">Gérer les profils</string>
+    <string name="quick_start_title">Démarrage rapide</string>
+    <string name="quick_start_subtitle">La version courte du flux de travail habituel.</string>
+    <string name="quick_start_1">1. Choisissez une fois le dossier Skyrim installé.</string>
+    <string name="quick_start_2">2. Appuyez sur Importer des mods et choisissez un ou plusieurs fichiers zip, 7z ou rar.</string>
+    <string name="quick_start_3">3. Passez en revue les mods extraits et choisissez les fichiers souhaités.</string>
+    <string name="quick_start_4">4. Vérifiez l\'inventaire ESP/BSA en lecture seule.</string>
+    <string name="quick_start_5">5. Appuyez sur Déployer les mods pour écrire les fichiers des mods activés.</string>
+    <string name="quick_start_6">6. Partagez les journaux si quelque chose semble anormal.</string>
+
+    <string name="share_logs">Partager les journaux</string>
+</resources>

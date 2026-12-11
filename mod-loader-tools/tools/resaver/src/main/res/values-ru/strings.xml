@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">ReSaver</string>
+    <string name="status_ready">Выберите папку сохранений, чтобы начать.</string>
+</resources>

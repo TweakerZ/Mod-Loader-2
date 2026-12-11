@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Body Tool</string>
+    <string name="app_subtitle">Bethesda · конструктор пресетов</string>
+
+    <!-- Storage -->
+    <string name="storage_checking">Проверка доступа к хранилищу...</string>
+    <string name="storage_granted">Доступ ко всем файлам предоставлен. Реальные пути файловой системы доступны для данных игры и проектов.</string>
+    <string name="storage_missing">Рекомендуется доступ ко всем файлам. Данные мешей/проектов находятся вне хранилища приложения и часто требуют реальных путей.</string>
+    <string name="btn_grant_storage">Предоставить доступ ко всем файлам</string>
+    <string name="storage_permission_title">Требуется доступ к хранилищу</string>
+
+    <!-- Header chips -->
+    <string name="chip_storage_granted">Хранилище в порядке</string>
+    <string name="chip_storage_missing">Нет доступа к хранилищу</string>
+    <string name="chip_sets">%1$d наборов</string>
+    <string name="chip_presets">%1$d пресетов</string>
+    <string name="settings_title">Дополнительные настройки</string>
+    <string name="target_skyrim_le_short">Skyrim LE</string>
+
+    <!-- Target -->
+    <string name="label_target_game">Цель</string>
+    <string name="target_skyrim_le">Skyrim Legendary Edition</string>
+
+    <!-- Game selection -->
+    <string name="label_game">Игра</string>
+    <string name="label_game_selection">Выбор игры</string>
+    <string name="label_source">Источник</string>
+    <string name="label_game_folder">Папка игры</string>
+    <string name="game_source_loader">Задано MOD Loader 2</string>
+    <string name="game_source_manual">Выбранная папка</string>
+    <string name="game_from_loader">Используется игра из MOD Loader 2: %1$s</string>
+    <string name="game_loader_not_supported">В MOD Loader 2 выбрана игра %1$s. Body Tool пока не поддерживает эту игру.</string>
+    <string name="game_loader_different">В MOD Loader 2 выбрана игра %1$s. Body Tool использует выбранную вами игру.</string>
+    <string name="game_loader_missing">MOD Loader 2 ещё не опубликовал папку игры.</string>
+    <string name="game_not_supported">%1$s появится скоро.</string>
+    <string name="hint_game_from_loader">Эту папку предоставляет MOD Loader 2. Переключите игру там и снова откройте Body Tool.</string>
+    <string name="hint_game_manual">Выберите папку игры, содержащую Data. Она также может быть получена из MOD Loader 2.</string>
+    <string name="hint_project_auto">Задано автоматически из папки игры. Изменяйте только для переопределения.</string>
+    <string name="btn_choose_game">Выбрать папку игры</string>
+    <string name="status_setup_needed">Выберите папку игры, чтобы начать.</string>
+
+    <!-- First-run setup -->
+    <string name="setup_title">Настройка Body Tool</string>
+    <string name="setup_storage_title">Разрешить доступ к файлам</string>
+    <string name="setup_storage_body">Body Tool и MOD Loader 2 хранят игры, проекты и zip-файлы модов в общем хранилище, поэтому приложению нужен доступ ко всем файлам. Предоставьте его сначала; затем папка игры считывается из MOD Loader 2 или вы выбираете её сами.</string>
+    <string name="setup_missing_body">MOD Loader 2 ещё не опубликовал папку игры. Выберите поддерживаемую папку игры — ту, что содержит Data. Проект BodySlide подставляется автоматически.</string>
+    <string name="setup_wrong_game_body">В MOD Loader 2 выбрана игра %1$s, которую Body Tool не может собрать. Выберите поддерживаемую папку игры — ту, что содержит Data.</string>
+    <string name="setup_no_data_body">MOD Loader 2 указывает на %1$s, но папка Data там не найдена. Выберите папку игры — ту, что содержит Data.</string>
+    <string name="setup_choose_game">Выбрать папку игры</string>
+    <string name="setup_output_title">Выбрать папку вывода</string>
+    <string name="setup_output_body">Здесь записываются собранные меши и zip-файлы модов. Выберите папку, которую может читать ваш менеджер модов, например папку загрузок или сгенерированных модов.</string>
+    <string name="setup_choose_output">Выбрать папку вывода</string>
+    <string name="setup_later">Не сейчас</string>
+
+    <!-- Paths -->
+    <string name="label_game_data">Папка данных игры / модов</string>
+    <string name="hint_game_data">Папка данных порта/мода Skyrim LE, содержащая Data (меши, текстуры). Используйте корень порта или папку, содержащую Data.</string>
+    <string name="label_project_path">Папка проекта BodySlide</string>
+    <string name="hint_project_path">Папка проекта BodySlide, содержащая SliderSets, SliderPresets и SliderGroups для Skyrim LE.</string>
+    <string name="label_output_path">Папка вывода модов</string>
+    <string name="hint_output_path">Куда записывается собранный zip-файл мода (или отдельные меши). Укажите папку загрузок/модов вашего менеджера модов.</string>
+    <string name="btn_select">Выбрать</string>
+    <string name="msg_not_selected">Не выбрано</string>
+
+    <!-- Mod package -->
+    <string name="label_mod_package">Пакет мода</string>
+    <string name="hint_mod_package">Собранные меши упаковываются в zip-файл мода с путями относительно игры, чтобы загрузчик модов мог установить его напрямую.</string>
+    <string name="hint_mod_name">Имя мода (имя zip-файла)</string>
+    <string name="label_package_zip">Упаковать собранные меши в zip-файл мода</string>
+    <string name="mod_zip_created">Zip-файл мода создан: %1$s</string>
+    <string name="mod_files_written">Записано %1$d файл(ов) мешей в: %2$s</string>
+
+    <!-- Outfit / preset -->
+    <string name="label_group_filter">Фильтр групп</string>
+    <string name="filter_all">Все</string>
+    <string name="no_items">Элементы не найдены</string>
+    <string name="label_outfit">Образ / тело (набор слайдеров)</string>
+    <string name="hint_outfit">Выберите набор слайдеров для сборки. Пресеты применяются во время сборки.</string>
+    <string name="label_preset">Пресет</string>
+    <string name="hint_preset">Значения выбранного пресета применяются к каждому собранному набору. Без ручного редактирования слайдеров.</string>
+    <string name="preset_none">(без пресета)</string>
+
+    <!-- Preset values (read-only) -->
+    <string name="label_preset_values">Значения пресета</string>
+    <string name="hint_preset_values">Предпросмотр только для чтения значений, которые пресет применяет к выбранному набору.</string>
+    <string name="preset_values_empty">Выберите образ и пресет, чтобы увидеть применённые значения.</string>
+
+    <!-- Conflict resolution -->
+    <string name="label_conflict">Конфликты вывода</string>
+    <string name="conflict_none">Никакие два выбранных образа не записывают один и тот же файл вывода.</string>
+    <string name="conflict_summary_free">%1$d набор(ов) в очереди, конфликтов вывода нет.</string>
+    <string name="conflict_summary">Найдено %1$d конфликт(ов) вывода. Будет собрано %2$d набор(ов).</string>
+    <string name="conflict_dialog_title">Разрешить конфликты вывода</string>
+    <string name="conflict_dialog_message">Несколько образов записывают один и тот же файл вывода. Выберите, какой образ побеждает для каждого, или продолжите, где первый набор побеждает в каждом конфликте. Проигравшие пропускаются только для этого файла.</string>
+    <string name="conflict_many_message">%1$d конфликтов вывода среди %2$d наборов. Выберите победителей для каждого файла или продолжите, где первый набор побеждает в каждом конфликте.</string>
+    <string name="conflict_winner_hint">Собрать этот образ</string>
+    <string name="conflict_chooser_hint">Нажмите на файл, чтобы выбрать образ, который его собирает.</string>
+    <string name="conflict_btn_choose">Выбрать победителей</string>
+    <string name="conflict_btn_build_chosen">Собрать выбранные</string>
+    <string name="btn_continue">Продолжить сборку</string>
+
+    <!-- Actions -->
+    <string name="btn_build">Собрать</string>
+    <string name="btn_batch_build">Пакетная сборка</string>
+    <string name="btn_view_logs">Просмотр журналов</string>
+
+    <!-- Progress -->
+    <string name="progress_idle">Ожидание.</string>
+    <string name="progress_preparing">Подготовка сборки...</string>
+    <string name="progress_text">Сборка %1$d / %2$d · %3$s</string>
+    <string name="progress_packaging">Упаковка zip-файла мода...</string>
+
+    <!-- Status / logs -->
+    <string name="status_ready">Готово.</string>
+    <string name="status_scanning">Сканирование проектов и пресетов...</string>
+    <string name="status_building">Сборка мешей...</string>
+    <string name="status_done">Сборка завершена.</string>
+    <string name="status_failed">Сборка не удалась.</string>
+    <string name="summary_empty">Выберите проект, вывод, образ и пресет, чтобы начать.</string>
+    <string name="hint_ready">Выберите образ и пресет, затем Собрать. Пути находятся в дополнительных настройках.</string>
+    <string name="logs_empty">Действия ещё не выполнялись.</string>
+    <string name="dialog_logs_title">Журнал сборки</string>
+    <string name="dialog_close">Закрыть</string>
+
+    <!-- Misc -->
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">Отмена</string>
+</resources>

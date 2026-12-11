@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mod Loader 2</string>
+
+    <string name="chip_profile">Профиль: %1$s</string>
+    <string name="chip_game_folder_ready">Папка игры готова</string>
+    <string name="chip_game_folder_missing">Папка игры не найдена</string>
+    <string name="chip_data_ready">Data готов</string>
+    <string name="chip_data_missing">Data отсутствует</string>
+    <string name="chip_mods">%1$d модов</string>
+    <string name="chip_plugins">%1$d плагинов</string>
+    <string name="chip_notices">%1$d уведомл.</string>
+    <string name="chip_working">Работа…</string>
+
+    <string name="btn_deploy">Развернуть моды</string>
+    <string name="btn_import">Импорт модов</string>
+    <string name="btn_importing">Импорт…</string>
+    <string name="btn_profiles">Профили</string>
+
+    <string name="section_notifications">Уведомления</string>
+    <string name="settings_title">Дополнительные настройки</string>
+    <string name="settings_version">Версия</string>
+    <string name="settings_mod_storage">Хранилище модов</string>
+    <string name="settings_app_storage">Хранилище приложения</string>
+    <string name="btn_change_mod_storage">Изменить папку хранения модов</string>
+    <string name="recovery_details_title">Детали восстановления</string>
+    <string name="btn_close">Закрыть</string>
+    <string name="default_folder_title">Выбрать папку</string>
+
+    <string name="collision_title">Файлы уже есть в папке игры</string>
+    <string name="collision_body">Этот мод записывает %1$d файл(ов), которые уже есть в папке игры и не были установлены Mod Loader 2 (вероятно, установлены вручную).\n\nПродолжить установит мод. При развёртывании ML2 создаёт резервную копию существующих файлов перед перезаписью и восстанавливает их, если мод будет удалён.\n\n%2$s</string>
+    <string name="collision_more">\n+%1$d ещё</string>
+    <string name="btn_continue">Продолжить</string>
+    <string name="btn_cancel">Отмена</string>
+
+    <string name="force_redeploy_title">Принудительное полное развёртывание</string>
+    <string name="force_redeploy_body">Это перезапишет все управляемые файлы для этого профиля.\n\nНеуправляемые файлы намеренно не удаляются, но файлы, уже управляемые Mod Loader 2, могут быть заменены.\n\nЭто не восстановление прерванной операции. ML2 блокирует это, пока предыдущее развёртывание или установка ещё требуют восстановления.</string>
+    <string name="btn_run_full_redeploy">Запустить полное развёртывание</string>
+
+    <string name="delete_title">Удалить мод</string>
+    <string name="delete_body">Вы уверены, что хотите удалить \'%1$s\'?\n\nЭто навсегда удалит папку установленного мода из Mod Loader 2.\n\nЗатем выполните «Развернуть», чтобы удалить его развёрнутые файлы из папки Data выбранной игры.</string>
+    <string name="btn_delete">Удалить</string>
+
+    <string name="mods_title">Моды</string>
+    <string name="btn_open_overwrite">Открыть папку перезаписи</string>
+    <string name="btn_disable_all">Отключить все</string>
+    <string name="btn_enable_all">Включить все</string>
+    <string name="no_mods">Установленные моды не найдены.</string>
+    <string name="mod_contents">Содержимое мода</string>
+
+    <string name="stat_deployable">Развёртываемые</string>
+    <string name="stat_data_folder">Папка Data</string>
+    <string name="stat_game_root">Корень игры</string>
+    <string name="stat_plugins">Плагины</string>
+    <string name="stat_archives">Архивы</string>
+    <string name="stat_config">Конфиг</string>
+    <string name="stat_setup">Установка</string>
+    <string name="stat_docs">Документы</string>
+    <string name="stat_optional">Опциональные</string>
+    <string name="stat_ignored">Игнорируемые</string>
+    <string name="stat_unknown">Неизвестные</string>
+    <string name="list_plugins">Плагины</string>
+    <string name="list_archives">Архивы</string>
+    <string name="list_config_files">Файлы конфигурации</string>
+    <string name="list_game_root_files">Файлы корня игры</string>
+    <string name="list_optional">Опциональные</string>
+    <string name="list_unknown">Неизвестные</string>
+    <string name="more_count">+%1$d ещё</string>
+
+    <string name="flag_missing_folder">Папка не найдена</string>
+    <string name="flag_no_valid_game_data">Нет допустимых данных игры</string>
+    <string name="flags_label">Флаги: %1$s</string>
+    <string name="overwrites">Перезаписывает</string>
+    <string name="overwritten_by">Перезаписан</string>
+    <string name="mods_count_one">1 мод</string>
+    <string name="mods_count_many">%1$d модов</string>
+    <string name="files_count_one">1 файл</string>
+    <string name="files_count_many">%1$d файлов</string>
+    <string name="overlap_item">%1$s (%2$s)</string>
+    <string name="foreign_game">Для %1$s (другая игра)</string>
+    <string name="content_summary">Data %1$d | Корень %2$d | Плагины %3$d | Опциональные %4$d</string>
+    <string name="contains_game_root_files">Содержит файлы корня игры. Выберите и проверьте основную папку игры перед развёртыванием.</string>
+
+    <string name="btn_less">Меньше</string>
+    <string name="btn_more">Ещё</string>
+    <string name="btn_up">Вверх</string>
+    <string name="btn_down">Вниз</string>
+    <string name="btn_set">Задать</string>
+    <string name="btn_update">Обновить</string>
+    <string name="btn_view_files">Просмотр файлов</string>
+    <string name="install_path">Путь установки</string>
+
+    <string name="esp_title">ESP / Плагины</string>
+    <string name="esp_hint">Плагины ESP/ESM/ESL. Отметьте для включения/отключения; используйте Вверх/Вниз для изменения порядка. Заблокированные файлы игры изменить нельзя. Изменения применяются при нажатии «Сохранить порядок».</string>
+    <string name="no_plugins">Плагины не найдены.</string>
+    <string name="archives_count">Архивы (%1$d)</string>
+    <string name="no_archives">Архивы BSA/BA2 не найдены.</string>
+    <string name="btn_save_esp_order">Сохранить порядок ESP</string>
+    <string name="plugin_locked">%1$s (заблокирован)</string>
+    <string name="missing_master_one">Отсутствует мастер: %1$s</string>
+    <string name="missing_masters">Отсутствуют мастера: %1$s</string>
+    <string name="masters">Мастера</string>
+    <string name="missing">Отсутствуют</string>
+
+    <string name="status_prefix">Статус: %1$s</string>
+    <string name="btn_manage_profiles">Управление профилями</string>
+    <string name="quick_start_title">Быстрый старт</string>
+    <string name="quick_start_subtitle">Краткая версия обычного процесса.</string>
+    <string name="quick_start_1">1. Один раз выберите установленную папку Skyrim.</string>
+    <string name="quick_start_2">2. Нажмите «Импорт модов» и выберите один или несколько файлов zip, 7z или rar.</string>
+    <string name="quick_start_3">3. Просмотрите извлечённые моды и выберите нужные файлы.</string>
+    <string name="quick_start_4">4. Проверьте список ESP/BSA (только чтение).</string>
+    <string name="quick_start_5">5. Нажмите «Развернуть моды», чтобы записать файлы включённых модов.</string>
+    <string name="quick_start_6">6. Поделитесь журналами, если что-то выглядит не так.</string>
+
+    <string name="share_logs">Поделиться журналами</string>
+</resources>

@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Body Tool</string>
+    <string name="app_subtitle">Bethesda · 预设构建器</string>
+
+    <!-- Storage -->
+    <string name="storage_checking">正在检查存储访问权限...</string>
+    <string name="storage_granted">已授予所有文件访问权限。游戏数据和项目可使用真实的文件系统路径。</string>
+    <string name="storage_missing">建议授予所有文件访问权限。网格/项目数据位于应用存储之外，通常需要真实路径。</string>
+    <string name="btn_grant_storage">授予所有文件访问权限</string>
+    <string name="storage_permission_title">需要存储访问权限</string>
+
+    <!-- Header chips -->
+    <string name="chip_storage_granted">存储正常</string>
+    <string name="chip_storage_missing">无存储访问权限</string>
+    <string name="chip_sets">%1$d 个套装</string>
+    <string name="chip_presets">%1$d 个预设</string>
+    <string name="settings_title">高级设置</string>
+    <string name="target_skyrim_le_short">Skyrim LE</string>
+
+    <!-- Target -->
+    <string name="label_target_game">目标</string>
+    <string name="target_skyrim_le">Skyrim Legendary Edition</string>
+
+    <!-- Game selection -->
+    <string name="label_game">游戏</string>
+    <string name="label_game_selection">选择游戏</string>
+    <string name="label_source">来源</string>
+    <string name="label_game_folder">游戏文件夹</string>
+    <string name="game_source_loader">由 MOD Loader 2 设置</string>
+    <string name="game_source_manual">已选文件夹</string>
+    <string name="game_from_loader">正在使用 MOD Loader 2 的游戏：%1$s</string>
+    <string name="game_loader_not_supported">MOD Loader 2 设置为 %1$s。Body Tool 尚不支持该游戏。</string>
+    <string name="game_loader_different">MOD Loader 2 设置为 %1$s。Body Tool 改用你选择的游戏。</string>
+    <string name="game_loader_missing">MOD Loader 2 尚未发布游戏文件夹。</string>
+    <string name="game_not_supported">%1$s 即将推出。</string>
+    <string name="hint_game_from_loader">该文件夹由 MOD Loader 2 提供。在那里切换游戏，然后重新打开 Body Tool。</string>
+    <string name="hint_game_manual">选择包含 Data 的游戏文件夹。它也可以来自 MOD Loader 2。</string>
+    <string name="hint_project_auto">已根据游戏文件夹自动设置。仅在需要覆盖时更改。</string>
+    <string name="btn_choose_game">选择游戏文件夹</string>
+    <string name="status_setup_needed">选择你的游戏文件夹以开始。</string>
+
+    <!-- First-run setup -->
+    <string name="setup_title">设置 Body Tool</string>
+    <string name="setup_storage_title">允许文件访问</string>
+    <string name="setup_storage_body">Body Tool 和 MOD Loader 2 将游戏、项目和模组 zip 文件保存在共享存储中，因此应用需要所有文件访问权限。请先授予权限；之后游戏文件夹将从 MOD Loader 2 读取，或由你选择。</string>
+    <string name="setup_missing_body">MOD Loader 2 尚未发布游戏文件夹。请选择受支持的游戏文件夹——包含 Data 的那个。BodySlide 项目会自动填充。</string>
+    <string name="setup_wrong_game_body">MOD Loader 2 设置为 %1$s，Body Tool 无法构建该游戏。请选择受支持的游戏文件夹——包含 Data 的那个。</string>
+    <string name="setup_no_data_body">MOD Loader 2 指向 %1$s，但在那里未找到 Data 文件夹。请选择游戏文件夹——包含 Data 的那个。</string>
+    <string name="setup_choose_game">选择游戏文件夹</string>
+    <string name="setup_output_title">选择输出文件夹</string>
+    <string name="setup_output_body">构建的网格和模组 zip 文件将写入此处。选择一个你的模组管理器可读取的文件夹，例如下载文件夹或生成的模组文件夹。</string>
+    <string name="setup_choose_output">选择输出文件夹</string>
+    <string name="setup_later">稍后再说</string>
+
+    <!-- Paths -->
+    <string name="label_game_data">游戏 / 模组数据文件夹</string>
+    <string name="hint_game_data">包含 Data（网格、纹理）的 Skyrim LE 移植/模组数据文件夹。使用移植根目录或包含 Data 的文件夹。</string>
+    <string name="label_project_path">BodySlide 项目文件夹</string>
+    <string name="hint_project_path">包含 Skyrim LE 的 SliderSets、SliderPresets 和 SliderGroups 的 BodySlide 项目文件夹。</string>
+    <string name="label_output_path">模组输出文件夹</string>
+    <string name="hint_output_path">构建的模组 zip（或散装网格）写入的位置。将其指向你的模组管理器的下载/模组文件夹。</string>
+    <string name="btn_select">选择</string>
+    <string name="msg_not_selected">未选择</string>
+
+    <!-- Mod package -->
+    <string name="label_mod_package">模组包</string>
+    <string name="hint_mod_package">构建的网格会以游戏相对路径打包成模组 zip，以便模组加载器直接安装。</string>
+    <string name="hint_mod_name">模组名称（zip 文件名）</string>
+    <string name="label_package_zip">将构建的网格打包为模组 zip</string>
+    <string name="mod_zip_created">已创建模组 zip：%1$s</string>
+    <string name="mod_files_written">已将 %1$d 个网格文件写入：%2$s</string>
+
+    <!-- Outfit / preset -->
+    <string name="label_group_filter">分组筛选</string>
+    <string name="filter_all">全部</string>
+    <string name="no_items">未找到项目</string>
+    <string name="label_outfit">服装 / 身体（滑块套装）</string>
+    <string name="hint_outfit">选择要构建的滑块套装。预设会在构建时应用。</string>
+    <string name="label_preset">预设</string>
+    <string name="hint_preset">所选预设值会应用到每个构建的套装。无需手动编辑滑块。</string>
+    <string name="preset_none">（无预设）</string>
+
+    <!-- Preset values (read-only) -->
+    <string name="label_preset_values">预设值</string>
+    <string name="hint_preset_values">预设应用于所选套装的值只读预览。</string>
+    <string name="preset_values_empty">选择一个服装和一个预设以查看应用的值。</string>
+
+    <!-- Conflict resolution -->
+    <string name="label_conflict">输出冲突</string>
+    <string name="conflict_none">没有两个所选服装写入相同的输出文件。</string>
+    <string name="conflict_summary_free">已排队 %1$d 个套装，无输出冲突。</string>
+    <string name="conflict_summary">发现 %1$d 个输出冲突。将构建 %2$d 个套装。</string>
+    <string name="conflict_dialog_title">解决输出冲突</string>
+    <string name="conflict_dialog_message">多个服装写入相同的输出文件。为每个文件选择获胜的服装，或继续让第一个套装赢得每个冲突。失败者仅对该文件被跳过。</string>
+    <string name="conflict_many_message">%1$d 个输出冲突，涉及 %2$d 个套装。为每个文件选择获胜者，或继续让第一个套装赢得每个冲突。</string>
+    <string name="conflict_winner_hint">构建此服装</string>
+    <string name="conflict_chooser_hint">点击文件以选择构建它的服装。</string>
+    <string name="conflict_btn_choose">选择获胜者</string>
+    <string name="conflict_btn_build_chosen">构建所选</string>
+    <string name="btn_continue">继续构建</string>
+
+    <!-- Actions -->
+    <string name="btn_build">构建</string>
+    <string name="btn_batch_build">批量构建</string>
+    <string name="btn_view_logs">查看日志</string>
+
+    <!-- Progress -->
+    <string name="progress_idle">空闲。</string>
+    <string name="progress_preparing">正在准备构建...</string>
+    <string name="progress_text">正在构建 %1$d / %2$d · %3$s</string>
+    <string name="progress_packaging">正在打包模组 zip...</string>
+
+    <!-- Status / logs -->
+    <string name="status_ready">就绪。</string>
+    <string name="status_scanning">正在扫描项目和预设...</string>
+    <string name="status_building">正在构建网格...</string>
+    <string name="status_done">构建完成。</string>
+    <string name="status_failed">构建失败。</string>
+    <string name="summary_empty">选择项目、输出、服装和预设以开始。</string>
+    <string name="hint_ready">选择一个服装和预设，然后构建。路径位于高级设置中。</string>
+    <string name="logs_empty">尚未运行任何操作。</string>
+    <string name="dialog_logs_title">构建日志</string>
+    <string name="dialog_close">关闭</string>
+
+    <!-- Misc -->
+    <string name="dialog_ok">确定</string>
+    <string name="dialog_cancel">取消</string>
+</resources>

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loot_app_name">Loot</string>
+    <string name="loot_app_subtitle">MOD Loader 2 伴侣</string>
+
+    <string name="storage_checking">正在检查存储访问权限…</string>
+    <string name="storage_granted">已授予所有文件访问权限。LOOT 可以直接读写游戏文件。</string>
+    <string name="storage_missing">需要所有文件访问权限才能读取游戏文件夹和 MOD Loader 2 的选择。libloot 需要真实的文件系统路径，而不是 SAF URI。</string>
+    <string name="btn_grant_storage">授予所有文件访问权限</string>
+    <string name="storage_permission_title">需要存储访问权限</string>
+    <string name="storage_prompt_title">所有文件访问权限</string>
+    <string name="storage_prompt_body">Loot 需要所有文件访问权限来读取 MOD Loader 2 的游戏选择和游戏文件夹。授予后，Loot 会选择文件夹或请求它。</string>
+    <string name="btn_grant_access">授予访问权限</string>
+
+    <string name="chip_storage_granted">存储正常</string>
+    <string name="chip_storage_missing">无存储访问权限</string>
+    <string name="chip_plugins">%1$d 个插件</string>
+    <string name="chip_active">%1$d 个启用</string>
+
+    <string name="label_game">游戏</string>
+    <string name="game_coming_soon">%1$s（即将推出）</string>
+    <string name="game_not_supported">尚不支持 %1$s。</string>
+
+    <string name="label_overview">加载顺序概览</string>
+    <string name="label_plugins_found">找到的插件</string>
+    <string name="label_active_plugins">启用的插件</string>
+    <string name="label_loadorder_count">在 loadorder.txt 中</string>
+    <string name="label_missing_plugins">已列出但未安装</string>
+    <string name="status_hint_ready">LOOT 会重写端口插件文件夹中的插件列表。</string>
+    <string name="settings_title">高级设置</string>
+
+    <string name="label_loader_selection">选择游戏</string>
+    <string name="label_source">来源</string>
+    <string name="source_loader">MOD Loader 2</string>
+    <string name="loader_other_game">MOD Loader 2 选择了 %1$s。Loot 尚无法排序该游戏。请在上方选择受支持的游戏及其文件夹。</string>
+    <string name="loader_different_game">MOD Loader 2 位于 %1$s。本次会话 Loot 设置为其他游戏。</string>
+    <string name="loader_stale">MOD Loader 2 更新了此选择 %1$s。如果此文件夹有误，请重新打开 MOD Loader 2。</string>
+    <string name="age_unknown">在未知时间</string>
+    <string name="age_just_now">刚刚</string>
+    <string name="age_minutes">%1$d 分钟前</string>
+    <string name="age_hours">%1$d 小时前</string>
+    <string name="age_days">%1$d 天前</string>
+
+    <string name="label_game_folder">游戏文件夹（端口根目录）</string>
+    <string name="hint_game_folder">包含 Data 的文件夹。MOD Loader 2 可以设置它，或在此选择。端口将插件列表保存在 save/AppData/Local/&lt;Game&gt; 下。</string>
+    <string name="label_plugins_file">Plugins.txt</string>
+    <string name="hint_plugins_file">启用的插件，每行一个名称，不带 * 前缀。</string>
+    <string name="label_loadorder_file">loadorder.txt</string>
+    <string name="hint_loadorder_file">完整的插件顺序，包括已禁用的插件。仅限 Skyrim。</string>
+    <string name="btn_select">选择</string>
+    <string name="msg_not_selected">未选择</string>
+
+    <string name="btn_sort_loot">使用 LOOT 排序</string>
+    <string name="btn_view_logs">LOOT 日志</string>
+    <string name="label_loot_logs">上次排序</string>
+    <string name="logs_empty">尚未执行排序。</string>
+    <string name="summary_empty">选择游戏文件夹以开始。</string>
+    <string name="setup_hint">选择游戏文件夹，或在 MOD Loader 2 中设置。Loot 在 save/AppData/Local/&lt;Game&gt; 下查找插件列表。</string>
+    <string name="setup_title">选择你的游戏文件夹</string>
+    <string name="setup_prompt_body">尚未为此游戏设置游戏文件夹。选择包含 Data 的游戏文件夹，或在 MOD Loader 2 中选择游戏并从那里打开 Loot。</string>
+    <string name="btn_choose_folder">选择文件夹</string>
+    <string name="btn_later">稍后</string>
+    <string name="status_ready">就绪。</string>
+    <string name="status_sorting">正在使用 LOOT 排序…</string>
+    <string name="status_sorted">加载顺序已排序并写入。</string>
+    <string name="status_failed">排序失败。</string>
+
+    <string name="dialog_path_title">文件系统路径</string>
+    <string name="dialog_path_message">此选择器未提供真实的文件系统路径。请在共享存储中输入路径。</string>
+    <string name="dialog_path_hint">/storage/emulated/0/Skyrim</string>
+    <string name="dialog_ok">确定</string>
+    <string name="dialog_cancel">取消</string>
+    <string name="dialog_logs_title">LOOT 日志</string>
+    <string name="dialog_logs_empty">尚无可用日志。</string>
+    <string name="dialog_close">关闭</string>
+</resources>

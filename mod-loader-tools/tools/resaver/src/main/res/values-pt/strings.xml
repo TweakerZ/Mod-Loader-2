@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">ReSaver</string>
+    <string name="status_ready">Escolha uma pasta de saves para começar.</string>
+</resources>

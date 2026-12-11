@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Body Tool</string>
+    <string name="app_subtitle">Bethesda · プリセットビルダー</string>
+
+    <!-- Storage -->
+    <string name="storage_checking">ストレージへのアクセスを確認しています...</string>
+    <string name="storage_granted">全ファイルへのアクセスが許可されました。ゲームデータとプロジェクトに実際のファイルシステムパスを利用できます。</string>
+    <string name="storage_missing">全ファイルへのアクセスを推奨します。メッシュ/プロジェクトのデータはアプリのストレージ外にあり、実際のパスが必要になることがよくあります。</string>
+    <string name="btn_grant_storage">全ファイルへのアクセスを許可</string>
+    <string name="storage_permission_title">ストレージへのアクセスが必要です</string>
+
+    <!-- Header chips -->
+    <string name="chip_storage_granted">ストレージ OK</string>
+    <string name="chip_storage_missing">ストレージにアクセスできません</string>
+    <string name="chip_sets">%1$d セット</string>
+    <string name="chip_presets">%1$d プリセット</string>
+    <string name="settings_title">詳細設定</string>
+    <string name="target_skyrim_le_short">Skyrim LE</string>
+
+    <!-- Target -->
+    <string name="label_target_game">ターゲット</string>
+    <string name="target_skyrim_le">Skyrim Legendary Edition</string>
+
+    <!-- Game selection -->
+    <string name="label_game">ゲーム</string>
+    <string name="label_game_selection">ゲームの選択</string>
+    <string name="label_source">ソース</string>
+    <string name="label_game_folder">ゲームフォルダー</string>
+    <string name="game_source_loader">MOD Loader 2 で設定</string>
+    <string name="game_source_manual">選択したフォルダー</string>
+    <string name="game_from_loader">MOD Loader 2 のゲームを使用中: %1$s</string>
+    <string name="game_loader_not_supported">MOD Loader 2 は %1$s に設定されています。Body Tool はまだそのゲームに対応していません。</string>
+    <string name="game_loader_different">MOD Loader 2 は %1$s です。Body Tool は選択したゲームを代わりに使用します。</string>
+    <string name="game_loader_missing">MOD Loader 2 はまだゲームフォルダーを公開していません。</string>
+    <string name="game_not_supported">%1$s は近日対応予定です。</string>
+    <string name="hint_game_from_loader">このフォルダーは MOD Loader 2 が提供しています。そこでゲームを切り替えてから Body Tool を再度開いてください。</string>
+    <string name="hint_game_manual">Data を含むゲームフォルダーを選択してください。MOD Loader 2 から取得することもできます。</string>
+    <string name="hint_project_auto">ゲームフォルダーから自動的に設定されます。上書きする場合のみ変更してください。</string>
+    <string name="btn_choose_game">ゲームフォルダーを選択</string>
+    <string name="status_setup_needed">開始するにはゲームフォルダーを選択してください。</string>
+
+    <!-- First-run setup -->
+    <string name="setup_title">Body Tool のセットアップ</string>
+    <string name="setup_storage_title">ファイルアクセスを許可</string>
+    <string name="setup_storage_body">Body Tool と MOD Loader 2 はゲーム、プロジェクト、mod zip を共有ストレージに保存するため、アプリには全ファイルへのアクセスが必要です。まず許可してください。その後、ゲームフォルダーは MOD Loader 2 から読み取られるか、ご自身で選択します。</string>
+    <string name="setup_missing_body">MOD Loader 2 はまだゲームフォルダーを公開していません。対応しているゲームフォルダー（Data を含むもの）を選択してください。BodySlide プロジェクトは自動的に入力されます。</string>
+    <string name="setup_wrong_game_body">MOD Loader 2 は %1$s に設定されており、Body Tool ではビルドできません。対応しているゲームフォルダー（Data を含むもの）を選択してください。</string>
+    <string name="setup_no_data_body">MOD Loader 2 は %1$s を指していますが、そこに Data フォルダーが見つかりませんでした。ゲームフォルダー（Data を含むもの）を選択してください。</string>
+    <string name="setup_choose_game">ゲームフォルダーを選択</string>
+    <string name="setup_output_title">出力フォルダーを選択</string>
+    <string name="setup_output_body">ビルドしたメッシュと mod zip はここに書き込まれます。mod マネージャーが読み取れるフォルダー（ダウンロードや生成済み mod のフォルダーなど）を選択してください。</string>
+    <string name="setup_choose_output">出力フォルダーを選択</string>
+    <string name="setup_later">後で</string>
+
+    <!-- Paths -->
+    <string name="label_game_data">ゲーム / mod データフォルダー</string>
+    <string name="hint_game_data">Data（メッシュ、テクスチャ）を含む Skyrim LE のポート/mod データフォルダー。ポートのルートまたは Data を含むフォルダーを使用してください。</string>
+    <string name="label_project_path">BodySlide プロジェクトフォルダー</string>
+    <string name="hint_project_path">Skyrim LE 用の SliderSets、SliderPresets、SliderGroups を含む BodySlide プロジェクトフォルダー。</string>
+    <string name="label_output_path">mod 出力フォルダー</string>
+    <string name="hint_output_path">ビルドした mod zip（または個別のメッシュ）が書き込まれる場所。mod マネージャーのダウンロード/mod フォルダーを指定してください。</string>
+    <string name="btn_select">選択</string>
+    <string name="msg_not_selected">未選択</string>
+
+    <!-- Mod package -->
+    <string name="label_mod_package">mod パッケージ</string>
+    <string name="hint_mod_package">ビルドしたメッシュはゲーム相対パスを持つ mod zip にまとめられ、mod ローダーが直接インストールできます。</string>
+    <string name="hint_mod_name">mod 名（zip ファイル名）</string>
+    <string name="label_package_zip">ビルドしたメッシュを mod zip としてパッケージ</string>
+    <string name="mod_zip_created">mod zip を作成しました: %1$s</string>
+    <string name="mod_files_written">%1$d 個のメッシュファイルを書き込みました: %2$s</string>
+
+    <!-- Outfit / preset -->
+    <string name="label_group_filter">グループフィルター</string>
+    <string name="filter_all">すべて</string>
+    <string name="no_items">項目が見つかりません</string>
+    <string name="label_outfit">衣装 / ボディ（スライダーセット）</string>
+    <string name="hint_outfit">ビルドするスライダーセットを選択してください。プリセットはビルド時に適用されます。</string>
+    <string name="label_preset">プリセット</string>
+    <string name="hint_preset">選択したプリセットの値がビルドされた各セットに適用されます。手動のスライダー編集はありません。</string>
+    <string name="preset_none">（プリセットなし）</string>
+
+    <!-- Preset values (read-only) -->
+    <string name="label_preset_values">プリセット値</string>
+    <string name="hint_preset_values">プリセットが選択したセットに適用する値の読み取り専用プレビュー。</string>
+    <string name="preset_values_empty">衣装とプリセットを選択すると、適用された値が表示されます。</string>
+
+    <!-- Conflict resolution -->
+    <string name="label_conflict">出力の競合</string>
+    <string name="conflict_none">選択した 2 つの衣装が同じ出力ファイルに書き込むことはありません。</string>
+    <string name="conflict_summary_free">%1$d セットをキューに追加、出力の競合はありません。</string>
+    <string name="conflict_summary">%1$d 件の出力競合が見つかりました。%2$d セットをビルドします。</string>
+    <string name="conflict_dialog_title">出力の競合を解決</string>
+    <string name="conflict_dialog_message">複数の衣装が同じ出力ファイルに書き込みます。それぞれで優先する衣装を選ぶか、最初のセットが各競合に優先するまま続行してください。敗者はそのファイルのみスキップされます。</string>
+    <string name="conflict_many_message">%1$d 件の出力競合が %2$d セットにわたって発生。各ファイルの優先を選ぶか、最初のセットがすべての競合に優先するまま続行してください。</string>
+    <string name="conflict_winner_hint">この衣装をビルド</string>
+    <string name="conflict_chooser_hint">ファイルをタップして、それをビルドする衣装を選んでください。</string>
+    <string name="conflict_btn_choose">優先を選択</string>
+    <string name="conflict_btn_build_chosen">選択したものをビルド</string>
+    <string name="btn_continue">ビルドを続行</string>
+
+    <!-- Actions -->
+    <string name="btn_build">ビルド</string>
+    <string name="btn_batch_build">一括ビルド</string>
+    <string name="btn_view_logs">ログを表示</string>
+
+    <!-- Progress -->
+    <string name="progress_idle">待機中。</string>
+    <string name="progress_preparing">ビルドを準備しています...</string>
+    <string name="progress_text">ビルド中 %1$d / %2$d · %3$s</string>
+    <string name="progress_packaging">mod zip をパッケージしています...</string>
+
+    <!-- Status / logs -->
+    <string name="status_ready">準備完了。</string>
+    <string name="status_scanning">プロジェクトとプリセットをスキャンしています...</string>
+    <string name="status_building">メッシュをビルドしています...</string>
+    <string name="status_done">ビルドが完了しました。</string>
+    <string name="status_failed">ビルドに失敗しました。</string>
+    <string name="summary_empty">開始するには、プロジェクト、出力、衣装、プリセットを選択してください。</string>
+    <string name="hint_ready">衣装とプリセットを選択し、ビルドしてください。パスは詳細設定にあります。</string>
+    <string name="logs_empty">まだ操作は実行されていません。</string>
+    <string name="dialog_logs_title">ビルドログ</string>
+    <string name="dialog_close">閉じる</string>
+
+    <!-- Misc -->
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">キャンセル</string>
+</resources>

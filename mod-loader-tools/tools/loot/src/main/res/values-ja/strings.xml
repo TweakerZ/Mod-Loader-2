@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loot_app_name">Loot</string>
+    <string name="loot_app_subtitle">MOD Loader 2 のコンパニオン</string>
+
+    <string name="storage_checking">ストレージへのアクセスを確認中…</string>
+    <string name="storage_granted">すべてのファイルへのアクセスが許可されました。LOOT はゲームファイルを直接読み書きできます。</string>
+    <string name="storage_missing">ゲームフォルダと MOD Loader 2 の選択を読み取るには、すべてのファイルへのアクセスが必要です。libloot には SAF URI ではなく実際のファイルシステムパスが必要です。</string>
+    <string name="btn_grant_storage">すべてのファイルへのアクセスを許可</string>
+    <string name="storage_permission_title">ストレージへのアクセスが必要です</string>
+    <string name="storage_prompt_title">すべてのファイルへのアクセス</string>
+    <string name="storage_prompt_body">Loot が MOD Loader 2 のゲーム選択とゲームフォルダを読み取るには、すべてのファイルへのアクセスが必要です。許可すると、Loot がフォルダを選択するか要求します。</string>
+    <string name="btn_grant_access">アクセスを許可</string>
+
+    <string name="chip_storage_granted">ストレージ OK</string>
+    <string name="chip_storage_missing">ストレージへのアクセスなし</string>
+    <string name="chip_plugins">%1$d 個のプラグイン</string>
+    <string name="chip_active">%1$d 個有効</string>
+
+    <string name="label_game">ゲーム</string>
+    <string name="game_coming_soon">%1$s（近日対応）</string>
+    <string name="game_not_supported">%1$s はまだサポートされていません。</string>
+
+    <string name="label_overview">ロードオーダーの概要</string>
+    <string name="label_plugins_found">見つかったプラグイン</string>
+    <string name="label_active_plugins">有効なプラグイン</string>
+    <string name="label_loadorder_count">loadorder.txt 内</string>
+    <string name="label_missing_plugins">一覧にあるが未インストール</string>
+    <string name="status_hint_ready">LOOT はポートのプラグインフォルダ内のプラグインリストを書き換えます。</string>
+    <string name="settings_title">詳細設定</string>
+
+    <string name="label_loader_selection">ゲームの選択</string>
+    <string name="label_source">ソース</string>
+    <string name="source_loader">MOD Loader 2</string>
+    <string name="loader_other_game">MOD Loader 2 は %1$s を選択しています。Loot はまだそのゲームを並べ替えられません。上で対応ゲームとそのフォルダを選んでください。</string>
+    <string name="loader_different_game">MOD Loader 2 は %1$s です。Loot はこのセッションでは別のゲームに設定されています。</string>
+    <string name="loader_stale">MOD Loader 2 がこの選択を %1$s に更新しました。このフォルダが間違っている場合は MOD Loader 2 を開き直してください。</string>
+    <string name="age_unknown">不明な時刻</string>
+    <string name="age_just_now">たった今</string>
+    <string name="age_minutes">%1$d 分前</string>
+    <string name="age_hours">%1$d 時間前</string>
+    <string name="age_days">%1$d 日前</string>
+
+    <string name="label_game_folder">ゲームフォルダ（ポートルート）</string>
+    <string name="hint_game_folder">Data を含むフォルダ。MOD Loader 2 が設定するか、ここで選択できます。ポートはプラグインリストを save/AppData/Local/&lt;Game&gt; に保存します。</string>
+    <string name="label_plugins_file">Plugins.txt</string>
+    <string name="hint_plugins_file">有効なプラグイン。1 行に 1 名、* 接頭辞なし。</string>
+    <string name="label_loadorder_file">loadorder.txt</string>
+    <string name="hint_loadorder_file">無効なプラグインを含む完全なプラグイン順。Skyrim のみ。</string>
+    <string name="btn_select">選択</string>
+    <string name="msg_not_selected">未選択</string>
+
+    <string name="btn_sort_loot">LOOT で並べ替え</string>
+    <string name="btn_view_logs">LOOT ログ</string>
+    <string name="label_loot_logs">前回の並べ替え</string>
+    <string name="logs_empty">まだ並べ替えは実行されていません。</string>
+    <string name="summary_empty">ゲームフォルダを選択して開始してください。</string>
+    <string name="setup_hint">ゲームフォルダを選択するか、MOD Loader 2 で設定してください。Loot は save/AppData/Local/&lt;Game&gt; でプラグインリストを見つけます。</string>
+    <string name="setup_title">ゲームフォルダを選択</string>
+    <string name="setup_prompt_body">このゲームのゲームフォルダはまだ設定されていません。Data を含むゲームフォルダを選択するか、MOD Loader 2 でゲームを選択してそこから Loot を開いてください。</string>
+    <string name="btn_choose_folder">フォルダを選択</string>
+    <string name="btn_later">後で</string>
+    <string name="status_ready">準備完了。</string>
+    <string name="status_sorting">LOOT で並べ替え中…</string>
+    <string name="status_sorted">ロードオーダーを並べ替えて書き込みました。</string>
+    <string name="status_failed">並べ替えに失敗しました。</string>
+
+    <string name="dialog_path_title">ファイルシステムパス</string>
+    <string name="dialog_path_message">このピッカーは実際のファイルシステムパスを公開しませんでした。代わりに共有ストレージ上のパスを入力してください。</string>
+    <string name="dialog_path_hint">/storage/emulated/0/Skyrim</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">キャンセル</string>
+    <string name="dialog_logs_title">LOOT ログ</string>
+    <string name="dialog_logs_empty">利用可能なログはまだありません。</string>
+    <string name="dialog_close">閉じる</string>
+</resources>

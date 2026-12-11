@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loot_app_name">Loot</string>
+    <string name="loot_app_subtitle">Companheiro do MOD Loader 2</string>
+
+    <string name="storage_checking">Verificando o acesso ao armazenamento…</string>
+    <string name="storage_granted">Acesso a todos os arquivos concedido. O LOOT pode ler e gravar os arquivos do jogo diretamente.</string>
+    <string name="storage_missing">É necessário acesso a todos os arquivos para ler a pasta do jogo e a seleção do MOD Loader 2. O libloot precisa de caminhos reais do sistema de arquivos, não URIs SAF.</string>
+    <string name="btn_grant_storage">Conceder acesso a todos os arquivos</string>
+    <string name="storage_permission_title">Acesso ao armazenamento necessário</string>
+    <string name="storage_prompt_title">Acesso a todos os arquivos</string>
+    <string name="storage_prompt_body">O Loot precisa de acesso a todos os arquivos para ler a seleção de jogo do MOD Loader 2 e a pasta do jogo. Conceda, e o Loot escolherá a pasta ou pedirá por ela.</string>
+    <string name="btn_grant_access">Conceder acesso</string>
+
+    <string name="chip_storage_granted">Armazenamento OK</string>
+    <string name="chip_storage_missing">Sem acesso ao armazenamento</string>
+    <string name="chip_plugins">%1$d plugins</string>
+    <string name="chip_active">%1$d ativos</string>
+
+    <string name="label_game">Jogo</string>
+    <string name="game_coming_soon">%1$s (em breve)</string>
+    <string name="game_not_supported">%1$s ainda não é compatível.</string>
+
+    <string name="label_overview">Visão geral da ordem de carregamento</string>
+    <string name="label_plugins_found">Plugins encontrados</string>
+    <string name="label_active_plugins">Plugins ativos</string>
+    <string name="label_loadorder_count">Em loadorder.txt</string>
+    <string name="label_missing_plugins">Listados, mas não instalados</string>
+    <string name="status_hint_ready">O LOOT reescreve as listas de plugins na pasta de plugins do port.</string>
+    <string name="settings_title">Configurações avançadas</string>
+
+    <string name="label_loader_selection">Seleção de jogo</string>
+    <string name="label_source">Origem</string>
+    <string name="source_loader">MOD Loader 2</string>
+    <string name="loader_other_game">O MOD Loader 2 tem %1$s selecionado. O Loot ainda não pode ordenar esse jogo. Escolha um jogo compatível acima e sua pasta.</string>
+    <string name="loader_different_game">O MOD Loader 2 está em %1$s. O Loot está definido para outro jogo nesta sessão.</string>
+    <string name="loader_stale">O MOD Loader 2 atualizou esta seleção %1$s. Reabra o MOD Loader 2 se esta pasta estiver incorreta.</string>
+    <string name="age_unknown">em um momento desconhecido</string>
+    <string name="age_just_now">agora mesmo</string>
+    <string name="age_minutes">há %1$d min</string>
+    <string name="age_hours">há %1$d h</string>
+    <string name="age_days">há %1$d d</string>
+
+    <string name="label_game_folder">Pasta do jogo (raiz do port)</string>
+    <string name="hint_game_folder">A pasta que contém Data. O MOD Loader 2 pode defini-la, ou escolha-a aqui. O port mantém as listas de plugins em save/AppData/Local/&lt;Game&gt;.</string>
+    <string name="label_plugins_file">Plugins.txt</string>
+    <string name="hint_plugins_file">Plugins ativos, um nome por linha sem o prefixo *.</string>
+    <string name="label_loadorder_file">loadorder.txt</string>
+    <string name="hint_loadorder_file">Ordem completa dos plugins, incluindo os desativados. Apenas Skyrim.</string>
+    <string name="btn_select">Selecionar</string>
+    <string name="msg_not_selected">Não selecionado</string>
+
+    <string name="btn_sort_loot">Ordenar com LOOT</string>
+    <string name="btn_view_logs">Logs do LOOT</string>
+    <string name="label_loot_logs">Última ordenação</string>
+    <string name="logs_empty">Nenhuma ordenação foi executada ainda.</string>
+    <string name="summary_empty">Escolha a pasta do jogo para começar.</string>
+    <string name="setup_hint">Escolha a pasta do jogo, ou defina-a no MOD Loader 2. O Loot encontra as listas de plugins em save/AppData/Local/&lt;Game&gt;.</string>
+    <string name="setup_title">Escolha a pasta do seu jogo</string>
+    <string name="setup_prompt_body">Nenhuma pasta de jogo está definida para este jogo ainda. Escolha a pasta do jogo que contém Data, ou selecione o jogo no MOD Loader 2 e abra o Loot de lá.</string>
+    <string name="btn_choose_folder">Escolher pasta</string>
+    <string name="btn_later">Depois</string>
+    <string name="status_ready">Pronto.</string>
+    <string name="status_sorting">Ordenando com LOOT…</string>
+    <string name="status_sorted">Ordem de carregamento ordenada e gravada.</string>
+    <string name="status_failed">A ordenação falhou.</string>
+
+    <string name="dialog_path_title">Caminho do sistema de arquivos</string>
+    <string name="dialog_path_message">Este seletor não expôs um caminho real. Digite o caminho no armazenamento compartilhado.</string>
+    <string name="dialog_path_hint">/storage/emulated/0/Skyrim</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">Cancelar</string>
+    <string name="dialog_logs_title">Log do LOOT</string>
+    <string name="dialog_logs_empty">Nenhum log disponível ainda.</string>
+    <string name="dialog_close">Fechar</string>
+</resources>
