@@ -191,6 +191,16 @@ internal class SessionViewModel @JvmOverloads constructor(
         }
     }
 
+    /** Replaces the picked mod's files with a newly chosen archive, keeping its priority. */
+    fun importPickedUpdateArchive(uri: Uri, targetModId: String) {
+        if (targetModId.isBlank()) return
+        archiveImportWorkflowController.handleImportedUriForUpdate(
+            uri = uri,
+            displayName = displayNameForUri(uri),
+            targetModId = targetModId
+        )
+    }
+
     private fun advanceArchiveImportQueue() {
         if (operationInProgress || archiveImportInProgress ||
             activityThreadRunner.isOperationAdmitted ||
@@ -1384,6 +1394,9 @@ internal class SessionViewModel @JvmOverloads constructor(
             handleImportedArchive = { file -> archiveImportExecutionWorkflow.importArchive(file) },
             handleImportedArchiveUri = { uri, displayName ->
                 archiveImportExecutionWorkflow.importArchive(uri, displayName)
+            },
+            handleImportedArchiveUriForUpdate = { uri, displayName, targetModId ->
+                archiveImportExecutionWorkflow.importArchiveForUpdate(uri, displayName, targetModId)
             }
         )
     }
@@ -1727,7 +1740,9 @@ internal class SessionViewModel @JvmOverloads constructor(
                     pendingArchiveInstall = prepared
                     installerChoices = InstallerDialogState(
                         modName = prepared.modName,
-                        existingModWarning = existingModWarning
+                        existingModWarning = existingModWarning,
+                        existingAction = prepared.confirmation?.existingModAction
+                            ?: ExistingModAction.ASK
                     )
                     pendingInstallerOperation = operation
                     pendingInstallerArchiveRecordId =
@@ -1970,7 +1985,8 @@ internal class SessionViewModel @JvmOverloads constructor(
     fun buildActions(
         shareLogs: () -> Unit,
         requestAllFilesAccess: () -> Unit,
-        pickModArchives: () -> Unit = {}
+        pickModArchives: () -> Unit = {},
+        onUpdateMod: (Mod) -> Unit = {}
     ): DashboardActions =
         DashboardActionBindings(
             state = this,
@@ -2010,6 +2026,7 @@ internal class SessionViewModel @JvmOverloads constructor(
             onMovePendingPluginDown = { movePendingEspPluginDown(it) },
             onSaveEspOrder = { savePendingEspOrder() },
             dismissStagingFolderSetup = ::dismissStagingFolderSetup,
+            onUpdateMod = onUpdateMod,
         ).build(
             shareLogs = shareLogs,
             requestAllFilesAccess = requestAllFilesAccess,

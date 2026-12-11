@@ -40,6 +40,7 @@ internal class DashboardActionBindings(
     private val onMovePendingPluginDown: (String) -> Unit = {},
     private val onSaveEspOrder: () -> Unit = {},
     private val dismissStagingFolderSetup: () -> Unit = {},
+    private val onUpdateMod: (com.modloader.engine.model.Mod) -> Unit = {},
 
 ) {
     // Do not store Activity callbacks on this binder: its background action
@@ -80,6 +81,7 @@ internal class DashboardActionBindings(
             onDisableAllMods = modActionWorkflowController::disableAllMods,
             onEnableAllMods = modActionWorkflowController::enableAllMods,
             onDeleteMod = modActionWorkflowController::requestDeleteMod,
+            onUpdateMod = onUpdateMod,
             onTogglePlugin = pluginActionWorkflowController::togglePlugin,
             onMovePluginUp = pluginActionWorkflowController::movePluginUp,
             onMovePluginDown = pluginActionWorkflowController::movePluginDown,

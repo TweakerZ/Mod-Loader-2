@@ -5,8 +5,10 @@ import com.modloader.engine.ModEngine
 import com.modloader.engine.download.DownloadedArchiveRecord
 import com.modloader.engine.install.ArchiveFormatProbe
 import com.modloader.engine.install.ArchiveFormatProbeException
+import com.modloader.engine.install.ArchiveInstallConfirmation
 import com.modloader.engine.install.ArchiveReadException
 import com.modloader.engine.install.ArchiveReaderRegistry
+import com.modloader.engine.install.ExistingModAction
 import com.modloader.engine.install.InstallCancellationController
 import com.modloader.engine.install.InstallCancellationSignal
 import com.modloader.engine.install.InstallCancelledException
@@ -167,6 +169,9 @@ internal class ArchiveImportExecutionWorkflow(
     private val activeCancellationController =
         AtomicReference<InstallCancellationController?>(null)
 
+    /** When set, the next prepared install replaces this existing mod's folder. */
+    private var updateTargetModId: String? = null
+
 
     fun importArchive(sourceFile: File) {
         importArchiveSource(sourceFile = sourceFile, sourceUri = null, displayName = sourceFile.name)
@@ -175,6 +180,17 @@ internal class ArchiveImportExecutionWorkflow(
     /** Imports a document returned by a system file picker, copying it straight to staging. */
     fun importArchive(sourceUri: Uri, displayName: String) {
         importArchiveSource(sourceFile = null, sourceUri = sourceUri, displayName = displayName)
+    }
+
+    /** Imports an archive as an in-place update of an existing mod (keeps its id/priority). */
+    fun importArchiveForUpdate(sourceUri: Uri, displayName: String, targetModId: String) {
+        updateTargetModId = targetModId
+        importArchiveSource(sourceFile = null, sourceUri = sourceUri, displayName = displayName)
+    }
+
+    fun importArchiveForUpdate(sourceFile: File, targetModId: String) {
+        updateTargetModId = targetModId
+        importArchiveSource(sourceFile = sourceFile, sourceUri = null, displayName = sourceFile.name)
     }
 
     private fun importArchiveSource(sourceFile: File?, sourceUri: Uri?, displayName: String) {
@@ -303,10 +319,27 @@ internal class ArchiveImportExecutionWorkflow(
                 ))
             }
 
+            // An update reuses the existing mod's folder name (its id), so the
+            // install replaces it in place and keeps its priority.
+            val targetModId = updateTargetModId
+            val effectivePrepared = if (targetModId != null) {
+                preparedInstall.copy(
+                    modName = targetModId,
+                    confirmation = ArchiveInstallConfirmation(
+                        modName = targetModId,
+                        existingModAction = ExistingModAction.REPLACE
+                    )
+                )
+            } else {
+                preparedInstall
+            }
+            prepared = effectivePrepared
+
             // Every archive gets the same opportunity to name the mod and choose files.
-            // Warn early if a mod with this name already exists.
-            val existingModWarning = engine.findExistingModName(preparedInstall.modName) != null
-            showInstallerChoices(preparedInstall, null, operation, existingModWarning)
+            // Warn early if a mod with this name already exists (an update never warns).
+            val existingModWarning = targetModId == null &&
+                engine.findExistingModName(preparedInstall.modName) != null
+            showInstallerChoices(effectivePrepared, null, operation, existingModWarning)
             operation.waitForChoices("Choose installer options.")
         } catch (exception: InstallCancelledException) {
             exception.suppressed.forEach { cleanupFailure ->
@@ -382,6 +415,7 @@ internal class ArchiveImportExecutionWorkflow(
                 cancellationController,
                 null
             )
+            updateTargetModId = null
 
             updateArchiveImportInProgress(false)
 

@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider
+import com.modloader.engine.model.Mod
 import com.modloader.engine.storage.AllFilesAccessManager
 import com.modloader.ui.ModLoader2Screen
 import com.modloader.ui.SecondScreenController
@@ -31,6 +32,19 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.OpenMultipleDocuments()
     ) { uris -> session.importPickedArchives(uris) }
 
+    /** Mod queued for an in-place update; consumed by [modUpdatePicker]. */
+    private var pendingUpdateMod: Mod? = null
+
+    private val modUpdatePicker = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        val target = pendingUpdateMod
+        pendingUpdateMod = null
+        if (uri != null && target != null) {
+            session.importPickedUpdateArchive(uri, target.id)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         session = ViewModelProvider(this)[SessionViewModel::class.java]
@@ -42,7 +56,8 @@ class MainActivity : ComponentActivity() {
                 session.buildActions(
                     session::requestSupportReport,
                     ::requestAllFilesAccess,
-                    ::openModArchivePicker
+                    ::openModArchivePicker,
+                    ::openModUpdatePicker
                 )
             }
             val state = session.dashboardState()
@@ -126,17 +141,23 @@ class MainActivity : ComponentActivity() {
      * extracted in turn, and the staged copy is deleted after preparation.
      */
     private fun openModArchivePicker() {
-        modArchivePicker.launch(
-            arrayOf(
-                "application/zip",
-                "application/x-zip-compressed",
-                "application/x-7z-compressed",
-                "application/x-rar-compressed",
-                "application/rar",
-                "application/octet-stream"
-            )
-        )
+        modArchivePicker.launch(archiveMimeTypes)
     }
+
+    /** Single-archive picker that replaces [mod]'s files in place. */
+    private fun openModUpdatePicker(mod: Mod) {
+        pendingUpdateMod = mod
+        modUpdatePicker.launch(archiveMimeTypes)
+    }
+
+    private val archiveMimeTypes = arrayOf(
+        "application/zip",
+        "application/x-zip-compressed",
+        "application/x-7z-compressed",
+        "application/x-rar-compressed",
+        "application/rar",
+        "application/octet-stream"
+    )
 
     private fun requestAllFilesAccess() {
         val manager = AllFilesAccessManager(applicationContext)

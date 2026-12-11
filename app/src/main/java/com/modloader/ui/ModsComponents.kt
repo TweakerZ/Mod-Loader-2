@@ -56,6 +56,7 @@ fun ModsCard(
     onMoveModToPosition: (String, Int) -> Unit,
     onDeleteMod: (Mod) -> Unit,
     onViewModFiles: (String) -> Unit,
+    onUpdateMod: (Mod) -> Unit = {},
     onOpenOverwriteFolder: () -> Unit,
     onDisableAllMods: () -> Unit,
     onEnableAllMods: () -> Unit,
@@ -116,6 +117,7 @@ fun ModsCard(
                         onMoveModToPosition = onMoveModToPosition,
                         onDeleteMod = onDeleteMod,
                         onViewModFiles = onViewModFiles,
+                        onUpdateMod = onUpdateMod,
                         enabled = enabled
                     )
                 }
@@ -132,8 +134,7 @@ fun ModContentSummary(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("Mod Contents", fontWeight = FontWeight.Bold)
-
+        DetailHeader("Mod Contents")
         StatGrid(
             stats = listOf(
                 "Deployable" to contentIndex.deployableFiles.size,
@@ -174,16 +175,13 @@ private fun ContentEntryList(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold
-            )
+            DetailHeader(title)
             Text(
                 text = entries.size.toString(),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -191,7 +189,7 @@ private fun ContentEntryList(
         entries.take(limit).forEach { entry ->
             Text(
                 text = entry.normalizedPath,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -306,19 +304,17 @@ private fun ModOverlapDetails(
 ) {
     if (overlap.isEmpty) return
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (overlap.overwrites.isNotEmpty()) {
-            DetailLine(
-                label = "Overwrites",
-                value = formatOverlappingMods(overlap.overwrites)
-            )
+            DetailSection("Overwrites") {
+                DetailValue(formatOverlappingMods(overlap.overwrites))
+            }
         }
 
         if (overlap.overwrittenBy.isNotEmpty()) {
-            DetailLine(
-                label = "Overwritten by",
-                value = formatOverlappingMods(overlap.overwrittenBy)
-            )
+            DetailSection("Overwritten by") {
+                DetailValue(formatOverlappingMods(overlap.overwrittenBy))
+            }
         }
     }
 }
@@ -386,6 +382,7 @@ fun CompactModRow(
     onMoveModToPosition: (String, Int) -> Unit,
     onDeleteMod: (Mod) -> Unit,
     onViewModFiles: (String) -> Unit,
+    onUpdateMod: (Mod) -> Unit = {},
     enabled: Boolean = true
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -513,6 +510,13 @@ fun CompactModRow(
                     }
 
                     Ml2Buttons.Secondary(
+                        text = "Update",
+                        onClick = { onUpdateMod(mod) },
+                        enabled = enabled,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Ml2Buttons.Secondary(
                         text = "View Files",
                         onClick = { onViewModFiles(mod.id) },
                         enabled = enabled,
@@ -526,7 +530,9 @@ fun CompactModRow(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    DetailLine(label = "Install path", value = mod.installPath)
+                    DetailSection("Install path") {
+                        DetailValue(mod.installPath)
+                    }
 
                     if (contentIndex != null) {
                         ModContentSummary(contentIndex)

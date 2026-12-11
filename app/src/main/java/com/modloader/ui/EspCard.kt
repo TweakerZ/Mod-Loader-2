@@ -234,17 +234,15 @@ private fun CompactPluginRow(
                 }
 
                 if (masters.isNotEmpty()) {
-                    DetailLine(
-                        label = "Masters",
-                        value = masters.joinToString(", ")
-                    )
+                    DetailSection("Masters") {
+                        DetailValue(masters.joinToString(", "))
+                    }
                 }
 
                 if (hasMissingMasters) {
-                    DetailLine(
-                        label = "Missing",
-                        value = missingMasters.joinToString(", ")
-                    )
+                    DetailSection("Missing") {
+                        DetailValue(missingMasters.joinToString(", "))
+                    }
                 }
             }
         }

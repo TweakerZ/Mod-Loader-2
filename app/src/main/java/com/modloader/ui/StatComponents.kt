@@ -2,6 +2,7 @@ package com.modloader.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,28 +74,49 @@ private fun StatCell(
     }
 }
 
-/** Aligned label/value line for long values such as filesystem paths. */
+/**
+ * Titled detail block: a bold section header with its content anchored to the
+ * left below it, matching the "Mod Contents" heading. Replaces the old
+ * label/value split row so long paths and lists read top-down.
+ */
 @Composable
-internal fun DetailLine(
-    label: String,
-    value: String,
+internal fun DetailHeader(
+    text: String,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    Text(
+        text = text,
+        modifier = modifier,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold
+    )
+}
+
+@Composable
+internal fun DetailSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = androidx.compose.ui.Alignment.Top
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(96.dp)
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.weight(1f)
-        )
+        DetailHeader(title)
+        content()
     }
+}
+
+/** Left-anchored body value used inside a [DetailSection]. */
+@Composable
+internal fun DetailValue(
+    text: String,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = text,
+        modifier = modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
