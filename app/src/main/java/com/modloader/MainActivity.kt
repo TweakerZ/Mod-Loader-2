@@ -11,6 +11,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider
@@ -102,12 +103,10 @@ class MainActivity : ComponentActivity() {
                 ModLoader2Screen(state = state, actions = actions)
                 if (deleteMod != null) {
                     SuiteAlertDialog(
-                        title = "Delete Mod",
-                        body = "Are you sure you want to delete '${deleteMod.name}'?\n\n" +
-                            "This will permanently remove this installed mod folder from Mod Loader 2.\n\n" +
-                            "Run Deploy afterward to remove its deployed files from the selected game Data folder.",
-                        confirmLabel = "Delete",
-                        dismissLabel = "Cancel",
+                        title = stringResource(R.string.delete_title),
+                        body = stringResource(R.string.delete_body, deleteMod.name),
+                        confirmLabel = stringResource(R.string.btn_delete),
+                        dismissLabel = stringResource(R.string.btn_cancel),
                         destructive = true,
                         onConfirm = { session.confirmDelete(deleteMod) },
                         onDismiss = { session.cancelDelete() }
@@ -130,7 +129,7 @@ class MainActivity : ComponentActivity() {
     private fun shareLogs(report: File) {
         try {
             val sendIntent = SupportReportFileProvider.createShareIntent(this, report)
-            startActivity(Intent.createChooser(sendIntent, "Share Logs"))
+            startActivity(Intent.createChooser(sendIntent, getString(R.string.share_logs)))
         } catch (error: RuntimeException) {
             session.logShareUnavailable(error)
         }

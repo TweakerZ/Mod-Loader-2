@@ -23,9 +23,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.modloader.R
 import com.modloader.engine.index.ModContentEntry
 import com.modloader.engine.model.PluginEntry
 import com.modloader.ui.theme.Ml2Buttons
@@ -69,18 +71,16 @@ fun EspCard(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("ESP / Plugins", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.esp_title), fontWeight = FontWeight.Bold)
 
             Text(
-                text = "ESP/ESM/ESL plugins. Tick to enable/disable; use Up/Down to reorder. " +
-                    "Locked game files cannot be changed. " +
-                    "Changes apply when you tap Save Order.",
+                text = stringResource(R.string.esp_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             if (orderedPlugins.isEmpty()) {
-                Text("No plugins found.", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.no_plugins), style = MaterialTheme.typography.bodySmall)
             } else {
                 orderedPlugins.withIndex().forEach { (index, plugin) ->
                     CompactPluginRow(
@@ -102,12 +102,12 @@ fun EspCard(
             HorizontalDivider()
 
             Text(
-                text = "Archives (${archives.size})",
+                text = stringResource(R.string.archives_count, archives.size),
                 fontWeight = FontWeight.SemiBold
             )
 
             if (archives.isEmpty()) {
-                Text("No BSA/BA2 archives found.", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.no_archives), style = MaterialTheme.typography.bodySmall)
             } else {
                 archives.forEach { archive ->
                     Text(
@@ -120,7 +120,7 @@ fun EspCard(
             Spacer(Modifier.height(4.dp))
 
             Ml2Buttons.Primary(
-                text = "Save ESP Order",
+                text = stringResource(R.string.btn_save_esp_order),
                 onClick = onSaveEspOrder,
                 enabled = enabled && hasPendingChanges,
                 modifier = Modifier.fillMaxWidth()
@@ -189,7 +189,11 @@ private fun CompactPluginRow(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = plugin.pluginType + (if (plugin.locked) " (locked)" else ""),
+                        text = if (plugin.locked) {
+                            stringResource(R.string.plugin_locked, plugin.pluginType)
+                        } else {
+                            plugin.pluginType
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (hasMissingMasters) {
                             MaterialTheme.colorScheme.onErrorContainer
@@ -199,9 +203,11 @@ private fun CompactPluginRow(
                     )
                     if (hasMissingMasters) {
                         Text(
-                            text = "Missing master" +
-                                (if (missingMasters.size == 1) ": " else "s: ") +
-                                missingMasters.joinToString(", "),
+                            text = stringResource(
+                                if (missingMasters.size == 1) R.string.missing_master_one
+                                else R.string.missing_masters,
+                                missingMasters.joinToString(", ")
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -212,7 +218,7 @@ private fun CompactPluginRow(
                     onClick = { expanded = !expanded },
                     enabled = enabled && (!plugin.locked || hasMissingMasters)
                 ) {
-                    Text(if (expanded) "Less" else "More")
+                    Text(stringResource(if (expanded) R.string.btn_less else R.string.btn_more))
                 }
             }
 
@@ -220,13 +226,13 @@ private fun CompactPluginRow(
                 if (!plugin.locked) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Ml2Buttons.Secondary(
-                            text = "Up",
+                            text = stringResource(R.string.btn_up),
                             onClick = { onMovePluginUp(plugin.normalizedPath) },
                             enabled = enabled && canMoveUp
                         )
 
                         Ml2Buttons.Secondary(
-                            text = "Down",
+                            text = stringResource(R.string.btn_down),
                             onClick = { onMovePluginDown(plugin.normalizedPath) },
                             enabled = enabled && canMoveDown
                         )
@@ -234,13 +240,13 @@ private fun CompactPluginRow(
                 }
 
                 if (masters.isNotEmpty()) {
-                    DetailSection("Masters") {
+                    DetailSection(stringResource(R.string.masters)) {
                         DetailValue(masters.joinToString(", "))
                     }
                 }
 
                 if (hasMissingMasters) {
-                    DetailSection("Missing") {
+                    DetailSection(stringResource(R.string.missing)) {
                         DetailValue(missingMasters.joinToString(", "))
                     }
                 }

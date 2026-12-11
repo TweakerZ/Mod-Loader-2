@@ -30,10 +30,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.modloader.R
 import com.modloader.engine.flags.ModFlag
 import com.modloader.engine.index.ModContentEntry
 import com.modloader.engine.index.ModContentIndex
@@ -72,10 +74,10 @@ fun ModsCard(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Mods", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.mods_title), fontWeight = FontWeight.Bold)
 
             Ml2Buttons.Secondary(
-                text = "Open Overwrite Folder",
+                text = stringResource(R.string.btn_open_overwrite),
                 onClick = onOpenOverwriteFolder,
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth()
@@ -86,13 +88,13 @@ fun ModsCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Ml2Buttons.Secondary(
-                    text = "Disable All",
+                    text = stringResource(R.string.btn_disable_all),
                     onClick = onDisableAllMods,
                     enabled = enabled && mods.any { it.enabled },
                     modifier = Modifier.weight(1f)
                 )
                 Ml2Buttons.Secondary(
-                    text = "Enable All",
+                    text = stringResource(R.string.btn_enable_all),
                     onClick = onEnableAllMods,
                     enabled = enabled && mods.any { !it.enabled },
                     modifier = Modifier.weight(1f)
@@ -100,7 +102,7 @@ fun ModsCard(
             }
 
             if (mods.isEmpty()) {
-                Text("No installed mods found.")
+                Text(stringResource(R.string.no_mods))
             } else {
                 val orderedMods = mods.sortedBy { it.priority }
                 orderedMods.forEach { mod ->
@@ -134,29 +136,29 @@ fun ModContentSummary(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        DetailHeader("Mod Contents")
+        DetailHeader(stringResource(R.string.mod_contents))
         StatGrid(
             stats = listOf(
-                "Deployable" to contentIndex.deployableFiles.size,
-                "Data folder" to contentIndex.dataFiles.size,
-                "Game root" to contentIndex.gameRootFiles.size,
-                "Plugins" to contentIndex.plugins.size,
-                "Archives" to contentIndex.archives.size,
-                "Config" to contentIndex.configs.size,
-                "Setup" to contentIndex.setupOnlyFiles.size,
-                "Docs" to contentIndex.documentationFiles.size,
-                "Optional" to contentIndex.optionalModules.size,
-                "Ignored" to contentIndex.ignoredFiles.size,
-                "Unknown" to contentIndex.unknownFiles.size
+                stringResource(R.string.stat_deployable) to contentIndex.deployableFiles.size,
+                stringResource(R.string.stat_data_folder) to contentIndex.dataFiles.size,
+                stringResource(R.string.stat_game_root) to contentIndex.gameRootFiles.size,
+                stringResource(R.string.stat_plugins) to contentIndex.plugins.size,
+                stringResource(R.string.stat_archives) to contentIndex.archives.size,
+                stringResource(R.string.stat_config) to contentIndex.configs.size,
+                stringResource(R.string.stat_setup) to contentIndex.setupOnlyFiles.size,
+                stringResource(R.string.stat_docs) to contentIndex.documentationFiles.size,
+                stringResource(R.string.stat_optional) to contentIndex.optionalModules.size,
+                stringResource(R.string.stat_ignored) to contentIndex.ignoredFiles.size,
+                stringResource(R.string.stat_unknown) to contentIndex.unknownFiles.size
             )
         )
 
-        ContentEntryList(title = "Plugins", entries = contentIndex.plugins)
-        ContentEntryList(title = "Archives", entries = contentIndex.archives)
-        ContentEntryList(title = "Config files", entries = contentIndex.configs)
-        ContentEntryList(title = "Game root files", entries = contentIndex.gameRootFiles, limit = 8)
-        ContentEntryList(title = "Optional", entries = contentIndex.optionalModules, showReason = true)
-        ContentEntryList(title = "Unknown", entries = contentIndex.unknownFiles, showReason = true)
+        ContentEntryList(title = stringResource(R.string.list_plugins), entries = contentIndex.plugins)
+        ContentEntryList(title = stringResource(R.string.list_archives), entries = contentIndex.archives)
+        ContentEntryList(title = stringResource(R.string.list_config_files), entries = contentIndex.configs)
+        ContentEntryList(title = stringResource(R.string.list_game_root_files), entries = contentIndex.gameRootFiles, limit = 8)
+        ContentEntryList(title = stringResource(R.string.list_optional), entries = contentIndex.optionalModules, showReason = true)
+        ContentEntryList(title = stringResource(R.string.list_unknown), entries = contentIndex.unknownFiles, showReason = true)
     }
 }
 
@@ -207,7 +209,7 @@ private fun ContentEntryList(
         val remaining = entries.size - limit
         if (remaining > 0) {
             Text(
-                text = "+$remaining more",
+                text = stringResource(R.string.more_count, remaining),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -223,14 +225,14 @@ private fun ModFlagSummary(
         .sortedBy { it.ordinal }
         .map { flag ->
             when (flag) {
-                ModFlag.MISSING_INSTALL_PATH -> "Missing folder"
-                ModFlag.NO_VALID_GAME_DATA -> "No valid game data"
+                ModFlag.MISSING_INSTALL_PATH -> stringResource(R.string.flag_missing_folder)
+                ModFlag.NO_VALID_GAME_DATA -> stringResource(R.string.flag_no_valid_game_data)
             }
         }
 
     if (labels.isNotEmpty()) {
         Text(
-            text = "Flags: ${labels.joinToString(" | ")}",
+            text = stringResource(R.string.flags_label, labels.joinToString(" | ")),
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.SemiBold
         )
@@ -251,7 +253,7 @@ private fun ModOverlapBadges(
                 count = overlap.overwritingFileCount,
                 container = MaterialTheme.colorScheme.secondaryContainer,
                 content = MaterialTheme.colorScheme.onSecondaryContainer,
-                description = "Overwrites ${describeMods(overlap.overwrites.size)}"
+                description = stringResource(R.string.overwrites) + " " + describeMods(overlap.overwrites.size)
             )
         }
 
@@ -261,7 +263,7 @@ private fun ModOverlapBadges(
                 count = overlap.overwrittenFileCount,
                 container = MaterialTheme.colorScheme.errorContainer,
                 content = MaterialTheme.colorScheme.onErrorContainer,
-                description = "Overwritten by ${describeMods(overlap.overwrittenBy.size)}"
+                description = stringResource(R.string.overwritten_by) + " " + describeMods(overlap.overwrittenBy.size)
             )
         }
     }
@@ -306,13 +308,13 @@ private fun ModOverlapDetails(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (overlap.overwrites.isNotEmpty()) {
-            DetailSection("Overwrites") {
+            DetailSection(stringResource(R.string.overwrites)) {
                 DetailValue(formatOverlappingMods(overlap.overwrites))
             }
         }
 
         if (overlap.overwrittenBy.isNotEmpty()) {
-            DetailSection("Overwritten by") {
+            DetailSection(stringResource(R.string.overwritten_by)) {
                 DetailValue(formatOverlappingMods(overlap.overwrittenBy))
             }
         }
@@ -430,7 +432,7 @@ fun CompactModRow(
 
                     if (foreignGame != null) {
                         Text(
-                            text = "For $foreignGame (different game)",
+                            text = stringResource(R.string.foreign_game, foreignGame),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.error
@@ -439,13 +441,19 @@ fun CompactModRow(
 
                     if (contentIndex != null) {
                         Text(
-                            text = "Data ${contentIndex.dataFiles.size} | Root ${contentIndex.gameRootFiles.size} | Plugins ${contentIndex.plugins.size} | Optional ${contentIndex.optionalModules.size}",
+                            text = stringResource(
+                                R.string.content_summary,
+                                contentIndex.dataFiles.size,
+                                contentIndex.gameRootFiles.size,
+                                contentIndex.plugins.size,
+                                contentIndex.optionalModules.size
+                            ),
                             style = MaterialTheme.typography.bodySmall
                         )
 
                         if (contentIndex.hasGameRootFiles) {
                             Text(
-                                text = "Contains Game Root files. Choose and check the game's main folder before deployment.",
+                                text = stringResource(R.string.contains_game_root_files),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -459,7 +467,7 @@ fun CompactModRow(
                 }
 
                 TextButton(onClick = { expanded = !expanded }, enabled = enabled) {
-                    Text(if (expanded) "Less" else "More")
+                    Text(stringResource(if (expanded) R.string.btn_less else R.string.btn_more))
                 }
             }
 
@@ -474,13 +482,13 @@ fun CompactModRow(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Ml2Buttons.Secondary(
-                            text = "Up",
+                            text = stringResource(R.string.btn_up),
                             onClick = { onMoveModUp(mod.id) },
                             enabled = enabled
                         )
 
                         Ml2Buttons.Secondary(
-                            text = "Down",
+                            text = stringResource(R.string.btn_down),
                             onClick = { onMoveModDown(mod.id) },
                             enabled = enabled
                         )
@@ -497,7 +505,7 @@ fun CompactModRow(
                         )
 
                         Ml2Buttons.Secondary(
-                            text = "Set",
+                            text = stringResource(R.string.btn_set),
                             onClick = {
                                 val position = positionText.toIntOrNull()
                                 if (position != null) {
@@ -510,27 +518,27 @@ fun CompactModRow(
                     }
 
                     Ml2Buttons.Secondary(
-                        text = "Update",
+                        text = stringResource(R.string.btn_update),
                         onClick = { onUpdateMod(mod) },
                         enabled = enabled,
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     Ml2Buttons.Secondary(
-                        text = "View Files",
+                        text = stringResource(R.string.btn_view_files),
                         onClick = { onViewModFiles(mod.id) },
                         enabled = enabled,
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     Ml2Buttons.Danger(
-                        text = "Delete",
+                        text = stringResource(R.string.btn_delete),
                         onClick = { onDeleteMod(mod) },
                         enabled = enabled,
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    DetailSection("Install path") {
+                    DetailSection(stringResource(R.string.install_path)) {
                         DetailValue(mod.installPath)
                     }
 

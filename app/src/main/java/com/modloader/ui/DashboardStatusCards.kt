@@ -7,8 +7,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.modloader.R
 import com.modloader.ui.theme.Ml2Buttons
 import com.modloader.ui.workflow.GameCatalog
 import com.skyrimsuite.ui.SuiteCard
@@ -38,7 +40,7 @@ fun StatusCard(
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "Status: $lastOperationStatus",
+            text = stringResource(R.string.status_prefix, lastOperationStatus),
             style = MaterialTheme.typography.titleSmall
         )
         if (summaryText.isNotBlank()) {
@@ -49,7 +51,7 @@ fun StatusCard(
             )
         }
         Ml2Buttons.Secondary(
-            text = "Manage Profiles",
+            text = stringResource(R.string.btn_manage_profiles),
             onClick = onOpenProfileDialog,
             enabled = enabled,
             modifier = Modifier.fillMaxWidth()
@@ -71,33 +73,33 @@ fun StatusCard(
 fun QuickStartCard() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SuiteSectionHeader(
-            title = "Quick start",
-            subtitle = "The short version of the usual workflow."
+            title = stringResource(R.string.quick_start_title),
+            subtitle = stringResource(R.string.quick_start_subtitle)
         )
 
         SuiteCard {
             Text(
-                text = "1. Choose the installed Skyrim folder once.",
+                text = stringResource(R.string.quick_start_1),
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                text = "2. Tap Import Mods and pick one or more zip, 7z or rar files.",
+                text = stringResource(R.string.quick_start_2),
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                text = "3. Review the extracted mods and choose the files you want.",
+                text = stringResource(R.string.quick_start_3),
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                text = "4. Check the read-only ESP/BSA inventory.",
+                text = stringResource(R.string.quick_start_4),
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                text = "5. Tap Deploy Mods to write the enabled mod files.",
+                text = stringResource(R.string.quick_start_5),
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                text = "6. Share logs if something looks wrong.",
+                text = stringResource(R.string.quick_start_6),
                 style = MaterialTheme.typography.bodyMedium
             )
         }

@@ -31,6 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.modloader.R
 import com.modloader.attention.AppAttention
 import com.modloader.attention.AppAttentionAction
 import com.modloader.attention.AppAttentionId
@@ -259,27 +261,32 @@ private fun MainDashboardScreen(
     val visibleNotifications = state.appAttention.filterNot { it.id in state.dismissedAttentionIds }
 
     val chips = buildList {
-        add(SuiteChip("Profile: ${state.activeProfileName}", SuiteChipTone.Neutral))
+        add(SuiteChip(stringResource(R.string.chip_profile, state.activeProfileName), SuiteChipTone.Neutral))
         add(SuiteChip(GameCatalog.displayName(state.selectedGameId), SuiteChipTone.Neutral))
         add(
             SuiteChip(
-                label = if (state.rootTargetReady) "Game folder ready" else "Game folder missing",
+                label = stringResource(
+                    if (state.rootTargetReady) R.string.chip_game_folder_ready
+                    else R.string.chip_game_folder_missing
+                ),
                 tone = if (state.rootTargetReady) SuiteChipTone.Positive else SuiteChipTone.Warning
             )
         )
         add(
             SuiteChip(
-                label = if (state.dataTargetReady) "Data ready" else "Data missing",
+                label = stringResource(
+                    if (state.dataTargetReady) R.string.chip_data_ready else R.string.chip_data_missing
+                ),
                 tone = if (state.dataTargetReady) SuiteChipTone.Positive else SuiteChipTone.Warning
             )
         )
-        add(SuiteChip("${state.mods.size} mods"))
-        add(SuiteChip("${state.plugins.size} plugins"))
+        add(SuiteChip(stringResource(R.string.chip_mods, state.mods.size)))
+        add(SuiteChip(stringResource(R.string.chip_plugins, state.plugins.size)))
         if (visibleNotifications.isNotEmpty()) {
-            add(SuiteChip("${visibleNotifications.size} notice(s)", SuiteChipTone.Warning))
+            add(SuiteChip(stringResource(R.string.chip_notices, visibleNotifications.size), SuiteChipTone.Warning))
         }
         if (state.operationInProgress || state.archiveImportInProgress) {
-            add(SuiteChip(state.activeOperationText.ifBlank { "Working" }, SuiteChipTone.Warning))
+            add(SuiteChip(state.activeOperationText.ifBlank { stringResource(R.string.chip_working) }, SuiteChipTone.Warning))
         }
     }
 
@@ -289,18 +296,20 @@ private fun MainDashboardScreen(
         chips = chips,
         onSettings = if (uiEnabled) ({ settingsVisible = true }) else null,
         primaryAction = SuiteBarAction(
-            label = "Deploy Mods",
+            label = stringResource(R.string.btn_deploy),
             onClick = actions.onDeployMods,
             enabled = !state.operationInProgress
         ),
         secondaryActions = listOf(
             SuiteBarAction(
-                label = if (state.archiveImportInProgress) "Importing..." else "Import Mods",
+                label = stringResource(
+                    if (state.archiveImportInProgress) R.string.btn_importing else R.string.btn_import
+                ),
                 onClick = actions.onInstallMod,
                 enabled = !state.operationInProgress && !state.archiveImportInProgress
             ),
             SuiteBarAction(
-                label = "Profiles",
+                label = stringResource(R.string.btn_profiles),
                 onClick = actions.onOpenProfileDialog,
                 enabled = uiEnabled
             )
@@ -311,7 +320,7 @@ private fun MainDashboardScreen(
         InfoPopoverHost {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (visibleNotifications.isNotEmpty()) {
-                SectionHeader("Notifications")
+                SectionHeader(stringResource(R.string.section_notifications))
             }
             visibleNotifications.forEach { attention ->
                 AppAttentionCard(
@@ -409,7 +418,7 @@ private fun MainDashboardScreen(
     SuiteSettingsSheet(
         visible = settingsVisible,
         onDismiss = { settingsVisible = false },
-        title = "Advanced settings"
+        title = stringResource(R.string.settings_title)
     ) {
         DeploymentSettingsCard(
             selectedDataPathText = state.selectedDataPathText,
@@ -422,18 +431,18 @@ private fun MainDashboardScreen(
         // Tapping the version keeps the hidden developer-tools unlock without a
         // misleading "App info" button.
         SuiteDetailRow(
-            "Version",
+            stringResource(R.string.settings_version),
             state.versionLabel,
             modifier = Modifier.clickable { actions.onVersionTap() }
         )
 
         SuiteDetailRow(
-            "Mod storage",
-            state.stagingFolderPath.ifBlank { "App storage" }
+            stringResource(R.string.settings_mod_storage),
+            state.stagingFolderPath.ifBlank { stringResource(R.string.settings_app_storage) }
         )
 
         Ml2Buttons.Secondary(
-            text = "Change mod storage folder",
+            text = stringResource(R.string.btn_change_mod_storage),
             onClick = {
                 settingsVisible = false
                 actions.onOpenStagingFolderPicker()
@@ -448,7 +457,7 @@ private fun MainDashboardScreen(
         SuiteScaledAlertDialog(
             onDismissRequest = actions.onCloseDeployRecoveryDetails,
             title = {
-                Text("Recovery Details")
+                Text(stringResource(R.string.recovery_details_title))
             },
             text = {
                 Text(
@@ -458,7 +467,7 @@ private fun MainDashboardScreen(
             },
             confirmButton = {
                 TextButton(onClick = actions.onCloseDeployRecoveryDetails) {
-                    Text("Close")
+                    Text(stringResource(R.string.btn_close))
                 }
             }
         )
@@ -577,18 +586,15 @@ fun ModLoader2Screen(
         val shown = state.installCollisionNotice.take(8)
         val extra = state.installCollisionNotice.size - shown.size
         SuiteAlertDialog(
-            title = "Files already in the game folder",
-            body = buildString {
-                append("This mod writes ${state.installCollisionNotice.size} file(s) that " +
-                    "already exist in the game folder and were not installed by Mod Loader 2 " +
-                    "(likely installed by hand).\n\n")
-                append("Continuing installs the mod. On deploy, ML2 backs up the existing " +
-                    "files before overwriting them, and restores them if the mod is removed.\n\n")
-                append(shown.joinToString("\n"))
-                if (extra > 0) append("\n+$extra more")
-            },
-            confirmLabel = "Continue",
-            dismissLabel = "Cancel",
+            title = stringResource(R.string.collision_title),
+            body = stringResource(
+                R.string.collision_body,
+                state.installCollisionNotice.size,
+                shown.joinToString("\n") +
+                    if (extra > 0) stringResource(R.string.collision_more, extra) else ""
+            ),
+            confirmLabel = stringResource(R.string.btn_continue),
+            dismissLabel = stringResource(R.string.btn_cancel),
             onConfirm = actions.onAcknowledgeInstallCollision,
             onDismiss = actions.onDismissInstallCollision
         )
@@ -614,23 +620,19 @@ fun ModLoader2Screen(
         SuiteScaledAlertDialog(
             onDismissRequest = actions.onCancelForceFullRedeploy,
             title = {
-                Text("Force Full Redeploy")
+                Text(stringResource(R.string.force_redeploy_title))
             },
             text = {
-                Text(
-                    "This will rewrite every currently managed file for this profile.\n\n" +
-                        "It will not intentionally delete unmanaged files, but it can replace files already managed by Mod Loader 2.\n\n" +
-                        "This is not a repair for an interrupted operation. ML2 blocks it while an earlier deployment or installation still needs recovery."
-                )
+                Text(stringResource(R.string.force_redeploy_body))
             },
             confirmButton = {
                 TextButton(onClick = actions.onConfirmForceFullRedeploy) {
-                    Text("Run Full Redeploy")
+                    Text(stringResource(R.string.btn_run_full_redeploy))
                 }
             },
             dismissButton = {
                 TextButton(onClick = actions.onCancelForceFullRedeploy) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.btn_cancel))
                 }
             }
         )

@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mod Loader 2</string>
+
+    <!-- Dashboard chips -->
+    <string name="chip_profile">الملف الشخصي: %1$s</string>
+    <string name="chip_game_folder_ready">مجلد اللعبة جاهز</string>
+    <string name="chip_game_folder_missing">مجلد اللعبة مفقود</string>
+    <string name="chip_data_ready">Data جاهز</string>
+    <string name="chip_data_missing">Data مفقود</string>
+    <string name="chip_mods">%1$d إضافة</string>
+    <string name="chip_plugins">%1$d إضافة برمجية</string>
+    <string name="chip_notices">%1$d تنبيه</string>
+    <string name="chip_working">جارٍ العمل</string>
+
+    <!-- Bottom actions -->
+    <string name="btn_deploy">نشر الإضافات</string>
+    <string name="btn_import">استيراد الإضافات</string>
+    <string name="btn_importing">جارٍ الاستيراد…</string>
+    <string name="btn_profiles">الملفات الشخصية</string>
+
+    <!-- Sections -->
+    <string name="section_notifications">التنبيهات</string>
+    <string name="settings_title">إعدادات متقدمة</string>
+    <string name="settings_version">الإصدار</string>
+    <string name="settings_mod_storage">تخزين الإضافات</string>
+    <string name="settings_app_storage">تخزين التطبيق</string>
+    <string name="btn_change_mod_storage">تغيير مجلد تخزين الإضافات</string>
+    <string name="recovery_details_title">تفاصيل الاسترداد</string>
+    <string name="btn_close">إغلاق</string>
+    <string name="default_folder_title">اختيار مجلد</string>
+
+    <!-- Collision notice -->
+    <string name="collision_title">ملفات موجودة بالفعل في مجلد اللعبة</string>
+    <string name="collision_body">تكتب هذه الإضافة %1$d ملف/ملفات موجودة بالفعل في مجلد اللعبة ولم يثبّتها Mod Loader 2 (غالبًا مثبّتة يدويًا).\n\nالمتابعة تثبّت الإضافة. عند النشر، ينسخ ML2 نسخة احتياطية من الملفات الموجودة قبل الكتابة فوقها، ويستعيدها إذا أُزيلت الإضافة.\n\n%2$s</string>
+    <string name="collision_more">\n+%1$d المزيد</string>
+    <string name="btn_continue">متابعة</string>
+    <string name="btn_cancel">إلغاء</string>
+
+    <!-- Force redeploy -->
+    <string name="force_redeploy_title">فرض إعادة نشر كاملة</string>
+    <string name="force_redeploy_body">سيؤدي هذا إلى إعادة كتابة كل ملف مُدار حاليًا لهذا الملف الشخصي.\n\nلن يحذف عن قصد الملفات غير المُدارة، لكنه قد يستبدل ملفات يديرها Mod Loader 2.\n\nهذا ليس إصلاحًا لعملية متقطعة. يحظره ML2 ما دام نشر أو تثبيت سابق يحتاج إلى استرداد.</string>
+    <string name="btn_run_full_redeploy">تشغيل إعادة نشر كاملة</string>
+
+    <!-- Delete dialog -->
+    <string name="delete_title">حذف الإضافة</string>
+    <string name="delete_body">هل أنت متأكد من حذف \'%1$s\'؟\n\nسيؤدي هذا إلى إزالة مجلد هذه الإضافة المثبّتة نهائيًا من Mod Loader 2.\n\nشغّل النشر لاحقًا لإزالة ملفاتها المنشورة من مجلد Data للعبة المحددة.</string>
+    <string name="btn_delete">حذف</string>
+
+    <!-- Mods card -->
+    <string name="mods_title">الإضافات</string>
+    <string name="btn_open_overwrite">فتح مجلد الكتابة فوق</string>
+    <string name="btn_disable_all">تعطيل الكل</string>
+    <string name="btn_enable_all">تفعيل الكل</string>
+    <string name="no_mods">لم يُعثر على إضافات مثبّتة.</string>
+    <string name="mod_contents">محتويات الإضافة</string>
+
+    <!-- Mod contents stats and lists -->
+    <string name="stat_deployable">قابلة للنشر</string>
+    <string name="stat_data_folder">مجلد Data</string>
+    <string name="stat_game_root">جذر اللعبة</string>
+    <string name="stat_plugins">الإضافات البرمجية</string>
+    <string name="stat_archives">الأرشيفات</string>
+    <string name="stat_config">الإعدادات</string>
+    <string name="stat_setup">التثبيت</string>
+    <string name="stat_docs">المستندات</string>
+    <string name="stat_optional">اختيارية</string>
+    <string name="stat_ignored">متجاهلة</string>
+    <string name="stat_unknown">غير معروفة</string>
+    <string name="list_plugins">الإضافات البرمجية</string>
+    <string name="list_archives">الأرشيفات</string>
+    <string name="list_config_files">ملفات الإعدادات</string>
+    <string name="list_game_root_files">ملفات جذر اللعبة</string>
+    <string name="list_optional">اختيارية</string>
+    <string name="list_unknown">غير معروفة</string>
+    <string name="more_count">+%1$d المزيد</string>
+
+    <!-- Mod flags and overlaps -->
+    <string name="flag_missing_folder">المجلد مفقود</string>
+    <string name="flag_no_valid_game_data">لا توجد بيانات لعبة صالحة</string>
+    <string name="flags_label">العلامات: %1$s</string>
+    <string name="overwrites">يكتب فوق</string>
+    <string name="overwritten_by">مكتوب فوقه بواسطة</string>
+    <string name="mods_count_one">إضافة واحدة</string>
+    <string name="mods_count_many">%1$d إضافات</string>
+    <string name="files_count_one">ملف واحد</string>
+    <string name="files_count_many">%1$d ملفات</string>
+    <string name="overlap_item">%1$s (%2$s)</string>
+    <string name="foreign_game">لـ %1$s (لعبة مختلفة)</string>
+    <string name="content_summary">Data %1$d | الجذر %2$d | الإضافات البرمجية %3$d | اختيارية %4$d</string>
+    <string name="contains_game_root_files">تحتوي على ملفات جذر اللعبة. اختر مجلد اللعبة الرئيسي وتحقق منه قبل النشر.</string>
+
+    <!-- Mod row buttons -->
+    <string name="btn_less">أقل</string>
+    <string name="btn_more">المزيد</string>
+    <string name="btn_up">أعلى</string>
+    <string name="btn_down">أسفل</string>
+    <string name="btn_set">تعيين</string>
+    <string name="btn_update">تحديث</string>
+    <string name="btn_view_files">عرض الملفات</string>
+    <string name="install_path">مسار التثبيت</string>
+
+    <!-- ESP card -->
+    <string name="esp_title">ESP / الإضافات البرمجية</string>
+    <string name="esp_hint">إضافات ESP/ESM/ESL. فعّل أو عطّل بالتحديد؛ استخدم أعلى/أسفل لإعادة الترتيب. لا يمكن تغيير ملفات اللعبة المقفلة. تُطبَّق التغييرات عند الضغط على حفظ الترتيب.</string>
+    <string name="no_plugins">لم يُعثر على إضافات برمجية.</string>
+    <string name="archives_count">الأرشيفات (%1$d)</string>
+    <string name="no_archives">لم يُعثر على أرشيفات BSA/BA2.</string>
+    <string name="btn_save_esp_order">حفظ ترتيب ESP</string>
+    <string name="plugin_locked">%1$s (مقفل)</string>
+    <string name="missing_master_one">الملف الرئيسي مفقود: %1$s</string>
+    <string name="missing_masters">الملفات الرئيسية مفقودة: %1$s</string>
+    <string name="masters">الملفات الرئيسية</string>
+    <string name="missing">مفقود</string>
+
+    <!-- Status cards -->
+    <string name="status_prefix">الحالة: %1$s</string>
+    <string name="btn_manage_profiles">إدارة الملفات الشخصية</string>
+    <string name="quick_start_title">بداية سريعة</string>
+    <string name="quick_start_subtitle">النسخة المختصرة من سير العمل المعتاد.</string>
+    <string name="quick_start_1">1. اختر مجلد Skyrim المثبّت مرة واحدة.</string>
+    <string name="quick_start_2">2. اضغط استيراد الإضافات واختر ملفًا واحدًا أو أكثر بصيغة zip أو 7z أو rar.</string>
+    <string name="quick_start_3">3. راجع الإضافات المستخرجة واختر الملفات التي تريدها.</string>
+    <string name="quick_start_4">4. تحقق من جرد ESP/BSA للقراءة فقط.</string>
+    <string name="quick_start_5">5. اضغط نشر الإضافات لكتابة ملفات الإضافات المفعّلة.</string>
+    <string name="quick_start_6">6. شارك السجلات إذا بدا أن هناك خطأ ما.</string>
+
+    <!-- Share -->
+    <string name="share_logs">مشاركة السجلات</string>
+</resources>
