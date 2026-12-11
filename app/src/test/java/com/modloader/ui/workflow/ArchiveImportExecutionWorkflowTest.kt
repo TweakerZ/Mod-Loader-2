@@ -649,6 +649,7 @@ class ArchiveImportExecutionWorkflowTest {
                         prepared,
                         archiveRecordId,
                         operation,
+                        _,
                         _ ->
                     shownPrepared = prepared
                     shownOperation = operation
