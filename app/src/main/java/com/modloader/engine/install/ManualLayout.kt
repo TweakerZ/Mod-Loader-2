@@ -100,7 +100,27 @@ data class ManualLayoutInventory(
     /** Re-enumeration catches missing, changed and added entries without hashing file contents. */
     fun requireCurrent(cancellationSignal: InstallCancellationSignal = InstallCancellationSignal.NONE) {
         val current = capture(File(sessionRootPath), File(extractedRootPath), cancellationSignal, limits)
-        if (current != this) throw IOException("Prepared archive files changed. Import the archive again.")
+        if (!sameEntriesAs(current)) throw IOException("Prepared archive files changed. Import the archive again.")
+    }
+
+    /**
+     * Same session tree, allowing the small per-file timestamp drift that
+     * rounding storage introduces (see [modificationTimesMatch]). Capture sorts
+     * entries by path, so the lists line up index for index.
+     */
+    private fun sameEntriesAs(current: ManualLayoutInventory): Boolean {
+        if (sessionRootPath != current.sessionRootPath || extractedRootPath != current.extractedRootPath ||
+            entries.size != current.entries.size) {
+            return false
+        }
+        return entries.indices.all { index ->
+            val recorded = entries[index]
+            val observed = current.entries[index]
+            recorded.path == observed.path &&
+                recorded.directory == observed.directory &&
+                recorded.sizeBytes == observed.sizeBytes &&
+                modificationTimesMatch(observed.modifiedAtMillis, recorded.modifiedAtMillis)
+        }
     }
 
     internal fun sourceFile(entry: ManualLayoutFile): File {
@@ -119,7 +139,7 @@ data class ManualLayoutInventory(
         // consistently, rather than mixing java.io.File and BasicFileAttributes.
         val attributes = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java, NOFOLLOW_LINKS)
         if (!attributes.isRegularFile || attributes.size() != entry.sizeBytes ||
-            attributes.lastModifiedTime().toMillis() != entry.modifiedAtMillis) {
+            !modificationTimesMatch(attributes.lastModifiedTime().toMillis(), entry.modifiedAtMillis)) {
             throw IOException("Prepared archive file changed. Import the archive again.")
         }
         return file
@@ -228,6 +248,20 @@ private fun boundedTotal(total: Long, size: Long, maximum: Long): Long {
     if (size < 0L || size > maximum - total) throw IOException("Prepared archive exceeds the total size limit.")
     return total + size
 }
+
+/**
+ * Timestamps are not a reliable equality signal on the storage ML2 can be
+ * pointed at. FAT/exFAT (common on SD cards) stores two-second granularity, and
+ * emulated/FUSE storage can serve a full-precision value right after a write and
+ * a rounded one once the write-back and attribute cache settle. An extracted
+ * file can therefore report a slightly different mtime between capture and copy
+ * even though nothing changed it. Compare with a tolerance; the size check and
+ * the whole-tree re-enumeration still reject real changes.
+ */
+internal const val FILE_MODIFIED_TIME_TOLERANCE_MILLIS = 3_000L
+
+internal fun modificationTimesMatch(observedMillis: Long, recordedMillis: Long): Boolean =
+    kotlin.math.abs(observedMillis - recordedMillis) <= FILE_MODIFIED_TIME_TOLERANCE_MILLIS
 
 private fun checkedRoots(sessionRoot: File, extractedRoot: File): File {
     val session = sessionRoot.absoluteFile.toPath().normalize()

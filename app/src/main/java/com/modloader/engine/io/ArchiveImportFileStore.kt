@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import com.modloader.engine.install.InstallCancellationSignal
 import com.modloader.engine.install.InstallFileCopier
+import com.modloader.engine.install.modificationTimesMatch
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -47,7 +48,7 @@ internal class ArchiveImportFileStore(
             cancellationSignal.throwIfCancellationRequested()
             val sourceAfter = Files.readAttributes(source.toPath(), BasicFileAttributes::class.java)
             if (!sourceAfter.isRegularFile || sourceBefore.size() != sourceAfter.size() ||
-                sourceBefore.lastModifiedTime() != sourceAfter.lastModifiedTime() ||
+                !modificationTimesMatch(sourceBefore.lastModifiedTime().toMillis(), sourceAfter.lastModifiedTime().toMillis()) ||
                 sourceBefore.fileKey() != sourceAfter.fileKey() || snapshot.length() != sourceBefore.size()) {
                 throw IOException("Selected archive changed while its snapshot was copied.")
             }

@@ -72,6 +72,25 @@ class ManualLayoutTest {
         assertTrue(outside.exists())
     }
 
+    @Test fun `small rounding-storage timestamp drift is tolerated but real changes are not`() {
+        val root = tree()
+        val source = file(root, "mod.esp")
+        assertTrue(source.setLastModified(1_700_000_000_000L))
+        val inventory = inventory(root)
+        val selected = inventory.preview(ManualLayoutProposal()).files.single()
+
+        // FAT/exFAT store two-second precision and FUSE can round after write-back,
+        // so the same untouched file can drift a couple of seconds between reads.
+        assertTrue(source.setLastModified(1_700_000_002_000L))
+        inventory.requireCurrent()
+        assertEquals(source, inventory.sourceFile(selected))
+
+        // A change beyond the tolerance window is still rejected.
+        assertTrue(source.setLastModified(1_700_000_010_000L))
+        rejected { inventory.requireCurrent() }
+        rejected { inventory.sourceFile(selected) }
+    }
+
     @Test fun `unrecognized files are safe mappings not proof of game compatibility`() {
         val root = tree()
         file(root, "unusual/custom.payload")
