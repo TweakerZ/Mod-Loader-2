@@ -24,7 +24,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bodyslide.android.BodyTab
-import com.fnis.android.AnimTab
 import com.loot.android.LootTab
 import com.resaver.android.ResaverTab
 import kotlinx.coroutines.delay
@@ -73,7 +72,6 @@ fun ToolsHostScreen() {
         when (tab) {
             ToolsTab.LOOT -> LootTab(header = header, appTitle = appTitle)
             ToolsTab.BODY -> BodyTab(header = header, appTitle = appTitle)
-            ToolsTab.ANIM -> AnimTab(header = header, appTitle = appTitle)
             ToolsTab.RESAVER -> ResaverTab(header = header, appTitle = appTitle)
         }
 

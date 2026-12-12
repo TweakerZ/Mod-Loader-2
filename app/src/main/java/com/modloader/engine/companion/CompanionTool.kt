@@ -29,14 +29,6 @@ object CompanionToolCatalog {
 
     val tools: List<CompanionTool> = listOf(
         CompanionTool(
-            id = "anim",
-            displayName = "Anim Tool",
-            description = "Generates animation behaviour for FNIS and Nemesis mods.",
-            packageName = "com.modloader.animtool",
-            knownActivity = "com.fnis.android.ui.MainActivity",
-            releaseUrl = "https://github.com/TweakerZ/skyrim-anim-tool/releases"
-        ),
-        CompanionTool(
             id = "body",
             displayName = "Body Tool",
             description = "Builds BodySlide and Outfit Studio projects.",

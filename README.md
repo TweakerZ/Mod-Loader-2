@@ -15,7 +15,7 @@ This repository holds two apps that share one design system:
 | Path | App |
 | --- | --- |
 | `app/` | Mod Loader 2 (`com.modloader`) |
-| `mod-loader-tools/` | Mod Loader Tools (`com.modloader.tools`) — LOOT, Anim, Body and ReSaver in one app |
+| `mod-loader-tools/` | Mod Loader Tools (`com.modloader.tools`) — LOOT, Body and ReSaver in one app |
 | `skyrim-suite-ui/` | Shared Material You suite, vendored so both builds are self-contained |
 
 ML2 and Mod Loader Tools are independent Gradle builds. Build each from its own

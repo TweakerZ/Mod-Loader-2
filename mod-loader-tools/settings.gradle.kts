@@ -20,7 +20,6 @@ rootProject.name = "Mod Loader Tools"
 
 include(":suite")
 include(":app")
-include(":tools:anim")
 include(":tools:body")
 include(":tools:loot")
 include(":tools:resaver")

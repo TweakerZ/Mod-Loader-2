@@ -14,8 +14,8 @@ android {
         applicationId = "com.modloader.tools"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = 4
+        versionName = "0.1.3"
         ndk {
             abiFilters += listOf("arm64-v8a")
         }
@@ -59,7 +59,6 @@ android {
 
 dependencies {
     implementation(project(":suite"))
-    implementation(project(":tools:anim"))
     implementation(project(":tools:body"))
     implementation(project(":tools:loot"))
     implementation(project(":tools:resaver"))
