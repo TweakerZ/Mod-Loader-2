@@ -67,7 +67,7 @@ class ArchiveInspectionPresentationTest {
         assertTrue(reasons.getValue(ArchiveReadFailureCode.PASSWORD_PROTECTED_OR_ENCRYPTED).contains("aren't supported"))
         assertTrue(reasons.getValue(ArchiveReadFailureCode.CORRUPT_OR_UNSUPPORTED).contains("may be damaged or"))
         assertTrue(reasons.getValue(ArchiveReadFailureCode.INSUFFICIENT_STORAGE).contains("Free some space"))
-        assertTrue(reasons.getValue(ArchiveReadFailureCode.DECODER_MEMORY_LIMIT_EXCEEDED).contains("decoder memory"))
+        assertTrue(reasons.getValue(ArchiveReadFailureCode.DECODER_MEMORY_LIMIT_EXCEEDED).contains("more memory to unpack"))
         assertNotEquals(reasons[ArchiveReadFailureCode.UNSAFE_ENTRY_PATH], reasons[ArchiveReadFailureCode.CORRUPT_OR_UNSUPPORTED])
         assertTrue(ArchiveProbeFailureCode.entries.all { archiveFailureMessage(it).isNotBlank() })
     }

@@ -13,7 +13,7 @@ internal fun archiveFailureMessage(code: ArchiveReadFailureCode): String = when 
     ArchiveReadFailureCode.UNSUPPORTED_VARIANT -> "This archive uses an unsupported compression or archive variant."
     ArchiveReadFailureCode.PASSWORD_PROTECTED_OR_ENCRYPTED -> "Password protected or encrypted archives aren't supported."
     ArchiveReadFailureCode.MULTIPART_ARCHIVE -> "Archives split across multiple volumes aren't supported."
-    ArchiveReadFailureCode.DECODER_MEMORY_LIMIT_EXCEEDED -> "This archive needs more decoder memory than ML2 allows."
+    ArchiveReadFailureCode.DECODER_MEMORY_LIMIT_EXCEEDED -> "This archive needs more memory to unpack than this device can provide. Close other apps and try again."
     ArchiveReadFailureCode.HEADER_LIMIT_EXCEEDED -> "This archive exceeds ML2's archive header limits."
     ArchiveReadFailureCode.CORRUPT_OR_UNSUPPORTED -> "This archive may be damaged or use an unsupported archive feature."
     ArchiveReadFailureCode.UNSAFE_ENTRY_PATH -> "This archive contains an unsafe file path. Installation stopped."
