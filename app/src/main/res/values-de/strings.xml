@@ -38,7 +38,7 @@
     <string name="btn_run_full_redeploy">Vollständige Neubereitstellung starten</string>
 
     <string name="delete_title">Mod löschen</string>
-    <string name="delete_body">Möchtest du \'%1$s\' wirklich löschen?\n\nDadurch wird dieser installierte Mod-Ordner dauerhaft aus Mod Loader 2 entfernt.\n\nFühre danach Bereitstellen aus, um seine bereitgestellten Dateien aus dem Data-Ordner des ausgewählten Spiels zu entfernen.</string>
+    <string name="delete_body">Möchtest du \'%1$s\' wirklich löschen?\n\nDadurch wird dieser installierte Mod-Ordner dauerhaft aus Mod Loader 2 entfernt.\n\nBereitstellen läuft automatisch, um seine bereitgestellten Dateien aus dem Data-Ordner des ausgewählten Spiels zu entfernen.</string>
     <string name="btn_delete">Löschen</string>
 
     <string name="mods_title">Mods</string>

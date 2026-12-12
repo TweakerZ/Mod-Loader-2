@@ -44,7 +44,7 @@
 
     <!-- Delete dialog -->
     <string name="delete_title">Delete Mod</string>
-    <string name="delete_body">Are you sure you want to delete \'%1$s\'?\n\nThis will permanently remove this installed mod folder from Mod Loader 2.\n\nRun Deploy afterward to remove its deployed files from the selected game Data folder.</string>
+    <string name="delete_body">Are you sure you want to delete \'%1$s\'?\n\nThis will permanently remove this installed mod folder from Mod Loader 2.\n\nDeploy runs automatically to remove its deployed files from the selected game Data folder.</string>
     <string name="btn_delete">Delete</string>
 
     <!-- Mods card -->

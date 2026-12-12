@@ -38,7 +38,7 @@
     <string name="btn_run_full_redeploy">Запустить полное развёртывание</string>
 
     <string name="delete_title">Удалить мод</string>
-    <string name="delete_body">Вы уверены, что хотите удалить \'%1$s\'?\n\nЭто навсегда удалит папку установленного мода из Mod Loader 2.\n\nЗатем выполните «Развернуть», чтобы удалить его развёрнутые файлы из папки Data выбранной игры.</string>
+    <string name="delete_body">Вы уверены, что хотите удалить \'%1$s\'?\n\nЭто навсегда удалит папку установленного мода из Mod Loader 2.\n\n«Развернуть» запускается автоматически, чтобы удалить его развёрнутые файлы из папки Data выбранной игры.</string>
     <string name="btn_delete">Удалить</string>
 
     <string name="mods_title">Моды</string>

@@ -44,7 +44,7 @@
 
     <!-- Delete dialog -->
     <string name="delete_title">حذف الإضافة</string>
-    <string name="delete_body">هل أنت متأكد من حذف \'%1$s\'؟\n\nسيؤدي هذا إلى إزالة مجلد هذه الإضافة المثبّتة نهائيًا من Mod Loader 2.\n\nشغّل النشر لاحقًا لإزالة ملفاتها المنشورة من مجلد Data للعبة المحددة.</string>
+    <string name="delete_body">هل أنت متأكد من حذف \'%1$s\'؟\n\nسيؤدي هذا إلى إزالة مجلد هذه الإضافة المثبّتة نهائيًا من Mod Loader 2.\n\nيتم النشر تلقائيًا لإزالة ملفاتها المنشورة من مجلد Data للعبة المحددة.</string>
     <string name="btn_delete">حذف</string>
 
     <!-- Mods card -->

@@ -38,7 +38,7 @@
     <string name="btn_run_full_redeploy">Lancer le redéploiement complet</string>
 
     <string name="delete_title">Supprimer le mod</string>
-    <string name="delete_body">Voulez-vous vraiment supprimer \'%1$s\' ?\n\nCela supprimera définitivement ce dossier de mod installé de Mod Loader 2.\n\nLancez Déployer ensuite pour retirer ses fichiers déployés du dossier Data du jeu sélectionné.</string>
+    <string name="delete_body">Voulez-vous vraiment supprimer \'%1$s\' ?\n\nCela supprimera définitivement ce dossier de mod installé de Mod Loader 2.\n\nDéployer s\'exécute automatiquement pour retirer ses fichiers déployés du dossier Data du jeu sélectionné.</string>
     <string name="btn_delete">Supprimer</string>
 
     <string name="mods_title">Mods</string>

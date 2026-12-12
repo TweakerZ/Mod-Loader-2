@@ -3,6 +3,7 @@ package com.modloader.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -11,11 +12,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -30,7 +33,9 @@ fun OverwriteDialog(
     entries: List<OverwriteEntry>,
     baselineExists: Boolean,
     message: String,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onDeleteEntry: (String) -> Unit = {},
+    onDeleteAll: () -> Unit = {}
 ) {
     ScaledDialog(
         onDismissRequest = onClose,
@@ -75,33 +80,65 @@ fun OverwriteDialog(
                             colors = Ml2Defaults.raisedCardColors(),
                             border = BorderStroke(1.dp, Ml2Colors.BorderDim)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(
-                                    text = "[${entry.status}] ${entry.normalizedPath}",
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                Text(
-                                    text = entry.reason,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-
-                                if (entry.sizeBytes != null) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
                                     Text(
-                                        text = "Size: ${entry.sizeBytes} bytes",
+                                        text = "[${entry.status}] ${entry.normalizedPath}",
+                                        fontWeight = FontWeight.Bold
+                                    )
+
+                                    Text(
+                                        text = entry.reason,
                                         style = MaterialTheme.typography.bodySmall
                                     )
+
+                                    if (entry.sizeBytes != null) {
+                                        Text(
+                                            text = "Size: ${entry.sizeBytes} bytes",
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                }
+
+                                TextButton(
+                                    onClick = { onDeleteEntry(entry.normalizedPath) },
+                                    colors = ButtonDefaults.textButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.error
+                                    )
+                                ) {
+                                    Text("Delete")
                                 }
                             }
                         }
                     }
                 }
 
-                Button(onClick = onClose) {
-                    Text("Close")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                ) {
+                    if (baselineExists && entries.isNotEmpty()) {
+                        TextButton(
+                            onClick = onDeleteAll,
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            )
+                        ) {
+                            Text("Delete All")
+                        }
+                    }
+
+                    Button(onClick = onClose) {
+                        Text("Close")
+                    }
                 }
             }
         }

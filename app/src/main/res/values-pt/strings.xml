@@ -38,7 +38,7 @@
     <string name="btn_run_full_redeploy">Executar reimplantação completa</string>
 
     <string name="delete_title">Excluir mod</string>
-    <string name="delete_body">Tem certeza de que deseja excluir \'%1$s\'?\n\nIsso removerá permanentemente esta pasta de mod instalada do Mod Loader 2.\n\nExecute Implantar depois para remover seus arquivos implantados da pasta Data do jogo selecionado.</string>
+    <string name="delete_body">Tem certeza de que deseja excluir \'%1$s\'?\n\nIsso removerá permanentemente esta pasta de mod instalada do Mod Loader 2.\n\nImplantar é executado automaticamente para remover seus arquivos implantados da pasta Data do jogo selecionado.</string>
     <string name="btn_delete">Excluir</string>
 
     <string name="mods_title">Mods</string>

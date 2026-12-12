@@ -132,6 +132,43 @@ class ModInspectionServiceTest {
         assertFalse(simulatedBaseline.exists())
     }
 
+    @Test
+    fun `overwrite delete removes only unmanaged files inside the target and prunes empty folders`() {
+        val fixture = fixture("overwrite-delete")
+        val unmanaged = File(fixture.deployRoot, "textures/pack/loose.dds").apply {
+            parentFile!!.mkdirs()
+            writeText("loose")
+        }
+        val managed = File(fixture.deployRoot, "textures/managed.dds").apply {
+            parentFile!!.mkdirs()
+            writeText("managed")
+        }
+        fixture.manifestFile.parentFile?.mkdirs()
+        fixture.manifestFile.writeText(
+            "[{\"normalizedPath\":\"textures/managed.dds\",\"winningModId\":\"pack\"," +
+                "\"sourceFilePath\":\"/mods/pack/textures/managed.dds\"," +
+                "\"winningModName\":\"Pack\",\"hash\":\"h\"}]"
+        )
+
+        val result = fixture.service.deleteOverwriteFiles(
+            "skyrim_le",
+            listOf(
+                "textures/managed.dds",      // managed by ML2 -> refused
+                "textures/pack/loose.dds",   // unmanaged -> deleted
+                "textures/absent.dds",       // missing -> refused
+                "../escape.dds"              // unsafe -> refused
+            )
+        )
+
+        assertEquals(1, result.deletedCount)
+        assertEquals(3, result.refusedCount)
+        assertFalse(unmanaged.exists())
+        assertTrue(managed.isFile)
+        // The now-empty textures/pack folder is pruned; textures/ still holds managed.dds.
+        assertFalse(File(fixture.deployRoot, "textures/pack").exists())
+        assertTrue(File(fixture.deployRoot, "textures").isDirectory)
+    }
+
     private fun fixture(
         name: String,
         mods: List<Mod> = emptyList(),
@@ -167,11 +204,12 @@ class ModInspectionServiceTest {
             rootWinningRecords = { rootWinners },
             resolvedDataTarget = { target }
         )
-        return Fixture(service, deployRoot)
+        return Fixture(service, deployRoot, File(stateDir, "deployment_manifest_skyrim_le.json"))
     }
 
     private data class Fixture(
         val service: ModInspectionService,
-        val deployRoot: File
+        val deployRoot: File,
+        val manifestFile: File
     )
 }

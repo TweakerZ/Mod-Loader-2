@@ -4,12 +4,14 @@ import com.modloader.engine.ModEngine
 import com.modloader.engine.baseline.DataBaselineSnapshot
 import com.modloader.engine.index.ModFilePreview
 import com.modloader.engine.model.Mod
+import com.modloader.engine.overwrite.OverwriteDeleteResult
 import com.modloader.engine.overwrite.OverwriteScanResult
 
 internal interface ProfileContentInspectionEngine {
     fun getCurrentMods(): List<Mod>
     fun buildModFilePreview(mod: Mod): ModFilePreview
     fun scanOverwriteFiles(gameId: String): OverwriteScanResult
+    fun deleteOverwriteFiles(gameId: String, paths: Collection<String>): OverwriteDeleteResult
     fun getDeploymentTargetDebugSummary(gameId: String): String
     fun hasDataBaseline(gameId: String): Boolean
     fun rebuildDataBaseline(gameId: String): DataBaselineSnapshot
@@ -22,6 +24,9 @@ internal class ProfileContentInspectionEngineAdapter(
     override fun buildModFilePreview(mod: Mod): ModFilePreview = engine.buildModFilePreview(mod)
     override fun scanOverwriteFiles(gameId: String): OverwriteScanResult =
         engine.scanOverwriteFiles(gameId)
+
+    override fun deleteOverwriteFiles(gameId: String, paths: Collection<String>): OverwriteDeleteResult =
+        engine.deleteOverwriteFiles(gameId, paths)
 
     override fun getDeploymentTargetDebugSummary(gameId: String): String =
         engine.getDeploymentTargetDebugSummary(gameId)
@@ -68,6 +73,20 @@ internal class ProfileContentInspectionCoordinator(
             appendLog("Opened overwrite folder panel. ${result.message}")
         } catch (e: Exception) {
             appendError("Failed to scan overwrite files: ${e.message}", e)
+        }
+    }
+
+    /** Deletes the given overwrite candidates, then refreshes the panel with a fresh scan. */
+    fun deleteOverwriteFiles(paths: Collection<String>) {
+        val engine = engineProvider() ?: return
+        if (paths.isEmpty()) return
+        try {
+            val result = engine.deleteOverwriteFiles(selectedGameIdProvider(), paths)
+            appendLog("Overwrite delete: ${result.message}")
+            val scan = engine.scanOverwriteFiles(selectedGameIdProvider())
+            runOnUiThread { showOverwriteResult(scan) }
+        } catch (e: Exception) {
+            appendError("Failed to delete overwrite files: ${e.message}", e)
         }
     }
 

@@ -73,12 +73,29 @@ internal class DeploymentExecutionWorkflow(
     private val showToast: (String) -> Unit = {}
 ) {
     fun deploy() {
-        if (isOperationInProgress()) {
+        runDeploy(standalone = true)
+    }
+
+    /**
+     * Runs the deploy path without claiming its own recorded operation, for a
+     * caller that already owns one (for example delete-then-deploy). The caller's
+     * operation remains the single busy indicator.
+     */
+    fun deployUnderCallerOperation() {
+        runDeploy(standalone = false)
+    }
+
+    private fun runDeploy(standalone: Boolean) {
+        if (standalone && isOperationInProgress()) {
             appendLog("Ignoring deploy request: operation already in progress.")
             return
         }
 
-        val operation = beginOperation(OperationKind.DEPLOYMENT, "Deploying mods...")
+        val operation = if (standalone) {
+            beginOperation(OperationKind.DEPLOYMENT, "Deploying mods...")
+        } else {
+            null
+        }
 
         try {
             saveActiveProfile()
@@ -162,7 +179,7 @@ internal class DeploymentExecutionWorkflow(
             // disabled/removed do not linger in the plugin list or port files.
             engine.syncPlugins()
             appendLog("RESULT: PASS")
-            operation.succeed("Deploy succeeded ($effectiveMode).")
+            operation?.succeed("Deploy succeeded ($effectiveMode).")
             markDeployed()
             showToast("Mods deployed.")
         } catch (e: DeploymentPreflightException) {
@@ -176,7 +193,7 @@ internal class DeploymentExecutionWorkflow(
         } catch (e: Exception) {
             appendError("Deploy workflow failed: ${e.message}", e)
             appendLog("RESULT: FAIL")
-            operation.fail("Deploy failed: ${e.message}", e)
+            operation?.fail("Deploy failed: ${e.message}", e)
             showToast("Deploy failed.")
         }
 
@@ -294,7 +311,7 @@ internal class DeploymentExecutionWorkflow(
     }
 
     private fun appendPreflightFailure(
-        operation: OperationAttempt,
+        operation: OperationAttempt?,
         heading: String,
         failureMessage: String,
         exception: DeploymentPreflightException
@@ -307,6 +324,6 @@ internal class DeploymentExecutionWorkflow(
         appendLog("----- Deploy Readiness Check Failed End -----")
         appendLog("No files were changed.")
         appendLog("RESULT: FAIL")
-        operation.fail(failureMessage, exception)
+        operation?.fail(failureMessage, exception)
     }
 }

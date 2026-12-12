@@ -38,7 +38,7 @@
     <string name="btn_run_full_redeploy">完全な再展開を実行</string>
 
     <string name="delete_title">MOD を削除</string>
-    <string name="delete_body">「%1$s」を削除しますか？\n\nこのインストール済み MOD フォルダを Mod Loader 2 から完全に削除します。\n\n後で「展開」を実行して、選択したゲームの Data フォルダから展開済みファイルを削除してください。</string>
+    <string name="delete_body">「%1$s」を削除しますか？\n\nこのインストール済み MOD フォルダを Mod Loader 2 から完全に削除します。\n\n「展開」が自動的に実行され、選択したゲームの Data フォルダから展開済みファイルが削除されます。</string>
     <string name="btn_delete">削除</string>
 
     <string name="mods_title">MOD</string>

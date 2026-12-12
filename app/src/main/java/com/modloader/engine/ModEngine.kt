@@ -32,6 +32,7 @@ import com.modloader.engine.model.Mod
 import com.modloader.engine.model.ModFile
 import com.modloader.engine.model.PluginEntry
 import com.modloader.engine.overwrite.OverwriteScanResult
+import com.modloader.engine.overwrite.OverwriteDeleteResult
 import com.modloader.engine.plugins.PluginApplicationResult
 import com.modloader.engine.resolve.ResolvedDataGraph
 import com.modloader.engine.rules.DeployFileClassifier
@@ -378,6 +379,8 @@ class ModEngine(
         pluginManagementService.applyPluginPriorityOrder(orderedPluginPaths)
     fun scanOverwriteFiles(gameId: String): OverwriteScanResult =
         modInspectionService.scanOverwriteFiles(gameId)
+    fun deleteOverwriteFiles(gameId: String, paths: Collection<String>): OverwriteDeleteResult =
+        modInspectionService.deleteOverwriteFiles(gameId, paths)
     fun hasDataBaseline(gameId: String): Boolean = modInspectionService.hasDataBaseline(gameId)
     fun rebuildDataBaseline(gameId: String): DataBaselineSnapshot =
         modInspectionService.rebuildDataBaseline(gameId)

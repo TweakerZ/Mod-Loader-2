@@ -210,6 +210,8 @@ data class DashboardActions(
 
     val onOpenOverwriteFolder: () -> Unit,
     val onCloseOverwriteFolder: () -> Unit,
+    val onDeleteOverwriteEntry: (String) -> Unit = {},
+    val onDeleteAllOverwrite: () -> Unit = {},
 
     val onBuildResolvedDataGraph: () -> Unit = {},
     val onBuildDeploymentPlan: () -> Unit = {},
@@ -612,7 +614,9 @@ fun ModLoader2Screen(
             entries = state.overwriteEntries,
             baselineExists = state.overwriteBaselineExists,
             message = state.overwriteMessage,
-            onClose = actions.onCloseOverwriteFolder
+            onClose = actions.onCloseOverwriteFolder,
+            onDeleteEntry = actions.onDeleteOverwriteEntry,
+            onDeleteAll = actions.onDeleteAllOverwrite
         )
     }
 

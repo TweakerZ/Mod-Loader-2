@@ -38,7 +38,7 @@
     <string name="btn_run_full_redeploy">运行完整重新部署</string>
 
     <string name="delete_title">删除模组</string>
-    <string name="delete_body">确定要删除“%1$s”吗？\n\n这将从 Mod Loader 2 永久移除这个已安装的模组文件夹。\n\n之后运行“部署”以从所选游戏的 Data 文件夹中移除其已部署文件。</string>
+    <string name="delete_body">确定要删除“%1$s”吗？\n\n这将从 Mod Loader 2 永久移除这个已安装的模组文件夹。\n\n删除后将自动运行“部署”，从所选游戏的 Data 文件夹中移除其已部署文件。</string>
     <string name="btn_delete">删除</string>
 
     <string name="mods_title">模组</string>

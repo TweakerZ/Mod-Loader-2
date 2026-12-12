@@ -1348,27 +1348,27 @@ internal class SessionViewModel @JvmOverloads constructor(
         ModActionWorkflowController(
             runInBackground = { task -> runSessionOperation(task = task) },
             onToggleModEnabled = { modId ->
-                runTrackedModsOperation("Updating mod…", "Mod updated.") {
+                runTrackedOperation("Updating mod…", "Mod updated.") {
                     modManagementWorkflow.toggleModEnabled(modId)
                 }
             },
             onMoveModUp = { modId ->
-                runTrackedModsOperation("Reordering mods…", "Mod order updated.") {
+                runTrackedOperation("Reordering mods…", "Mod order updated.") {
                     modManagementWorkflow.moveModUp(modId)
                 }
             },
             onMoveModDown = { modId ->
-                runTrackedModsOperation("Reordering mods…", "Mod order updated.") {
+                runTrackedOperation("Reordering mods…", "Mod order updated.") {
                     modManagementWorkflow.moveModDown(modId)
                 }
             },
             onMoveModToPosition = { modId, position ->
-                runTrackedModsOperation("Reordering mods…", "Mod order updated.") {
+                runTrackedOperation("Reordering mods…", "Mod order updated.") {
                     modManagementWorkflow.moveModToPosition(modId, position)
                 }
             },
             onSetAllModsEnabled = { enabled ->
-                runTrackedModsOperation(
+                runTrackedOperation(
                     if (enabled) "Enabling all mods…" else "Disabling all mods…",
                     "Mods updated."
                 ) {
@@ -1377,12 +1377,12 @@ internal class SessionViewModel @JvmOverloads constructor(
             },
             onRequestDeleteMod = { mod -> showDeleteConfirmDialog(mod) },
             onViewModFiles = { modId ->
-                runTrackedModsOperation("Reading mod files…", "Mod files ready.") {
+                runTrackedOperation("Reading mod files…", "Mod files ready.") {
                     profileContentInspectionCoordinator.openModFilePreview(modId)
                 }
             },
             onApplyModOrder = { orderedModIds ->
-                runTrackedModsOperation("Applying mod order…", "Mod order applied.") {
+                runTrackedOperation("Applying mod order…", "Mod order applied.") {
                     modManagementWorkflow.applyModOrder(orderedModIds)
                 }
             }
@@ -1572,10 +1572,17 @@ internal class SessionViewModel @JvmOverloads constructor(
         OverwriteActionWorkflowController(
             runInBackground = { task -> runSessionOperation(task = task) },
             openOverwriteFolderPanel = {
-                profileContentInspectionCoordinator.openOverwriteFolderPanel()
+                runTrackedOperation("Opening overwrite folder…", "Overwrite folder ready.") {
+                    profileContentInspectionCoordinator.openOverwriteFolderPanel()
+                }
             },
             closeOverwriteFolderPanel = {
                 showOverwriteDialog = false
+            },
+            deleteOverwriteFiles = { paths ->
+                runTrackedOperation("Deleting overwrite files…", "Overwrite files deleted.") {
+                    profileContentInspectionCoordinator.deleteOverwriteFiles(paths)
+                }
             }
         )
     }
@@ -2209,12 +2216,12 @@ internal class SessionViewModel @JvmOverloads constructor(
     )
 
     /**
-     * Runs a mod-list mutation and its follow-up refresh/indexing under the
+     * Runs a background mutation and its follow-up refresh/indexing under the
      * global operation state, so the same busy bar used by deploy, import and
      * install stays visible until indexing finishes and later taps are not
      * silently queued behind it.
      */
-    private inline fun runTrackedModsOperation(
+    private inline fun runTrackedOperation(
         label: String,
         successText: String,
         block: () -> Unit
@@ -2251,8 +2258,11 @@ internal class SessionViewModel @JvmOverloads constructor(
             return
         }
         if (runSessionOperation {
-                runTrackedModsOperation("Deleting mod…", "Delete finished.") {
+                runTrackedOperation("Deleting mod…", "Delete finished.") {
                     modManagementWorkflow.deleteInstalledMod(mod.id)
+                    // Removing the mod's files from the game folder needs a deploy;
+                    // run it in the same operation so one busy period covers both.
+                    deploymentExecutionWorkflow.deployUnderCallerOperation()
                 }
             }) {
             cancelDelete()

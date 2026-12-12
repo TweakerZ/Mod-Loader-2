@@ -25,6 +25,7 @@ import com.modloader.engine.model.FileRecord
 import com.modloader.engine.model.InstalledModRecord
 import com.modloader.engine.model.Mod
 import com.modloader.engine.overwrite.OverwriteEntry
+import com.modloader.engine.overwrite.OverwriteDeleteResult
 import com.modloader.engine.overwrite.OverwriteScanResult
 import com.modloader.engine.overwrite.OverwriteScanner
 import com.modloader.engine.overwrite.TargetDataFileEntry
@@ -304,6 +305,93 @@ internal class ModInspectionService(
                 "Detected ${entries.size} overwrite candidate files."
             }
         )
+    }
+
+    /**
+     * Deletes overwrite candidate files under the resolved Data target. A path is
+     * removed only when it resolves inside the target and is not managed by ML2,
+     * so a managed (deployed) file can never be deleted through this path. Empty
+     * parent folders left behind are pruned up to, but not including, the Data
+     * root. Callers pass paths from a current overwrite scan.
+     */
+    fun deleteOverwriteFiles(
+        gameId: String,
+        requestedPaths: Collection<String>
+    ): OverwriteDeleteResult {
+        val target = getResolvedDataTarget(gameId)
+        if (!target.canDeploy) {
+            return OverwriteDeleteResult(
+                deletedCount = 0,
+                refusedCount = requestedPaths.size,
+                message = "Data target is unavailable. No overwrite files were deleted."
+            )
+        }
+
+        val root = target.requireDeployDirectory()
+        val managedPaths = DeploymentManifestRepository(target.manifestFile)
+            .load()
+            .mapTo(hashSetOf()) { it.normalizedPath }
+
+        var deleted = 0
+        val refused = mutableListOf<String>()
+        for (requested in requestedPaths) {
+            val normalized = PathUtils.normalize(requested)
+            if (normalized == null || normalized != requested || normalized in managedPaths) {
+                refused += requested
+                continue
+            }
+            val file = resolveTargetFile(root, normalized)
+            if (file == null || !file.isFile) {
+                refused += requested
+                continue
+            }
+            if (file.delete()) {
+                deleted++
+                pruneEmptyParents(file.parentFile, root)
+            } else {
+                refused += requested
+            }
+        }
+
+        return OverwriteDeleteResult(
+            deletedCount = deleted,
+            refusedCount = refused.size,
+            message = buildString {
+                append("Deleted $deleted overwrite file(s).")
+                if (refused.isNotEmpty()) {
+                    append(" Skipped ${refused.size} path(s) that are managed, missing, or unsafe.")
+                }
+            }
+        )
+    }
+
+    /** Resolves a normalized, lowercase relative path to the real file, matching case per component. */
+    private fun resolveTargetFile(root: File, normalizedPath: String): File? {
+        var current = root
+        for (part in normalizedPath.split('/')) {
+            if (part.isEmpty() || part == "." || part == "..") return null
+            val match = current.listFiles()
+                ?.firstOrNull { it.name.equals(part, ignoreCase = true) }
+                ?: return null
+            current = match
+        }
+        val canonicalRoot = runCatching { root.canonicalFile }.getOrNull() ?: return null
+        val canonicalFile = runCatching { current.canonicalFile }.getOrNull() ?: return null
+        if (canonicalFile != canonicalRoot && !canonicalFile.toPath().startsWith(canonicalRoot.toPath())) {
+            return null
+        }
+        return current
+    }
+
+    private fun pruneEmptyParents(start: File?, root: File) {
+        val canonicalRoot = runCatching { root.canonicalFile }.getOrNull() ?: return
+        var current = start
+        while (current != null && runCatching { current.canonicalFile }.getOrNull() != canonicalRoot) {
+            val children = current.listFiles() ?: return
+            if (children.isNotEmpty()) return
+            if (!current.delete()) return
+            current = current.parentFile
+        }
     }
 
 

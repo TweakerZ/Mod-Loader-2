@@ -179,6 +179,12 @@ internal class DashboardActionBindings(
             onCloseFullscreenPanel = fullscreenPanelActionWorkflowController::closeFullscreenPanel,
             onOpenOverwriteFolder = overwriteActionWorkflowController::openOverwriteFolder,
             onCloseOverwriteFolder = overwriteActionWorkflowController::closeOverwriteFolder,
+            onDeleteOverwriteEntry = overwriteActionWorkflowController::deleteOverwriteFile,
+            onDeleteAllOverwrite = {
+                overwriteActionWorkflowController.deleteAllOverwriteFiles(
+                    state.overwriteEntries.map { it.normalizedPath }
+                )
+            },
             onBuildResolvedDataGraph = developerToolsWorkflowController::buildResolvedDataGraph,
             onBuildDeploymentPlan = deploymentActionWorkflowController::buildDeployPlan,
             onVerifyManagedContent = verifyManagedContent,

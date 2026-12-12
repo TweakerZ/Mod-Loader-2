@@ -44,7 +44,7 @@
 
     <!-- Delete dialog -->
     <string name="delete_title">Eliminar mod</string>
-    <string name="delete_body">¿Seguro que quieres eliminar \'%1$s\'?\n\nEsto eliminará permanentemente esta carpeta de mod instalada de Mod Loader 2.\n\nEjecuta Desplegar después para quitar sus archivos desplegados de la carpeta Data del juego seleccionado.</string>
+    <string name="delete_body">¿Seguro que quieres eliminar \'%1$s\'?\n\nEsto eliminará permanentemente esta carpeta de mod instalada de Mod Loader 2.\n\nDesplegar se ejecuta automáticamente para quitar sus archivos desplegados de la carpeta Data del juego seleccionado.</string>
     <string name="btn_delete">Eliminar</string>
 
     <!-- Mods card -->
