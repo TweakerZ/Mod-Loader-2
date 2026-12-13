@@ -12,6 +12,60 @@ import java.nio.file.StandardCopyOption
 
 class PreparedArchiveInstallerTest {
     @Test
+    fun `fomod destination keeps the authored case in the installed mod`() {
+        withFixture("fomod-case") { fixture ->
+            val sessionRoot = File(fixture.root, "prepared-session").apply { check(mkdirs()) }
+            val installRoot = File(sessionRoot, "content").apply { check(mkdirs()) }
+            File(installRoot, "Textures/Body.dds").apply {
+                requireNotNull(parentFile).mkdirs()
+                writeText("dds")
+            }
+
+            val prepared = PreparedArchiveInstall(
+                archivePath = File(sessionRoot.parentFile, "Example.zip").absolutePath,
+                archiveName = "Example.zip",
+                modName = "Example",
+                sessionRootPath = sessionRoot.absolutePath,
+                extractedRootPath = installRoot.absolutePath,
+                installRootPath = installRoot.absolutePath,
+                plan = InstallerPlan(
+                    installerType = InstallerType.FOMOD,
+                    displayName = "Example",
+                    rootPath = installRoot.absolutePath,
+                    groups = listOf(
+                        InstallerGroup(
+                            id = "main",
+                            name = "Main",
+                            type = InstallerGroupType.SELECT_ANY,
+                            options = listOf(
+                                InstallerOption(
+                                    id = "main",
+                                    name = "Main",
+                                    sourcePath = "Textures/Body.dds",
+                                    required = true,
+                                    files = listOf(
+                                        InstallerFile(
+                                            source = "Textures/Body.dds",
+                                            destination = "Textures/Body.dds"
+                                        )
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+
+            val result = installer(fixture).finalizeInstall(
+                prepared = prepared,
+                selection = InstallerSelection(selectedOptionIds = emptySet())
+            )
+
+            assertTrue(File(result, "Textures/Body.dds").isFile)
+        }
+    }
+
+    @Test
     fun `successful prepared reinstall replaces the installed mod`() {
         withFixture("successful-reinstall") { fixture ->
             val finalDir = createInstalledMod(

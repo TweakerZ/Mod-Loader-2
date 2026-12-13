@@ -1,5 +1,6 @@
 package com.modloader.engine.conflict
 
+import com.modloader.engine.deploy.deployPathFor
 import com.modloader.engine.model.FileRecord
 import com.modloader.engine.model.Mod
 import com.modloader.engine.model.ModFile
@@ -27,13 +28,54 @@ class ConflictResolver {
                     winningModId = mod.id,
                     winningModName = mod.name,
                     sourceFilePath = sourceFilePath,
-                    hash = modFile.hash
+                    hash = modFile.hash,
+                    deployPath = deployPathFor(modFile.normalizedPath, modFile.originalPath)
                 )
 
                 winningFiles[modFile.normalizedPath] = record
             }
         }
 
-        return winningFiles.values.toList()
+        return canonicalizeDirectoryCase(winningFiles.values.toList())
+    }
+
+    /**
+     * Two mods can spell a shared folder differently (`Textures/` vs `textures/`).
+     * A case-sensitive deploy root would then hold two folders and the game would
+     * only see one. Pick a single spelling per normalized directory, deterministically
+     * (first file in normalized-path order), while each file keeps its own name case.
+     */
+    private fun canonicalizeDirectoryCase(records: List<FileRecord>): List<FileRecord> {
+        val chosenDirectory = HashMap<String, String>()
+        val deployPaths = HashMap<String, String>(records.size)
+
+        for (record in records.sortedBy { it.normalizedPath }) {
+            val normalized = record.normalizedPath.split('/')
+            val deploy = record.deployPath.split('/')
+            if (normalized.size != deploy.size) {
+                deployPaths[record.normalizedPath] = record.deployPath
+                continue
+            }
+
+            val parts = ArrayList<String>(deploy.size)
+            val normalizedDirectory = StringBuilder()
+            for (index in deploy.indices) {
+                if (index == deploy.lastIndex) {
+                    parts.add(deploy[index])
+                } else {
+                    if (normalizedDirectory.isNotEmpty()) normalizedDirectory.append('/')
+                    normalizedDirectory.append(normalized[index])
+                    parts.add(
+                        chosenDirectory.getOrPut(normalizedDirectory.toString()) { deploy[index] }
+                    )
+                }
+            }
+            deployPaths[record.normalizedPath] = parts.joinToString("/")
+        }
+
+        return records.map { record ->
+            val deployPath = deployPaths[record.normalizedPath] ?: record.deployPath
+            if (deployPath == record.deployPath) record else record.copy(deployPath = deployPath)
+        }
     }
 }

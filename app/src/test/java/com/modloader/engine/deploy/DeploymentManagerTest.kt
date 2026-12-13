@@ -197,6 +197,74 @@ class DeploymentManagerTest {
         }
     }
 
+    @Test
+    fun `deploy writes the mod original case and removal deletes it`() {
+        withFixture("mixed-case-path") { fixture ->
+            val source = fixture.sourceFile("mixed case payload", name = "body.dds")
+            val manager = fixture.manager()
+
+            val (records, _) = manager.deploy(
+                oldRecords = emptyList(),
+                newFileRecords = listOf(
+                    FileRecord(
+                        normalizedPath = "textures/pack/body.dds",
+                        winningModId = "fixture-mod",
+                        winningModName = "Fixture Mod",
+                        sourceFilePath = source.absolutePath,
+                        hash = "mixed",
+                        deployPath = "Textures/Pack/Body.dds"
+                    )
+                )
+            )
+
+            val deployed = File(fixture.deployRoot, "Textures/Pack/Body.dds")
+            assertTrue(deployed.isFile)
+            assertEquals("Textures/Pack/Body.dds", records.single().deployPath)
+            assertFalse(File(fixture.deployRoot, "textures/pack/body.dds").exists())
+
+            manager.deploy(oldRecords = records, newFileRecords = emptyList())
+            assertFalse(deployed.exists())
+        }
+    }
+
+    @Test
+    fun `case-only path change rewrites to original case and removes the old target`() {
+        withFixture("case-migration") { fixture ->
+            val source = fixture.sourceFile("payload", name = "body.dds")
+            val oldFile = File(fixture.deployRoot, "textures/pack/body.dds").apply {
+                requireNotNull(parentFile).mkdirs()
+                writeText("payload")
+            }
+            val oldRecord = DeploymentRecord(
+                normalizedPath = "textures/pack/body.dds",
+                winningModId = "fixture-mod",
+                sourceFilePath = source.absolutePath,
+                winningModName = "Fixture Mod",
+                hash = "fixture-hash",
+                deployPath = "textures/pack/body.dds"
+            )
+
+            val (records, result) = fixture.manager().deploy(
+                oldRecords = listOf(oldRecord),
+                newFileRecords = listOf(
+                    FileRecord(
+                        normalizedPath = "textures/pack/body.dds",
+                        winningModId = "fixture-mod",
+                        winningModName = "Fixture Mod",
+                        sourceFilePath = source.absolutePath,
+                        hash = "fixture-hash",
+                        deployPath = "Textures/Pack/Body.dds"
+                    )
+                )
+            )
+
+            assertEquals(1, result.updateCount)
+            assertFalse(oldFile.exists())
+            assertTrue(File(fixture.deployRoot, "Textures/Pack/Body.dds").isFile)
+            assertEquals("Textures/Pack/Body.dds", records.single().deployPath)
+        }
+    }
+
     private fun expectStorageFailure(action: () -> Unit) {
         try {
             action()

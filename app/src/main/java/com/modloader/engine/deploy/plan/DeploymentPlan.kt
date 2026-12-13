@@ -98,7 +98,9 @@ data class DeploymentPlanOperation(
     val oldRecord: DeploymentRecord?,
     val winningModName: String?,
     val sourceSizeBytes: Long?,
-    val reason: String
+    val reason: String,
+    /** Target-relative path with the mod's original case; used for target sizing/preflight. */
+    val deployPath: String = normalizedPath
 )
 
 private fun DeploymentPlanScope.displayName(): String {

@@ -33,7 +33,8 @@ class DiffEngine {
                 oldRecord != null && newRecord != null -> {
                     val changed = oldRecord.hash != newRecord.hash ||
                             oldRecord.winningModId != newRecord.winningModId ||
-                            oldRecord.sourceFilePath != newRecord.sourceFilePath
+                            oldRecord.sourceFilePath != newRecord.sourceFilePath ||
+                            oldRecord.deployPath != newRecord.deployPath
 
                     if (changed) {
                         changes.add(FileChange.Update(oldRecord, newRecord))

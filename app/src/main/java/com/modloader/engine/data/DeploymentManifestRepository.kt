@@ -16,6 +16,7 @@ class DeploymentManifestRepository(
             val obj = JSONObject()
 
             obj.put("normalizedPath", record.normalizedPath)
+            obj.put("deployPath", record.deployPath)
             obj.put("winningModId", record.winningModId)
             obj.put("sourceFilePath", record.sourceFilePath)
             obj.put("winningModName", record.winningModName)
@@ -58,6 +59,7 @@ class DeploymentManifestRepository(
         for (i in 0 until array.length()) {
             val obj = array.getJSONObject(i)
 
+            val normalizedPath = obj.optString("normalizedPath", "")
             val backupFilePath = if (obj.has("backupFilePath") && !obj.isNull("backupFilePath")) {
                 obj.optString("backupFilePath").ifBlank { null }
             } else {
@@ -75,7 +77,7 @@ class DeploymentManifestRepository(
 
             results.add(
                 DeploymentRecord(
-                    normalizedPath = obj.optString("normalizedPath", ""),
+                    normalizedPath = normalizedPath,
                     winningModId = obj.optString("winningModId", ""),
                     sourceFilePath = obj.optString("sourceFilePath", ""),
                     winningModName = obj.optString(
@@ -89,7 +91,8 @@ class DeploymentManifestRepository(
                         false
                     ),
                     backupFilePath = backupFilePath,
-                    backupCreatedAtEpochMillis = backupCreatedAtEpochMillis
+                    backupCreatedAtEpochMillis = backupCreatedAtEpochMillis,
+                    deployPath = obj.optString("deployPath", normalizedPath)
                 )
             )
         }

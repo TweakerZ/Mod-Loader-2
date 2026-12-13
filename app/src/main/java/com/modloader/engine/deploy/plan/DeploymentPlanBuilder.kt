@@ -32,7 +32,8 @@ class DeploymentPlanBuilder {
                             oldRecord = null,
                             winningModName = newRecord.winningModName,
                             sourceSizeBytes = getSourceSize(newRecord),
-                            reason = "File is newly provided by the current resolved mod list."
+                            reason = "File is newly provided by the current resolved mod list.",
+                            deployPath = newRecord.deployPath
                         )
                     )
                 }
@@ -60,7 +61,8 @@ class DeploymentPlanBuilder {
                             oldRecord = oldRecord,
                             winningModName = oldRecord.winningModName,
                             sourceSizeBytes = null,
-                            reason = reason
+                            reason = reason,
+                            deployPath = oldRecord.deployPath
                         )
                     )
                 }
@@ -74,7 +76,8 @@ class DeploymentPlanBuilder {
                             oldRecord = oldRecord,
                             winningModName = newRecord.winningModName,
                             sourceSizeBytes = getSourceSize(newRecord),
-                            reason = buildUpdateReason(oldRecord, newRecord)
+                            reason = buildUpdateReason(oldRecord, newRecord),
+                            deployPath = newRecord.deployPath
                         )
                     )
                 }
@@ -113,7 +116,8 @@ class DeploymentPlanBuilder {
                             oldRecord = null,
                             winningModName = newRecord.winningModName,
                             sourceSizeBytes = getSourceSize(newRecord),
-                            reason = "File is newly provided by the current resolved mod list."
+                            reason = "File is newly provided by the current resolved mod list.",
+                            deployPath = newRecord.deployPath
                         )
                     )
                 }
@@ -127,7 +131,8 @@ class DeploymentPlanBuilder {
                             oldRecord = oldRecord,
                             winningModName = newRecord.winningModName,
                             sourceSizeBytes = getSourceSize(newRecord),
-                            reason = "Full redeploy would rewrite this current winning file."
+                            reason = "Full redeploy would rewrite this current winning file.",
+                            deployPath = newRecord.deployPath
                         )
                     )
                 }
@@ -155,7 +160,8 @@ class DeploymentPlanBuilder {
                             oldRecord = oldRecord,
                             winningModName = oldRecord.winningModName,
                             sourceSizeBytes = null,
-                            reason = reason
+                            reason = reason,
+                            deployPath = oldRecord.deployPath
                         )
                     )
                 }
@@ -174,7 +180,8 @@ class DeploymentPlanBuilder {
     ): Boolean {
         return oldRecord.hash != newRecord.hash ||
                 oldRecord.winningModId != newRecord.winningModId ||
-                oldRecord.sourceFilePath != newRecord.sourceFilePath
+                oldRecord.sourceFilePath != newRecord.sourceFilePath ||
+                oldRecord.deployPath != newRecord.deployPath
     }
 
     private fun buildUpdateReason(
@@ -193,6 +200,10 @@ class DeploymentPlanBuilder {
 
         if (oldRecord.sourceFilePath != newRecord.sourceFilePath) {
             reasons.add("source file changed")
+        }
+
+        if (oldRecord.deployPath != newRecord.deployPath) {
+            reasons.add("target path case changed")
         }
 
         return if (reasons.isEmpty()) {

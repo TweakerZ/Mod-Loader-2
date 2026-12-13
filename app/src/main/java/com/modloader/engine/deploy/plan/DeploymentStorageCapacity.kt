@@ -47,7 +47,7 @@ internal object DeploymentStorageCapacity {
                         copies.add(operation.newRecord?.let { size(File(it.sourceFilePath)) })
                         if (operation.oldRecord == null) {
                             val originalSize = try {
-                                size(DirectPathValidator().resolveContainedChild(directory.path, operation.normalizedPath), missingIsZero = true)
+                                size(DirectPathValidator().resolveContainedChild(directory.path, operation.deployPath), missingIsZero = true)
                             } catch (_: Exception) { null }
                             // First adoption backs up even an identical existing target. Existing backups are not copied again.
                             if (originalSize != 0L) backups.add(originalSize)

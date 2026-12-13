@@ -68,7 +68,8 @@ class DeploymentManager(
                 winningModId = it.winningModId,
                 winningModName = it.winningModName,
                 sourceFilePath = it.sourceFilePath,
-                hash = it.hash
+                hash = it.hash,
+                deployPath = it.deployPath
             )
         }
 
@@ -159,7 +160,7 @@ class DeploymentManager(
             throw IOException("Source file missing during deployment: ${record.sourceFilePath}")
         }
 
-        val targetFile = resolveInsideDeployRoot(record.normalizedPath)
+        val targetFile = resolveInsideDeployRoot(record.deployPath)
         targetFile.parentFile?.mkdirs()
 
         val backupInfo = when {
@@ -201,10 +202,27 @@ class DeploymentManager(
             sourceFile.copyTo(targetFile, overwrite = true)
         }
 
+        // A case-only path change (for example a file deployed lowercase by an
+        // older ML2) would otherwise leave the old spelling behind as a duplicate.
+        removeStaleCasePath(oldRecord, targetFile)
+
         return record.toDeploymentRecord(
             preservedBackupRecord = oldRecord,
             newBackupInfo = backupInfo
         )
+    }
+
+    private fun removeStaleCasePath(oldRecord: DeploymentRecord?, newTargetFile: File) {
+        val oldDeployPath = oldRecord?.deployPath ?: return
+        val oldTarget = runCatching { resolveInsideDeployRoot(oldDeployPath) }.getOrNull() ?: return
+        if (oldTarget.path == newTargetFile.path) return
+        if (!oldTarget.exists() || !oldTarget.isFile) return
+        val oldCanonical = runCatching { oldTarget.canonicalPath }.getOrNull()
+        val newCanonical = runCatching { newTargetFile.canonicalPath }.getOrNull()
+        if (oldCanonical != null && oldCanonical == newCanonical) return
+        if (oldTarget.delete()) {
+            cleanupEmptyParents(oldTarget)
+        }
     }
 
     private fun filesHaveSameContent(
@@ -259,7 +277,7 @@ class DeploymentManager(
     }
 
     private fun restoreBackupOrDeleteTarget(record: DeploymentRecord): Boolean {
-        val targetFile = resolveInsideDeployRoot(record.normalizedPath)
+        val targetFile = resolveInsideDeployRoot(record.deployPath)
 
         val backupPath = record.backupFilePath
         if (backupPath.isNullOrBlank()) {
@@ -330,7 +348,8 @@ class DeploymentManager(
             hadPreExistingTargetFile = backupFilePath != null ||
                     preservedBackupRecord?.hadPreExistingTargetFile == true,
             backupFilePath = backupFilePath,
-            backupCreatedAtEpochMillis = backupCreatedAt
+            backupCreatedAtEpochMillis = backupCreatedAt,
+            deployPath = deployPath
         )
     }
 
