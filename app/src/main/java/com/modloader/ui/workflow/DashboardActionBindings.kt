@@ -224,6 +224,9 @@ internal class DashboardActionBindings(
             onRequestForceFullRedeploy = {
                 state.showForceFullRedeployConfirmDialog = true
             },
+            onFixFileCase = {
+                state.showForceFullRedeployConfirmDialog = true
+            },
             onConfirmForceFullRedeploy = {
                 state.showForceFullRedeployConfirmDialog = false
                 deploymentActionWorkflowController.forceFullRedeploy()

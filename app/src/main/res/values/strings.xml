@@ -26,6 +26,8 @@
     <string name="settings_mod_storage">Mod storage</string>
     <string name="settings_app_storage">App storage</string>
     <string name="btn_change_mod_storage">Change mod storage folder</string>
+    <string name="btn_fix_file_case">Fix file/folder case</string>
+    <string name="fix_case_note">Runs a full redeploy that rewrites managed files with each mod\'s original folder and file casing. Manually installed files are kept. Use this if Nemesis or another tool cannot find files.</string>
     <string name="recovery_details_title">Recovery Details</string>
     <string name="btn_close">Close</string>
     <string name="default_folder_title">Choose Folder</string>
@@ -39,7 +41,7 @@
 
     <!-- Force redeploy -->
     <string name="force_redeploy_title">Force Full Redeploy</string>
-    <string name="force_redeploy_body">This will rewrite every currently managed file for this profile.\n\nIt will not intentionally delete unmanaged files, but it can replace files already managed by Mod Loader 2.\n\nThis is not a repair for an interrupted operation. ML2 blocks it while an earlier deployment or installation still needs recovery.</string>
+    <string name="force_redeploy_body">This will rewrite every currently managed file for this profile, including restoring each file\'s original folder and file case.\n\nIt will not intentionally delete unmanaged (hand-installed) files, but it can replace files already managed by Mod Loader 2.\n\nThis is not a repair for an interrupted operation. ML2 blocks it while an earlier deployment or installation still needs recovery.</string>
     <string name="btn_run_full_redeploy">Run Full Redeploy</string>
 
     <!-- Delete dialog -->

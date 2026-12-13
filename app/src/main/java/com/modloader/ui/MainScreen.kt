@@ -236,6 +236,7 @@ data class DashboardActions(
     val onRequestForceFullRedeploy: () -> Unit = {},
     val onConfirmForceFullRedeploy: () -> Unit = {},
     val onCancelForceFullRedeploy: () -> Unit = {},
+    val onFixFileCase: () -> Unit = {},
     val onRequestAllFilesAccess: () -> Unit = {},
     val onOpenStagingFolderPicker: () -> Unit = {},
     val onDismissStagingFolderSetup: () -> Unit = {},
@@ -448,6 +449,21 @@ private fun MainDashboardScreen(
             onClick = {
                 settingsVisible = false
                 actions.onOpenStagingFolderPicker()
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Text(
+            text = stringResource(R.string.fix_case_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Ml2Buttons.Secondary(
+            text = stringResource(R.string.btn_fix_file_case),
+            onClick = {
+                settingsVisible = false
+                actions.onFixFileCase()
             },
             modifier = Modifier.fillMaxWidth()
         )

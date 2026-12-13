@@ -23,6 +23,8 @@
     <string name="settings_mod_storage">模组存储</string>
     <string name="settings_app_storage">应用存储</string>
     <string name="btn_change_mod_storage">更改模组存储文件夹</string>
+    <string name="btn_fix_file_case">修正文件/文件夹大小写</string>
+    <string name="fix_case_note">执行完整重新部署，按每个模组原本的文件夹和文件大小写重写受管理的文件。手动安装的文件会保留。如果 Nemesis 或其他工具找不到文件，请使用此功能。</string>
     <string name="recovery_details_title">恢复详情</string>
     <string name="btn_close">关闭</string>
     <string name="default_folder_title">选择文件夹</string>

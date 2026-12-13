@@ -23,6 +23,8 @@
     <string name="settings_mod_storage">MOD ストレージ</string>
     <string name="settings_app_storage">アプリのストレージ</string>
     <string name="btn_change_mod_storage">MOD ストレージフォルダを変更</string>
+    <string name="btn_fix_file_case">ファイル/フォルダの大文字小文字を修正</string>
+    <string name="fix_case_note">管理対象ファイルを各 MOD 本来のフォルダ名・ファイル名の大文字小文字で書き直す完全な再展開を実行します。手動でインストールしたファイルは保持されます。Nemesis などのツールがファイルを見つけられない場合に使用してください。</string>
     <string name="recovery_details_title">復元の詳細</string>
     <string name="btn_close">閉じる</string>
     <string name="default_folder_title">フォルダを選択</string>

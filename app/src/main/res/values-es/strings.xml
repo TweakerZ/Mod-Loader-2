@@ -26,6 +26,8 @@
     <string name="settings_mod_storage">Almacenamiento de mods</string>
     <string name="settings_app_storage">Almacenamiento de la app</string>
     <string name="btn_change_mod_storage">Cambiar carpeta de almacenamiento de mods</string>
+    <string name="btn_fix_file_case">Corregir mayúsculas de archivos/carpetas</string>
+    <string name="fix_case_note">Ejecuta un despliegue completo que reescribe los archivos gestionados con las mayúsculas y minúsculas originales de cada mod. Los archivos instalados manualmente se conservan. Úsalo si Nemesis u otra herramienta no encuentra archivos.</string>
     <string name="recovery_details_title">Detalles de recuperación</string>
     <string name="btn_close">Cerrar</string>
     <string name="default_folder_title">Elegir carpeta</string>

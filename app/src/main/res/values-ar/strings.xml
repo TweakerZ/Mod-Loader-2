@@ -26,6 +26,8 @@
     <string name="settings_mod_storage">تخزين الإضافات</string>
     <string name="settings_app_storage">تخزين التطبيق</string>
     <string name="btn_change_mod_storage">تغيير مجلد تخزين الإضافات</string>
+    <string name="btn_fix_file_case">إصلاح حالة الأحرف للملفات والمجلدات</string>
+    <string name="fix_case_note">ينفّذ نشرًا كاملًا يعيد كتابة الملفات المُدارة بأحرف المجلدات والملفات الأصلية لكل إضافة. تُحفظ الملفات المثبّتة يدويًا. استخدمه إذا لم يتمكّن Nemesis أو أداة أخرى من العثور على الملفات.</string>
     <string name="recovery_details_title">تفاصيل الاسترداد</string>
     <string name="btn_close">إغلاق</string>
     <string name="default_folder_title">اختيار مجلد</string>

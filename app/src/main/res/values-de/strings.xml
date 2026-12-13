@@ -23,6 +23,8 @@
     <string name="settings_mod_storage">Mod-Speicher</string>
     <string name="settings_app_storage">App-Speicher</string>
     <string name="btn_change_mod_storage">Mod-Speicherordner ändern</string>
+    <string name="btn_fix_file_case">Groß-/Kleinschreibung korrigieren</string>
+    <string name="fix_case_note">Führt eine vollständige Neubereitstellung aus, die verwaltete Dateien mit der ursprünglichen Ordner- und Dateischreibweise jedes Mods neu schreibt. Manuell installierte Dateien bleiben erhalten. Nötig, wenn Nemesis oder ein anderes Tool Dateien nicht findet.</string>
     <string name="recovery_details_title">Wiederherstellungsdetails</string>
     <string name="btn_close">Schließen</string>
     <string name="default_folder_title">Ordner wählen</string>

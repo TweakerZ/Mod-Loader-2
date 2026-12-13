@@ -23,6 +23,8 @@
     <string name="settings_mod_storage">Stockage des mods</string>
     <string name="settings_app_storage">Stockage de l\'app</string>
     <string name="btn_change_mod_storage">Changer le dossier de stockage des mods</string>
+    <string name="btn_fix_file_case">Corriger la casse des fichiers/dossiers</string>
+    <string name="fix_case_note">Lance un déploiement complet qui réécrit les fichiers gérés avec la casse d\'origine des dossiers et fichiers de chaque mod. Les fichiers installés manuellement sont conservés. À utiliser si Nemesis ou un autre outil ne trouve pas les fichiers.</string>
     <string name="recovery_details_title">Détails de récupération</string>
     <string name="btn_close">Fermer</string>
     <string name="default_folder_title">Choisir un dossier</string>

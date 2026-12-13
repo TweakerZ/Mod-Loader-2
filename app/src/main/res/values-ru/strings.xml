@@ -23,6 +23,8 @@
     <string name="settings_mod_storage">Хранилище модов</string>
     <string name="settings_app_storage">Хранилище приложения</string>
     <string name="btn_change_mod_storage">Изменить папку хранения модов</string>
+    <string name="btn_fix_file_case">Исправить регистр файлов и папок</string>
+    <string name="fix_case_note">Выполняет полное развёртывание: управляемые файлы перезаписываются с исходным регистром папок и файлов каждого мода. Установленные вручную файлы сохраняются. Нужно, если Nemesis или другой инструмент не находит файлы.</string>
     <string name="recovery_details_title">Детали восстановления</string>
     <string name="btn_close">Закрыть</string>
     <string name="default_folder_title">Выбрать папку</string>
