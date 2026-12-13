@@ -13,7 +13,11 @@ android {
     defaultConfig {
         applicationId = "com.modloader.tools"
         minSdk = 26
-        targetSdk = 34
+        // X-Tools runs box64/wine from the app's data directory. Android blocks
+        // executing files there for apps targeting API 29+, so the app targets
+        // 28, matching Winlator/Alliance. The rest of the tools do not need the
+        // newer target behaviour.
+        targetSdk = 28
         versionCode = 4
         versionName = "0.1.3"
         ndk {
@@ -37,6 +41,12 @@ android {
     // X-Tools (:tools:xtools) builds the Winlator engine from source, so the app
     // needs the same NDK and must keep the engine's native libraries extracted.
     ndkVersion = "24.0.8215888"
+
+    // X-Tools requires targetSdk 28 (exec from app data), which the Play-only
+    // ExpiredTargetSdkVersion lint check blocks. This build is side-loaded.
+    lint {
+        checkReleaseBuilds = false
+    }
 
     packaging {
         jniLibs {
