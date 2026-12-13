@@ -40,13 +40,6 @@
             </intent-filter>
         </receiver>
         <receiver
-            android:name="com.fnis.android.LoaderGameReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.modloader.action.CURRENT_GAME" />
-            </intent-filter>
-        </receiver>
-        <receiver
             android:name="com.bodyslide.android.LoaderGameReceiver"
             android:exported="true">
             <intent-filter>

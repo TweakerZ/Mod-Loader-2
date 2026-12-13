@@ -4,6 +4,6 @@ package com.modloader.tools
 enum class ToolsTab(val label: String) {
     LOOT("Loot"),
     BODY("Body"),
-    ANIM("Anim"),
-    RESAVER("ReSaver")
+    RESAVER("ReSaver"),
+    XTOOLS("X-Tools")
 }

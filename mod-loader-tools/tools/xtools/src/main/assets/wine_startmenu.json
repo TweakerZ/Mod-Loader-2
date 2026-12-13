@@ -1,0 +1,55 @@
+[
+    {
+        "name" : "Programs",
+        "children" : [
+            {
+                "name" : "Notepad",
+                "path" : "C:/windows/notepad.exe"
+            }
+        ]
+    },
+    {
+        "name" : "System Tools",
+        "children" : [
+            {
+                "name" : "Computer",
+                "path" : "C:/windows/wfm.exe"
+            },
+            {
+                "name" : "Task Manager",
+                "path" : "C:/windows/system32/taskmgr.exe"
+            },
+            {
+                "name" : "Registry Editor",
+                "path" : "C:/windows/regedit.exe"
+            },
+            {
+                "name" : "Command Prompt",
+                "path" : "C:/windows/system32/cmd.exe"
+            },
+            {
+                "name" : "Wine Configuration",
+                "path" : "C:/windows/system32/winecfg.exe"
+            },
+            {
+                "name" : "Installers",
+                "children" : [
+                    {
+                        "name" : "Wine Mono (.NET Framework)",
+                        "path" : "C:/windows/system32/control.exe",
+                        "cmdArgs" : "appwiz.cpl install_mono",
+                        "iconLocation" : "shell32.dll",
+                        "iconIndex" : -25
+                    },
+                    {
+                        "name" : "Wine Gecko (For HTML Pages)",
+                        "path" : "C:/windows/system32/control.exe",
+                        "cmdArgs" : "appwiz.cpl install_gecko",
+                        "iconLocation" : "shell32.dll",
+                        "iconIndex" : -25
+                    }
+                ]
+            }
+        ]
+    }
+]

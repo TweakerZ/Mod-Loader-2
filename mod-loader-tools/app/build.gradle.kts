@@ -34,6 +34,23 @@ android {
         jvmTarget = "17"
     }
 
+    // X-Tools (:tools:xtools) builds the Winlator engine from source, so the app
+    // needs the same NDK and must keep the engine's native libraries extracted.
+    ndkVersion = "24.0.8215888"
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+        resources {
+            excludes += setOf(
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*"
+            )
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -59,10 +76,10 @@ android {
 
 dependencies {
     implementation(project(":suite"))
-    implementation(project(":tools:anim"))
     implementation(project(":tools:body"))
     implementation(project(":tools:loot"))
     implementation(project(":tools:resaver"))
+    implementation(project(":tools:xtools"))
 
     implementation(platform("androidx.compose:compose-bom:2024.09.00"))
     implementation("androidx.activity:activity-compose:1.9.0")
