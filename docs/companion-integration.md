@@ -32,6 +32,7 @@ package id.
 
 | Tool | Package |
 | --- | --- |
+| Anim Tool | `com.modloader.animtool` |
 | Body Tool | `com.modloader.bodytool` |
 | LOOT | `com.modloader.loot` |
 | ReSaver | `com.skyrimandroid.resaver` |

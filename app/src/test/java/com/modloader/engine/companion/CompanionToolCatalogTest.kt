@@ -12,9 +12,18 @@ class CompanionToolCatalogTest {
     @Test
     fun `catalog uses the short display names`() {
         assertEquals(
-            listOf("Body Tool", "Loot", "ReSaver"),
+            listOf("Anim Tool", "Body Tool", "Loot", "ReSaver"),
             CompanionToolCatalog.tools.map { it.displayName }
         )
+    }
+
+    @Test
+    fun `anim tool launches its renamed namespace activity`() {
+        val tool = CompanionToolCatalog.byId("anim")!!
+
+        assertEquals("com.modloader.animtool", tool.packageName)
+        assertEquals("com.fnis.android.ui.MainActivity", tool.knownActivity)
+        assertNull(tool.launchAction)
     }
 
     @Test

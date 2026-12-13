@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Anim Tool</string>
+    <string name="app_subtitle">Skyrim Android 静的ポート向けの FNIS 動作生成</string>
+
+    <!-- Data folder -->
+    <string name="label_data_folder">Skyrim Data フォルダー</string>
+    <string name="hint_data_folder">meshes/、scripts/、tools/、FNIS.ini を含むフォルダー。</string>
+    <string name="label_zip_output">mod zip 出力フォルダー</string>
+    <string name="hint_zip_output">Skyrim Anim.zip が書き込まれる場所。mod マネージャーのダウンロードまたは mod フォルダーを指定してください。</string>
+    <string name="btn_select">選択</string>
+    <string name="msg_not_selected">未選択</string>
+
+    <!-- Storage -->
+    <string name="storage_checking">ストレージへのアクセスを確認しています…</string>
+    <string name="storage_granted">全ファイルへのアクセスが許可されました。FNIS ファイルは Skyrim Data フォルダーから直接読み取られます。</string>
+    <string name="storage_missing">FNIS ファイルを実際のファイルシステムパスで読み取るには、全ファイルへのアクセスが必要です。</string>
+    <string name="btn_grant_storage">全ファイルへのアクセスを許可</string>
+    <string name="msg_path_unresolved">そのフォルダーのファイルシステムパスを解決できませんでした。システムのファイルアプリを使用するか、パスを手動で入力してください。</string>
+
+    <!-- Manual path fallback -->
+    <string name="dialog_path_title">ファイルシステムパス</string>
+    <string name="dialog_path_message">このピッカーは実際のファイルシステムパスを公開しませんでした。代わりに共有ストレージ上のパスを入力してください。</string>
+    <string name="dialog_path_hint">/storage/emulated/0/Skyrim/Data</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">キャンセル</string>
+
+    <!-- Game selection -->
+    <string name="label_game_source">ゲームのソース</string>
+    <string name="label_game_selection">ゲームの選択</string>
+    <string name="game_source_manual">このアプリで選択済み</string>
+    <string name="game_source_loader">MOD Loader 2: %1$s</string>
+    <string name="game_source_other">MOD Loader 2: %1$s（Skyrim LE が必要）</string>
+    <string name="game_source_stale">MOD Loader 2: %1$s（古い）</string>
+    <string name="game_source_unavailable">MOD Loader 2: %1$s（フォルダーなし）</string>
+    <string name="msg_loader_missing">MOD Loader 2 にゲームフォルダーが設定されていません。Skyrim Data フォルダーを選択してください。</string>
+    <string name="msg_loader_need_access">ゲームフォルダーを見つけるには全ファイルへのアクセスが必要です。</string>
+    <string name="msg_loader_other_game">MOD Loader 2 は %1$s に設定されています。このアプリには Skyrim Legendary Edition が必要です。</string>
+    <string name="msg_loader_stale">MOD Loader 2 のゲームフォルダーは古くなっています。Skyrim Data フォルダーを選択してください。</string>
+    <string name="msg_loader_folder_missing">MOD Loader 2 のゲームフォルダーが見つかりません。Skyrim Data フォルダーを選択してください。</string>
+    <string name="msg_loader_applied">MOD Loader 2 のゲームフォルダーを使用中: %1$s</string>
+    <string name="status_waiting_game_folder">ゲームフォルダーを待っています。</string>
+
+    <!-- Options -->
+    <string name="label_options">生成オプション</string>
+    <string name="label_pscd">Proper Spell Cast Direction (PSCD)</string>
+    <string name="label_instant">即時実行（ヘッドレスモード）</string>
+    <string name="label_ctd">読み込み時 CTD 計算</string>
+
+    <!-- Actions and status -->
+    <string name="btn_generate">動作ファイルを生成</string>
+    <string name="btn_export">mod zip を作成</string>
+    <string name="summary_empty">Skyrim Data フォルダーを待っています。</string>
+    <string name="status_ready">準備完了。</string>
+    <string name="status_loading">FNIS データを読み込んでいます…</string>
+    <string name="status_waiting_access">全ファイルへのアクセスを待っています。</string>
+    <string name="status_generating">動作ファイルを生成しています…</string>
+    <string name="status_generating_file">%1$s を生成しています…</string>
+    <string name="status_building_zip">mod アーカイブを構築しています…</string>
+    <string name="status_complete">生成が完了しました。</string>
+    <string name="status_error">問題が発生しました</string>
+    <string name="msg_no_data_folder">まず Skyrim Data フォルダーを選択してください</string>
+    <string name="msg_generation_complete">生成が完了しました</string>
+    <string name="msg_zip_saved">mod アーカイブを保存しました: %1$s</string>
+    <string name="msg_zip_install">アーカイブを mod ローダーでインストールし、ファイルを展開させてください。</string>
+    <string name="msg_zip_output_folder">mod zip 出力フォルダー: %1$s</string>
+    <string name="msg_zip_output_missing">まず mod zip 出力フォルダーを選択してください。</string>
+    <string name="msg_zip_failed">mod アーカイブを作成できませんでした: %1$s</string>
+    <string name="msg_zip_skipped">未パック: %1$s</string>
+    <string name="msg_no_export_files">パッケージするファイルがありません。まず生成してください。</string>
+    <string name="msg_skipping_patches">無効な %1$d 件のパッチをスキップしています: %2$s</string>
+    <string name="msg_no_fnis_data">FNIS データはまだ読み込まれていません。まず Skyrim Data フォルダーを選択してください。</string>
+    <string name="msg_generation_kept_in_app">ファイルはアプリのストレージに保持されます。mod ローダー用にパッケージする場合は mod zip を作成を使用してください。</string>
+    <string name="msg_warning">警告: %1$s</string>
+    <string name="msg_data_folder">Data フォルダー: %1$s</string>
+    <string name="msg_folder_missing">フォルダーが存在しません: %1$s</string>
+    <string name="msg_picker_failed">フォルダーピッカーを開けませんでした: %1$s</string>
+    <string name="msg_data_loaded">%1$s から FNIS データを読み込みました</string>
+    <string name="msg_ini_write_failed">FNIS.ini を書き込めませんでした: %1$s</string>
+    <string name="label_generated_file">生成済み: %1$s</string>
+    <string name="label_zip_entry">パック済み: %1$s</string>
+    <string name="label_generated_count">%1$d 個のファイルを生成しました · mod zip を作成を押してパッケージしてください</string>
+    <string name="label_generated_skipped">%1$d 個の動作ファイルをスキップしました: 不完全なグラフ。T ポーズを避けるため、既存の動作はそのままにされました。</string>
+    <string name="label_zip_saved">mod アーカイブを保存しました</string>
+
+    <!-- Patches -->
+    <string name="title_patches">パッチ</string>
+    <string name="patches_hint">選択した Data フォルダーの PatchList.txt から読み取ったパッチ定義。</string>
+    <string name="label_patch_count">見つかったパッチ: %1$d</string>
+    <string name="label_patch_enabled">%1$d / %2$d 件有効</string>
+    <string name="label_patch_ctd">CTD: %1$d</string>
+    <string name="label_enabled">有効</string>
+    <string name="empty_no_patches">パッチが読み込まれていません</string>
+    <string name="empty_patches_hint">tools/GenerateFNIS_for_Users/PatchList.txt を含む Skyrim Data フォルダーを選択してください。</string>
+
+    <!-- Settings -->
+    <string name="settings_title">詳細設定</string>
+
+    <!-- Log -->
+    <string name="title_log">生成ログ</string>
+    <string name="log_hint">現在のセッションの出力。</string>
+    <string name="logs_empty">まだ生成は実行されていません。</string>
+    <string name="btn_clear_log">ログを消去</string>
+</resources>

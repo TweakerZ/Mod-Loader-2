@@ -59,6 +59,7 @@ android {
 
 dependencies {
     implementation(project(":suite"))
+    implementation(project(":tools:anim"))
     implementation(project(":tools:body"))
     implementation(project(":tools:loot"))
     implementation(project(":tools:resaver"))
