@@ -116,6 +116,17 @@ class InstallerLayoutAnalyzer {
                 return current
             }
 
+            // A FOMOD packaged under Data/ (Data/fomod/ModuleConfig.xml) is a
+            // common Nexus layout. Descend into Data so the FOMOD is found and
+            // its source paths resolve against Data, not the wrapper above it.
+            val dataWithFomod = dirs.firstOrNull { dir ->
+                dir.name.equals("data", ignoreCase = true) && findFomodConfig(dir) != null
+            }
+            if (dataWithFomod != null) {
+                current = dataWithFomod
+                continue
+            }
+
             if (hasRecognizedGameContent(current)) {
                 return current
             }

@@ -90,6 +90,67 @@ class InstallerLayoutAnalyzerTest {
     }
 
     @Test
+    fun `fomod packaged under Data is detected and uses Data as the root`() {
+        val root = temporary.newFolder("raw-data-fomod")
+        val data = File(root, "Data").apply { mkdirs() }
+        File(data, "fomod").mkdirs()
+        File(data, "fomod/ModuleConfig.xml").writeText(FOMOD_CONFIG)
+        File(data, "meshes").mkdirs()
+        File(data, "meshes/body.nif").writeText("mesh")
+        // Loose metadata beside Data, as in the Dual Sheath Redux archive.
+        File(root, "readme.txt").writeText("notes")
+
+        val contentRoot = InstallerLayoutAnalyzer().resolveContentRoot(root)
+
+        assertEquals(data.canonicalFile, contentRoot.canonicalFile)
+        assertEquals(
+            InstallerType.FOMOD,
+            InstallerLayoutAnalyzer().analyze(contentRoot, "DataFomod").installerType
+        )
+    }
+
+    @Test
+    fun `fomod under a wrapper folder's Data is detected`() {
+        val root = temporary.newFolder("raw-wrapper-data-fomod")
+        val wrapper = File(root, "Easy Hawt").apply { mkdirs() }
+        val data = File(wrapper, "Data").apply { mkdirs() }
+        File(data, "fomod").mkdirs()
+        File(data, "fomod/ModuleConfig.xml").writeText(FOMOD_CONFIG)
+        File(data, "meshes").mkdirs()
+        File(data, "meshes/body.nif").writeText("mesh")
+
+        val contentRoot = InstallerLayoutAnalyzer().resolveContentRoot(root)
+
+        assertEquals(data.canonicalFile, contentRoot.canonicalFile)
+        assertEquals(
+            InstallerType.FOMOD,
+            InstallerLayoutAnalyzer().analyze(contentRoot, "Wrapper").installerType
+        )
+    }
+
+    private companion object {
+        val FOMOD_CONFIG = """
+            <config>
+              <moduleName>Working</moduleName>
+              <installSteps>
+                <installStep name="Main">
+                  <optionalFileGroups>
+                    <group name="Main" type="SelectExactlyOne">
+                      <plugins>
+                        <plugin name="Core">
+                          <files><folder source="meshes" destination="" /></files>
+                          <typeDescriptor><type name="Required" /></typeDescriptor>
+                        </plugin>
+                      </plugins>
+                    </group>
+                  </optionalFileGroups>
+                </installStep>
+              </installSteps>
+            </config>
+        """.trimIndent()
+    }
+
+    @Test
     fun `a wrapper folder beside loose files is still peeled`() {
         val root = File(temporary.root, "raw")
         val wrapper = File(root, "My Mod")
