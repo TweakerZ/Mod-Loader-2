@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Alliance</string>
+    <string name="app_name">X-Tools</string>
     <string name="run">Run</string>
     <string name="edit">Edit</string>
     <string name="remove">Remove</string>
@@ -369,4 +369,55 @@
     <string name="present_mode">Present Mode</string>
     <string name="async_pipeline_creation">Async pipeline creation</string>
     <string name="file_location">File Location</string>
+
+    <!-- X-Tools tab -->
+    <string name="xt_subtitle">Nemesis · behaviour engine</string>
+    <string name="xt_action_run">Run Nemesis</string>
+    <string name="xt_action_desktop">Desktop</string>
+    <string name="xt_action_logs">View logs</string>
+    <string name="xt_source_ml2">Set by MOD Loader 2</string>
+    <string name="xt_source_settings">Set in advanced settings</string>
+    <string name="xt_busy_working">Working</string>
+    <string name="xt_busy_preparing">Preparing engine files</string>
+    <string name="xt_busy_installing">Installing %1$d%%</string>
+    <string name="xt_status_engine_missing">Engine not unpacked</string>
+    <string name="xt_status_nemesis_missing">Nemesis not found</string>
+    <string name="xt_status_game_missing">Game folder not set</string>
+    <string name="xt_status_ready">Ready</string>
+    <string name="xt_status_engine_missing_body">The engine unpacks from the app\'s own files on the next run. With the clear option on, this is the normal state between runs.</string>
+    <string name="xt_status_nemesis_missing_body">Expected %1$s in the game\'s Data folder or under %2$s/profiles. Point the folders in advanced settings.</string>
+    <string name="xt_status_game_missing_body">MOD Loader 2 has not given a game folder and none is set. Open advanced settings.</string>
+    <string name="xt_status_ready_body">Run Nemesis. It writes its output straight into the game folder, so a run is finished when the engine closes.</string>
+    <string name="xt_permission_title">Storage access needed</string>
+    <string name="xt_permission_body">The tools live in the MOD Loader 2 folders and their output is written next to the game. Grant all-files access and come back.</string>
+    <string name="xt_grant_access">Grant access</string>
+    <string name="xt_game_selection">Game selection</string>
+    <string name="xt_row_game">Game</string>
+    <string name="xt_row_source">Source</string>
+    <string name="xt_row_game_folder">Game folder</string>
+    <string name="xt_not_found">Not found</string>
+    <string name="xt_game_folder_support">MOD Loader 2 supplies this folder. Switch games there, then reopen X-Tools.</string>
+    <string name="xt_section_tool">Tool</string>
+    <string name="xt_row_folder">Folder</string>
+    <string name="xt_row_writes_to">Writes to</string>
+    <string name="xt_settings">Advanced settings</string>
+    <string name="xt_game_root_support">Read from MOD Loader 2\'s profile state until changed here.</string>
+    <string name="xt_ml2_folder">MOD Loader 2 folder</string>
+    <string name="xt_ml2_folder_support">Where the profiles and staged mods are read from.</string>
+    <string name="xt_use_detected">Use detected folders</string>
+    <string name="xt_engine_files">Engine files</string>
+    <string name="xt_row_unpacked">Unpacked</string>
+    <string name="xt_clear_after_run">Clear after each run</string>
+    <string name="xt_clear_after_run_body">Removes the unpacked engine, the Wine prefix and the container when a run ends. The next run unpacks again and rebuilds the prefix.</string>
+    <string name="xt_delete_engine">Delete engine files</string>
+    <string name="xt_engine_note">Nemesis writes into the game folder, so its output is kept. Wine settings and any game saves stored in the prefix are removed with it.</string>
+    <string name="xt_delete_title">Delete engine files?</string>
+    <string name="xt_delete_body">This removes the unpacked engine, the Wine prefix and the container, about %1$s. Nemesis output in the game folder is kept. Wine settings and any game saves stored in the prefix are lost, and the next run unpacks the engine again.</string>
+    <string name="xt_delete">Delete</string>
+    <string name="xt_cancel">Cancel</string>
+    <string name="xt_log">Log</string>
+    <string name="xt_close">Close</string>
+    <string name="xt_nothing_unpacked">Nothing unpacked</string>
+    <string name="xt_keyboard">Keyboard</string>
+    <string name="xt_exit">Exit</string>
 </resources>

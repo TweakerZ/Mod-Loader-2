@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Winlator</string>
+    <string name="app_name">X-Tools</string>
     <string name="run">Запустить</string>
     <string name="edit">Редактировать</string>
     <string name="remove">Удалить</string>
@@ -303,4 +303,55 @@
     <string name="present_mode">Режим презентации</string>
     <string name="async_pipeline_creation">Асинхронное создание конвейера</string>
     <string name="file_location">Расположение файла</string>
+
+    <!-- X-Tools tab -->
+    <string name="xt_subtitle">Nemesis · движок поведения</string>
+    <string name="xt_action_run">Запустить Nemesis</string>
+    <string name="xt_action_desktop">Рабочий стол</string>
+    <string name="xt_action_logs">Журнал</string>
+    <string name="xt_source_ml2">Задан MOD Loader 2</string>
+    <string name="xt_source_settings">Задан в расширенных настройках</string>
+    <string name="xt_busy_working">Работа…</string>
+    <string name="xt_busy_preparing">Подготовка файлов движка</string>
+    <string name="xt_busy_installing">Установка %1$d%%</string>
+    <string name="xt_status_engine_missing">Движок не распакован</string>
+    <string name="xt_status_nemesis_missing">Nemesis не найден</string>
+    <string name="xt_status_game_missing">Папка игры не задана</string>
+    <string name="xt_status_ready">Готово</string>
+    <string name="xt_status_engine_missing_body">Движок распакуется из файлов приложения при следующем запуске. С включённой очисткой это обычное состояние между запусками.</string>
+    <string name="xt_status_nemesis_missing_body">Ожидался %1$s в папке Data игры или в %2$s/profiles. Укажите папки в расширенных настройках.</string>
+    <string name="xt_status_game_missing_body">MOD Loader 2 не передал папку игры, и она не задана. Откройте расширенные настройки.</string>
+    <string name="xt_status_ready_body">Запустите Nemesis. Он пишет результат прямо в папку игры, поэтому запуск завершается при закрытии движка.</string>
+    <string name="xt_permission_title">Нужен доступ к хранилищу</string>
+    <string name="xt_permission_body">Инструменты находятся в папках MOD Loader 2, а результат пишется рядом с игрой. Дайте доступ ко всем файлам и вернитесь.</string>
+    <string name="xt_grant_access">Предоставить доступ</string>
+    <string name="xt_game_selection">Выбор игры</string>
+    <string name="xt_row_game">Игра</string>
+    <string name="xt_row_source">Источник</string>
+    <string name="xt_row_game_folder">Папка игры</string>
+    <string name="xt_not_found">Не найдена</string>
+    <string name="xt_game_folder_support">Эту папку задаёт MOD Loader 2. Смените игру там и снова откройте X-Tools.</string>
+    <string name="xt_section_tool">Инструмент</string>
+    <string name="xt_row_folder">Папка</string>
+    <string name="xt_row_writes_to">Пишет в</string>
+    <string name="xt_settings">Расширенные настройки</string>
+    <string name="xt_game_root_support">Читается из состояния профилей MOD Loader 2, пока не изменено здесь.</string>
+    <string name="xt_ml2_folder">Папка MOD Loader 2</string>
+    <string name="xt_ml2_folder_support">Откуда читаются профили и подготовленные моды.</string>
+    <string name="xt_use_detected">Использовать найденные папки</string>
+    <string name="xt_engine_files">Файлы движка</string>
+    <string name="xt_row_unpacked">Распаковано</string>
+    <string name="xt_clear_after_run">Очищать после каждого запуска</string>
+    <string name="xt_clear_after_run_body">Удаляет распакованный движок, префикс Wine и контейнер по завершении запуска. Следующий запуск снова распакует движок и пересоберёт префикс.</string>
+    <string name="xt_delete_engine">Удалить файлы движка</string>
+    <string name="xt_engine_note">Nemesis пишет в папку игры, поэтому его результат сохраняется. Настройки Wine и сохранения игры в префиксе удаляются вместе с ним.</string>
+    <string name="xt_delete_title">Удалить файлы движка?</string>
+    <string name="xt_delete_body">Это удалит распакованный движок, префикс Wine и контейнер, примерно %1$s. Результат Nemesis в папке игры сохранится. Настройки Wine и сохранения игры в префиксе будут потеряны, а следующий запуск снова распакует движок.</string>
+    <string name="xt_delete">Удалить</string>
+    <string name="xt_cancel">Отмена</string>
+    <string name="xt_log">Журнал</string>
+    <string name="xt_close">Закрыть</string>
+    <string name="xt_nothing_unpacked">Ничего не распаковано</string>
+    <string name="xt_keyboard">Клавиатура</string>
+    <string name="xt_exit">Выход</string>
 </resources>

@@ -11,10 +11,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.modloader.xtools.R
 import com.skyrimsuite.ui.SuiteDangerButton
 import com.skyrimsuite.ui.SuiteSecondaryButton
 import com.skyrimsuite.ui.theme.SuiteTheme
@@ -69,12 +71,12 @@ private fun FooterBody(onKeyboard: () -> Unit, onExit: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             SuiteSecondaryButton(
-                text = "Keyboard",
+                text = stringResource(R.string.xt_keyboard),
                 onClick = onKeyboard,
                 modifier = Modifier.weight(1f)
             )
             SuiteDangerButton(
-                text = "Exit",
+                text = stringResource(R.string.xt_exit),
                 onClick = onExit,
                 modifier = Modifier.weight(1f)
             )

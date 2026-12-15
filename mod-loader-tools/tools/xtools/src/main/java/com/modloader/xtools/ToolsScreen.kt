@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.modloader.xtools.core.AppSettings
@@ -73,7 +74,7 @@ fun ToolsScreen(
     val log = remember { mutableStateListOf<String>() }
 
     var gameRoot by remember { mutableStateOf<File?>(null) }
-    var gameSource by remember { mutableStateOf("Set by MOD Loader 2") }
+    var gameSource by remember { mutableStateOf("") }
     var modLoaderDir by remember { mutableStateOf(ModRoots.defaultModLoader) }
     var nemesis by remember { mutableStateOf<File?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -107,8 +108,9 @@ fun ToolsScreen(
             nemesis = found.nemesis
             modLoaderDir = ModRoots.modLoader(context)
             engineReady = EngineInstaller.isRootfsReady(context)
-            gameSource = if (AppSettings.gameRoot(context) != null) "Set in advanced settings"
-            else "Set by MOD Loader 2"
+            gameSource = if (AppSettings.gameRoot(context) != null)
+                context.getString(R.string.xt_source_settings)
+            else context.getString(R.string.xt_source_ml2)
 
             say(
                 when {
@@ -214,7 +216,7 @@ fun ToolsScreen(
                 engineReady = EngineInstaller.isRootfsReady(activity)
                 engineBytes = withContext(Dispatchers.IO) { EngineInstaller.rootfsSize(activity) }
                 say(
-                    if (ok) "Engine files deleted, ${formatBytes(before)} freed"
+                    if (ok) "Engine files deleted, ${formatBytes(context, before)} freed"
                     else "Could not delete the engine files"
                 )
             }
@@ -307,44 +309,41 @@ fun ToolsScreen(
     }
 
     val busyText = when {
-        installPercent == null -> if (busy) "Working" else ""
-        installPercent!! < 0 -> "Preparing engine files"
-        else -> "Installing ${installPercent}%"
+        installPercent == null -> if (busy) stringResource(R.string.xt_busy_working) else ""
+        installPercent!! < 0 -> stringResource(R.string.xt_busy_preparing)
+        else -> stringResource(R.string.xt_busy_installing, installPercent!!)
     }
 
     val statusTitle = when {
-        !engineReady -> "Engine not unpacked"
-        nemesis == null -> "Nemesis not found"
-        gameRoot == null -> "Game folder not set"
-        else -> "Ready"
+        !engineReady -> stringResource(R.string.xt_status_engine_missing)
+        nemesis == null -> stringResource(R.string.xt_status_nemesis_missing)
+        gameRoot == null -> stringResource(R.string.xt_status_game_missing)
+        else -> stringResource(R.string.xt_status_ready)
     }
 
     val statusBody = when {
-        !engineReady ->
-            "The engine unpacks from the app's own files on the next run. With the clear " +
-                "option on, this is the normal state between runs."
-        nemesis == null ->
-            "Expected ${ToolLocator.NEMESIS_EXE} in the game's Data folder or under " +
-                "${modLoaderDir.absolutePath}/profiles. Point the folders in advanced settings."
-        gameRoot == null ->
-            "MOD Loader 2 has not given a game folder and none is set. Open advanced settings."
-        else ->
-            "Run Nemesis. It writes its output straight into the game folder, so a run is " +
-                "finished when the engine closes."
+        !engineReady -> stringResource(R.string.xt_status_engine_missing_body)
+        nemesis == null -> stringResource(
+            R.string.xt_status_nemesis_missing_body,
+            ToolLocator.NEMESIS_EXE,
+            "${modLoaderDir.absolutePath}/profiles"
+        )
+        gameRoot == null -> stringResource(R.string.xt_status_game_missing_body)
+        else -> stringResource(R.string.xt_status_ready_body)
     }
 
     SuiteScreen(
-        title = appTitle ?: "X-Tools",
-        subtitle = "Nemesis · behaviour engine",
+        title = appTitle ?: stringResource(R.string.app_name),
+        subtitle = stringResource(R.string.xt_subtitle),
         onSettings = { settingsOpen = true },
         primaryAction = SuiteBarAction(
-            label = "Run Nemesis",
+            label = stringResource(R.string.xt_action_run),
             onClick = { runNemesis() },
             enabled = nemesis != null && !busy
         ),
         secondaryActions = listOf(
-            SuiteBarAction(label = "Desktop", onClick = { openDesktop() }, enabled = !busy),
-            SuiteBarAction(label = "View logs", onClick = { logOpen = true })
+            SuiteBarAction(label = stringResource(R.string.xt_action_desktop), onClick = { openDesktop() }, enabled = !busy),
+            SuiteBarAction(label = stringResource(R.string.xt_action_logs), onClick = { logOpen = true })
         ),
         busy = busy,
         busyText = busyText,
@@ -352,9 +351,9 @@ fun ToolsScreen(
     ) {
         SuitePermissionNotice(
             granted = storageGranted,
-            title = "Storage access needed",
-            body = "The tools live in the MOD Loader 2 folders and their output is written next to the game. Grant all-files access and come back.",
-            grantLabel = "Grant access",
+            title = stringResource(R.string.xt_permission_title),
+            body = stringResource(R.string.xt_permission_body),
+            grantLabel = stringResource(R.string.xt_grant_access),
             onGrant = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     val allFiles = Intent(
@@ -376,15 +375,15 @@ fun ToolsScreen(
         )
 
         SuiteCard {
-            SuiteSectionHeader(title = "Game selection")
-            SuiteDetailRow("Game", GAME_NAME)
-            SuiteDetailRow("Source", gameSource)
+            SuiteSectionHeader(title = stringResource(R.string.xt_game_selection))
+            SuiteDetailRow(stringResource(R.string.xt_row_game), GAME_NAME)
+            SuiteDetailRow(stringResource(R.string.xt_row_source), gameSource)
             SuitePathRow(
-                title = "Game folder",
+                title = stringResource(R.string.xt_row_game_folder),
                 path = gameRoot?.absolutePath,
                 onChange = null,
-                placeholder = "Not found",
-                supportingText = "MOD Loader 2 supplies this folder. Switch games there, then reopen X-Tools."
+                placeholder = stringResource(R.string.xt_not_found),
+                supportingText = stringResource(R.string.xt_game_folder_support)
             )
         }
 
@@ -399,10 +398,10 @@ fun ToolsScreen(
 
         if (nemesis != null) {
             SuiteCard {
-                SuiteSectionHeader(title = "Tool", subtitle = nemesis!!.name)
-                SuiteDetailRow("Folder", nemesis!!.parentFile?.absolutePath ?: "")
+                SuiteSectionHeader(title = stringResource(R.string.xt_section_tool), subtitle = nemesis!!.name)
+                SuiteDetailRow(stringResource(R.string.xt_row_folder), nemesis!!.parentFile?.absolutePath ?: "")
                 SuiteDetailRow(
-                    "Writes to",
+                    stringResource(R.string.xt_row_writes_to),
                     gameRoot?.let { File(it, "Data").absolutePath }
                         ?: nemesis!!.parentFile?.absolutePath ?: ""
                 )
@@ -412,22 +411,22 @@ fun ToolsScreen(
         SuiteSettingsSheet(
             visible = settingsOpen,
             onDismiss = { settingsOpen = false },
-            title = "Advanced settings"
+            title = stringResource(R.string.xt_settings)
         ) {
             SuitePathRow(
-                title = "Game folder",
+                title = stringResource(R.string.xt_row_game_folder),
                 path = gameRoot?.absolutePath,
                 onChange = { gamePicker.launch(null) },
-                supportingText = "Read from MOD Loader 2's profile state until changed here."
+                supportingText = stringResource(R.string.xt_game_root_support)
             )
             SuitePathRow(
-                title = "MOD Loader 2 folder",
+                title = stringResource(R.string.xt_ml2_folder),
                 path = modLoaderDir.absolutePath,
                 onChange = { modLoaderPicker.launch(null) },
-                supportingText = "Where the profiles and staged mods are read from."
+                supportingText = stringResource(R.string.xt_ml2_folder_support)
             )
             SuiteSecondaryButton(
-                text = "Use detected folders",
+                text = stringResource(R.string.xt_use_detected),
                 onClick = {
                     AppSettings.setGameRoot(context, null)
                     AppSettings.setModLoaderRoot(context, null)
@@ -437,12 +436,11 @@ fun ToolsScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            SuiteSectionHeader(title = "Engine files")
-            SuiteDetailRow("Unpacked", formatBytes(engineBytes))
+            SuiteSectionHeader(title = stringResource(R.string.xt_engine_files))
+            SuiteDetailRow(stringResource(R.string.xt_row_unpacked), formatBytes(context, engineBytes))
             SuiteToggleRow(
-                title = "Clear after each run",
-                subtitle = "Removes the unpacked engine, the Wine prefix and the container when a " +
-                    "run ends. The next run unpacks again and rebuilds the prefix.",
+                title = stringResource(R.string.xt_clear_after_run),
+                subtitle = stringResource(R.string.xt_clear_after_run_body),
                 checked = clearAfterRun,
                 onCheckedChange = { checked ->
                     clearAfterRun = checked
@@ -452,13 +450,12 @@ fun ToolsScreen(
                 enabled = !busy
             )
             SuiteDangerButton(
-                text = "Delete engine files",
+                text = stringResource(R.string.xt_delete_engine),
                 onClick = { deleteOpen = true },
                 enabled = !busy && engineReady
             )
             Text(
-                text = "Nemesis writes into the game folder, so its output is kept. Wine settings " +
-                    "and any game saves stored in the prefix are removed with it.",
+                text = stringResource(R.string.xt_engine_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -466,27 +463,24 @@ fun ToolsScreen(
 
         if (deleteOpen) {
             SuiteAlertDialog(
-                title = "Delete engine files?",
-                body = "This removes the unpacked engine, the Wine prefix and the container, about " +
-                    "${formatBytes(engineBytes)}. Nemesis output in the game folder is kept. " +
-                    "Wine settings and any game saves stored in the prefix are lost, and the next " +
-                    "run unpacks the engine again.",
-                confirmLabel = "Delete",
+                title = stringResource(R.string.xt_delete_title),
+                body = stringResource(R.string.xt_delete_body, formatBytes(context, engineBytes)),
+                confirmLabel = stringResource(R.string.xt_delete),
                 onConfirm = {
                     deleteOpen = false
                     deleteEngine()
                 },
                 onDismiss = { deleteOpen = false },
-                dismissLabel = "Cancel",
+                dismissLabel = stringResource(R.string.xt_cancel),
                 destructive = true
             )
         }
 
         if (logOpen) {
             SuiteLogDialog(
-                title = "Log",
+                title = stringResource(R.string.xt_log),
                 log = log.joinToString("\n"),
-                closeLabel = "Close",
+                closeLabel = stringResource(R.string.xt_close),
                 onDismiss = { logOpen = false }
             )
         }
@@ -514,8 +508,8 @@ private fun hasStorageAccess(context: Context): Boolean =
     }
 
 /** Sizes as the storage settings would show them, not as raw bytes. */
-private fun formatBytes(bytes: Long): String {
-    if (bytes <= 0L) return "Nothing unpacked"
+private fun formatBytes(context: Context, bytes: Long): String {
+    if (bytes <= 0L) return context.getString(R.string.xt_nothing_unpacked)
     val mb = bytes / (1024.0 * 1024.0)
     return if (mb >= 1024.0) {
         String.format(Locale.ENGLISH, "%.2f GB", mb / 1024.0)
