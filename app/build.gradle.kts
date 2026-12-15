@@ -261,4 +261,6 @@ dependencies {
     implementation(libs.commons.compress)
     implementation(libs.xz)
     implementation(libs.junrar)
+    // libarchive (native) decodes 7z BCJ2 folders that commons-compress rejects.
+    implementation("me.zhanghai.android.libarchive:library:1.1.6")
 }
