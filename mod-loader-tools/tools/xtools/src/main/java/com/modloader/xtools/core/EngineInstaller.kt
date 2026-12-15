@@ -16,6 +16,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
+import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
 
@@ -29,6 +30,10 @@ import kotlin.coroutines.resume
 object EngineInstaller {
 
     private const val CONTAINER_NAME = "Alliance"
+    private const val CLEAR_PENDING = "clear-engine-pending"
+
+    /** Serializes the two ways the engine is deleted, so they cannot overlap. */
+    private val clearLock = Any()
 
     /** Winlator screen option. Portrait, 720 wide. */
     const val SCREEN_SIZE = "720x1280"
@@ -46,6 +51,67 @@ object EngineInstaller {
     fun isRootfsReady(context: Context): Boolean {
         val rootFS = RootFS.find(context)
         return rootFS.isValid && rootFS.version >= RootFSInstaller.LATEST_VERSION.toInt()
+    }
+
+    /**
+     * Marks the engine for removal after the current run.
+     *
+     * The delete cannot happen here: the exit path calls
+     * [com.winlator.core.AppUtils.restartApplication], which kills the process
+     * immediately. The next start reads the marker and deletes what it names.
+     */
+    @JvmStatic
+    fun requestClear(context: Context) {
+        runCatching { File(context.filesDir, CLEAR_PENDING).writeText("1") }
+    }
+
+    /** Applies a clear requested by the previous run, if there is one. */
+    @JvmStatic
+    fun applyPendingClear(context: Context): Boolean = synchronized(clearLock) {
+        val pending = File(context.filesDir, CLEAR_PENDING)
+        if (pending.isFile) {
+            pending.delete()
+            removeRootfsLocked(context)
+            true
+        }
+        else false
+    }
+
+    /**
+     * Removes the unpacked rootfs. The Wine prefix and the container live inside
+     * it, so they go with it; the game folder and Nemesis output do not.
+     */
+    @JvmStatic
+    fun removeRootfs(context: Context): Boolean = synchronized(clearLock) {
+        removeRootfsLocked(context)
+    }
+
+    private fun removeRootfsLocked(context: Context): Boolean {
+        // The marker first, so an interrupted delete still forces a fresh unpack.
+        File(context.filesDir, "rootfs-unpacked-" + RootFSInstaller.LATEST_VERSION).delete()
+        val root = RootFS.find(context).rootDir
+        FileUtils.delete(root)
+        return !root.exists()
+    }
+
+    /** Bytes the unpacked engine occupies, counting a linked file only once. */
+    @JvmStatic
+    fun rootfsSize(context: Context): Long {
+        val root = RootFS.find(context).rootDir
+        if (!root.isDirectory) return 0L
+
+        var total = 0L
+        val stack = ArrayDeque<File>()
+        stack.addLast(root)
+
+        while (stack.isNotEmpty()) {
+            val dir = stack.removeLast()
+            dir.listFiles()?.forEach { file ->
+                if (Files.isSymbolicLink(file.toPath())) return@forEach
+                if (file.isDirectory) stack.addLast(file) else if (file.isFile) total += file.length()
+            }
+        }
+        return total
     }
 
     /** Unpacks the root filesystem asset, then rewrites the baked-in paths. */

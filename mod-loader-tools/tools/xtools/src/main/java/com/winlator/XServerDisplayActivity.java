@@ -22,6 +22,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.preference.PreferenceManager;
 
 import com.modloader.xtools.R;
+import com.modloader.xtools.core.AppSettings;
+import com.modloader.xtools.core.EngineInstaller;
 import com.modloader.xtools.ui.EngineFooter;
 import com.winlator.alsaserver.ALSAClient;
 import com.winlator.container.AudioDrivers;
@@ -339,6 +341,10 @@ public class XServerDisplayActivity extends AppCompatActivity {
     private void exit() {
         winHandler.stop();
         if (environment != null) environment.stopEnvironmentComponents();
+
+        // restartApplication kills this process, so the delete is requested
+        // here and performed on the next start, after the guest is gone.
+        if (AppSettings.clearEngineAfterRun(this)) EngineInstaller.requestClear(this);
 
         AppUtils.restartApplication(this);
         ForegroundService.stopSession(this);

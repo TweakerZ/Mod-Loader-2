@@ -32,8 +32,10 @@ import com.modloader.xtools.core.ModRoots
 import com.modloader.xtools.core.PrefixCompact
 import com.modloader.xtools.core.ToolLocator
 import com.modloader.xtools.core.ToolSettings
+import com.skyrimsuite.ui.SuiteAlertDialog
 import com.skyrimsuite.ui.SuiteBarAction
 import com.skyrimsuite.ui.SuiteCard
+import com.skyrimsuite.ui.SuiteDangerButton
 import com.skyrimsuite.ui.SuiteDetailRow
 import com.skyrimsuite.ui.SuiteLogDialog
 import com.skyrimsuite.ui.SuitePathRow
@@ -42,12 +44,14 @@ import com.skyrimsuite.ui.SuiteScreen
 import com.skyrimsuite.ui.SuiteSecondaryButton
 import com.skyrimsuite.ui.SuiteSectionHeader
 import com.skyrimsuite.ui.SuiteSettingsSheet
+import com.skyrimsuite.ui.SuiteToggleRow
 import com.winlator.container.Container
 import com.winlator.core.FileUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Locale
 
 private const val GAME_NAME = "Skyrim Legendary Edition"
 
@@ -77,6 +81,10 @@ fun ToolsScreen(
     var storageGranted by remember { mutableStateOf(hasStorageAccess(context)) }
     var settingsOpen by remember { mutableStateOf(false) }
     var logOpen by remember { mutableStateOf(false) }
+    var engineReady by remember { mutableStateOf(EngineInstaller.isRootfsReady(context)) }
+    var engineBytes by remember { mutableStateOf(0L) }
+    var clearAfterRun by remember { mutableStateOf(AppSettings.clearEngineAfterRun(context)) }
+    var deleteOpen by remember { mutableStateOf(false) }
 
     fun say(line: String) {
         log.add(line)
@@ -98,6 +106,7 @@ fun ToolsScreen(
             gameRoot = found.gameRoot
             nemesis = found.nemesis
             modLoaderDir = ModRoots.modLoader(context)
+            engineReady = EngineInstaller.isRootfsReady(context)
             gameSource = if (AppSettings.gameRoot(context) != null) "Set in advanced settings"
             else "Set by MOD Loader 2"
 
@@ -113,6 +122,9 @@ fun ToolsScreen(
 
     /** Installs the engine on first use and returns the container to launch. */
     suspend fun ensureEngine(): Container? {
+        // A previous run may have asked for the engine to be removed.
+        withContext(Dispatchers.IO) { EngineInstaller.applyPendingClear(activity) }
+
         if (!EngineInstaller.isRootfsReady(activity)) {
             // Unpacking and rewriting the tree takes minutes; do not let the
             // screen sleep and the activity be suspended under it.
@@ -130,6 +142,9 @@ fun ToolsScreen(
                 activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
         }
+
+        engineReady = EngineInstaller.isRootfsReady(activity)
+        engineBytes = withContext(Dispatchers.IO) { EngineInstaller.rootfsSize(activity) }
         return EngineInstaller.ensureContainer(activity)
     }
 
@@ -180,6 +195,28 @@ fun ToolsScreen(
             }
             catch (t: Throwable) {
                 say("Could not open the desktop: ${t.message}")
+            }
+            finally {
+                busy = false
+            }
+        }
+    }
+
+    /** Deletes the unpacked engine, prefix and container, and reports the space back. */
+    fun deleteEngine() {
+        scope.launch {
+            busy = true
+            val before = engineBytes
+            try {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching { EngineInstaller.removeRootfs(activity) }.getOrDefault(false)
+                }
+                engineReady = EngineInstaller.isRootfsReady(activity)
+                engineBytes = withContext(Dispatchers.IO) { EngineInstaller.rootfsSize(activity) }
+                say(
+                    if (ok) "Engine files deleted, ${formatBytes(before)} freed"
+                    else "Could not delete the engine files"
+                )
             }
             finally {
                 busy = false
@@ -238,9 +275,24 @@ fun ToolsScreen(
         // The engine's exit path restarts this app in a fresh process, so this
         // start may be the one that comes back from a run, without an ON_RESUME.
         // Nothing has to be collected: Nemesis writes straight into the game.
-        // Reclaims the space the prefix DLLs duplicate once the prefix exists.
-        // Cheap on every later start: linked files are skipped by inode.
-        launch(Dispatchers.IO) { PrefixCompact.compact(activity) }
+        // A clear requested by that run is applied before the size is read, then
+        // the prefix's duplicate DLLs are reclaimed once the prefix exists.
+        launch {
+            engineBytes = withContext(Dispatchers.IO) {
+                EngineInstaller.applyPendingClear(activity)
+                EngineInstaller.rootfsSize(activity)
+            }
+            engineReady = EngineInstaller.isRootfsReady(activity)
+            withContext(Dispatchers.IO) { PrefixCompact.compact(activity) }
+        }
+    }
+
+    // The sheet reports a size and the stored toggle, so read both when it opens.
+    LaunchedEffect(settingsOpen) {
+        if (settingsOpen) {
+            clearAfterRun = AppSettings.clearEngineAfterRun(context)
+            engineBytes = withContext(Dispatchers.IO) { EngineInstaller.rootfsSize(activity) }
+        }
     }
 
     DisposableEffect(Unit) {
@@ -261,12 +313,16 @@ fun ToolsScreen(
     }
 
     val statusTitle = when {
+        !engineReady -> "Engine not unpacked"
         nemesis == null -> "Nemesis not found"
         gameRoot == null -> "Game folder not set"
         else -> "Ready"
     }
 
     val statusBody = when {
+        !engineReady ->
+            "The engine unpacks from the app's own files on the next run. With the clear " +
+                "option on, this is the normal state between runs."
         nemesis == null ->
             "Expected ${ToolLocator.NEMESIS_EXE} in the game's Data folder or under " +
                 "${modLoaderDir.absolutePath}/profiles. Point the folders in advanced settings."
@@ -328,7 +384,7 @@ fun ToolsScreen(
                 path = gameRoot?.absolutePath,
                 onChange = null,
                 placeholder = "Not found",
-                supportingText = "MOD Loader 2 supplies this folder. Switch games there, then reopen Alliance."
+                supportingText = "MOD Loader 2 supplies this folder. Switch games there, then reopen X-Tools."
             )
         }
 
@@ -380,6 +436,50 @@ fun ToolsScreen(
                 },
                 modifier = Modifier.fillMaxWidth()
             )
+
+            SuiteSectionHeader(title = "Engine files")
+            SuiteDetailRow("Unpacked", formatBytes(engineBytes))
+            SuiteToggleRow(
+                title = "Clear after each run",
+                subtitle = "Removes the unpacked engine, the Wine prefix and the container when a " +
+                    "run ends. The next run unpacks again and rebuilds the prefix.",
+                checked = clearAfterRun,
+                onCheckedChange = { checked ->
+                    clearAfterRun = checked
+                    AppSettings.setClearEngineAfterRun(context, checked)
+                    say(if (checked) "Engine will be cleared after each run" else "Engine will be kept")
+                },
+                enabled = !busy
+            )
+            SuiteDangerButton(
+                text = "Delete engine files",
+                onClick = { deleteOpen = true },
+                enabled = !busy && engineReady
+            )
+            Text(
+                text = "Nemesis writes into the game folder, so its output is kept. Wine settings " +
+                    "and any game saves stored in the prefix are removed with it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        if (deleteOpen) {
+            SuiteAlertDialog(
+                title = "Delete engine files?",
+                body = "This removes the unpacked engine, the Wine prefix and the container, about " +
+                    "${formatBytes(engineBytes)}. Nemesis output in the game folder is kept. " +
+                    "Wine settings and any game saves stored in the prefix are lost, and the next " +
+                    "run unpacks the engine again.",
+                confirmLabel = "Delete",
+                onConfirm = {
+                    deleteOpen = false
+                    deleteEngine()
+                },
+                onDismiss = { deleteOpen = false },
+                dismissLabel = "Cancel",
+                destructive = true
+            )
         }
 
         if (logOpen) {
@@ -412,3 +512,14 @@ private fun hasStorageAccess(context: Context): Boolean =
         context.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
             PackageManager.PERMISSION_GRANTED
     }
+
+/** Sizes as the storage settings would show them, not as raw bytes. */
+private fun formatBytes(bytes: Long): String {
+    if (bytes <= 0L) return "Nothing unpacked"
+    val mb = bytes / (1024.0 * 1024.0)
+    return if (mb >= 1024.0) {
+        String.format(Locale.ENGLISH, "%.2f GB", mb / 1024.0)
+    } else {
+        String.format(Locale.ENGLISH, "%.0f MB", mb)
+    }
+}

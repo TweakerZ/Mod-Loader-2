@@ -16,6 +16,21 @@ object AppSettings {
     private const val PREFS = "alliance"
     private const val GAME_ROOT = "gameRoot"
     private const val MOD_LOADER_ROOT = "modLoaderRoot"
+    private const val CLEAR_ENGINE = "clearEngineAfterRun"
+
+    /**
+     * Whether the unpacked engine is removed when a run ends. Off by default:
+     * the delete also removes the Wine prefix, so it is a storage decision, not
+     * a setting a first run should make on its own.
+     */
+    @JvmStatic
+    fun clearEngineAfterRun(context: Context): Boolean =
+        prefs(context).getBoolean(CLEAR_ENGINE, false)
+
+    @JvmStatic
+    fun setClearEngineAfterRun(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(CLEAR_ENGINE, value).apply()
+    }
 
     fun gameRoot(context: Context): File? = stored(context, GAME_ROOT)
 
