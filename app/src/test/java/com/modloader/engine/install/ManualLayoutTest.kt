@@ -216,4 +216,62 @@ class ManualLayoutTest {
         assertThrows(InstallCancelledException::class.java) { inventory.preview(ManualLayoutProposal(), controller.signal) }
         assertThrows(InstallCancelledException::class.java) { inventory.requireCurrent(controller.signal) }
     }
+
+    @Test fun `rename and move change destinations and keep ticks and empty folders`() {
+        val root = tree()
+        file(root, "mod.esp")
+        file(root, "meshes/a.nif")
+        file(root, "meshes/sub/b.nif")
+        val inventory = inventory(root)
+        var proposal = ManualLayoutProposal()
+
+        proposal = inventory.renamePath(proposal, "mod.esp", "plugin.esp")
+        assertEquals(
+            "plugin.esp",
+            inventory.preview(proposal).files.single { it.sourcePath == "mod.esp" }.destinationPath
+        )
+
+        proposal = inventory.addDestinationFolder(proposal, "Data")
+        proposal = inventory.movePath(proposal, "mod.esp", "Data")
+        val moved = inventory.preview(proposal)
+        assertEquals(
+            "Data/plugin.esp",
+            moved.files.single { it.sourcePath == "mod.esp" }.destinationPath
+        )
+        assertTrue(moved.extraFolders.contains("Data"))
+
+        // Excluding a file and then renaming its folder preserves the tick and moves the rest.
+        proposal = proposal.excludeSubtree("meshes/a.nif")
+        proposal = inventory.renamePath(proposal, "meshes", "Meshes")
+        val preview = inventory.preview(proposal)
+        assertEquals(
+            "Meshes/sub/b.nif",
+            preview.files.single { it.sourcePath == "meshes/sub/b.nif" }.destinationPath
+        )
+        assertTrue(preview.files.none { it.sourcePath == "meshes/a.nif" })
+        assertTrue("meshes/a.nif" in proposal.excludedPaths)
+    }
+
+    @Test fun `move up lifts a file out one directory`() {
+        val root = tree()
+        file(root, "meshes/sub/b.nif")
+        val inventory = inventory(root)
+        val proposal = inventory.moveUpPath(ManualLayoutProposal(), "meshes/sub/b.nif")
+        assertEquals(
+            "meshes/b.nif",
+            inventory.preview(proposal).files.single().destinationPath
+        )
+    }
+
+    @Test fun `editing to an invalid or colliding destination is rejected`() {
+        val root = tree()
+        file(root, "meshes/a.nif")
+        file(root, "meshes/sub/b.nif")
+        val inventory = inventory(root)
+        rejected { inventory.renamePath(ManualLayoutProposal(), "meshes/a.nif", "a/b.nif") }
+
+        var proposal = inventory.movePath(ManualLayoutProposal(), "meshes/a.nif", "meshes/sub")
+        proposal = inventory.renamePath(proposal, "meshes/a.nif", "b.nif")
+        rejected { inventory.preview(proposal) }
+    }
 }

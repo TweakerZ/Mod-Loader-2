@@ -4,6 +4,8 @@ import com.skyrimsuite.ui.SuiteScaledAlertDialog
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -76,6 +79,14 @@ fun InstallerChoiceDialog(
     val editor = choices.page != InstallerPage.NAME
     val files = choices.page == InstallerPage.FILES
     var warningsExpanded by remember { mutableStateOf(false) }
+    var editKind by remember { mutableStateOf<ManualEditKind?>(null) }
+    var editPath by remember { mutableStateOf("") }
+    var editText by remember { mutableStateOf("") }
+    val requestEdit: (String, ManualEditKind) -> Unit = { path, kind ->
+        editPath = path
+        editText = if (kind == ManualEditKind.RENAME) path.substringAfterLast('/') else ""
+        editKind = kind
+    }
     ScaledDialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val focusManager = LocalFocusManager.current
         val keyboard = LocalSoftwareKeyboardController.current
@@ -121,13 +132,23 @@ fun InstallerChoiceDialog(
                                     Column(Modifier.padding(8.dp)) {
                                         Text("Data folder: ${choices.proposal?.rootPath?.ifEmpty { "Archive root" } ?: "Archive root"}",
                                             style = MaterialTheme.typography.bodySmall)
-                                        TextButton(enabled = !busy, onClick = { finishNameInput(); onAction(InstallerDialogAction.Root("")) }) {
-                                            Text("Reset to Archive Root")
+                                        Row {
+                                            TextButton(enabled = !busy, onClick = { finishNameInput(); onAction(InstallerDialogAction.Root("")) }) {
+                                                Text("Reset to Archive Root")
+                                            }
+                                            TextButton(enabled = !busy, onClick = { finishNameInput(); requestEdit("", ManualEditKind.NEW_FOLDER) }) {
+                                                Text("New folder")
+                                            }
                                         }
+                                        Text(
+                                            "Use a file's ⋮ menu to rename it or move it into another folder. Ticks are kept.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     }
                                 }
                                 items(choices.rows, key = { it.path }) { row ->
-                                    ManualInstallerEntryRow(row, choices, busy, onAction)
+                                    ManualInstallerEntryRow(row, choices, busy, onAction, requestEdit)
                                 }
                             } else {
                                 val currentStepName = if (visibleSteps.isNotEmpty()) visibleSteps[stepIndex] else null
@@ -241,6 +262,68 @@ fun InstallerChoiceDialog(
                 }
             }
         }
+    }
+    if (editKind != null) {
+        val kind = editKind
+        val kindLabel = when (kind) {
+            ManualEditKind.RENAME -> "Rename"
+            ManualEditKind.MOVE -> "Move into folder"
+            ManualEditKind.NEW_FOLDER -> "New folder"
+            null -> ""
+        }
+        SuiteScaledAlertDialog(
+            onDismissRequest = { editKind = null },
+            title = { Text(kindLabel) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (kind == ManualEditKind.MOVE) {
+                        Text(
+                            "Folder relative to the mod root. Leave blank for the root.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Column(
+                            Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState())
+                        ) {
+                            choices.destinationFolders.forEach { folder ->
+                                TextButton(onClick = { editText = folder }) {
+                                    Text(if (folder.isEmpty()) "(mod root)" else folder)
+                                }
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = editText,
+                        onValueChange = { editText = it },
+                        singleLine = true,
+                        label = {
+                            Text(
+                                when (kind) {
+                                    ManualEditKind.RENAME -> "New name"
+                                    ManualEditKind.MOVE -> "Target folder"
+                                    ManualEditKind.NEW_FOLDER -> "Folder path"
+                                    null -> ""
+                                }
+                            )
+                        }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val action = when (kind) {
+                        ManualEditKind.RENAME -> InstallerDialogAction.Rename(editPath, editText)
+                        ManualEditKind.MOVE -> InstallerDialogAction.MoveTo(editPath, editText)
+                        ManualEditKind.NEW_FOLDER -> InstallerDialogAction.NewFolder(editText)
+                        null -> null
+                    }
+                    editKind = null
+                    if (action != null) onAction(action)
+                }) { Text(kindLabel) }
+            },
+            dismissButton = {
+                TextButton(onClick = { editKind = null }) { Text("Cancel") }
+            }
+        )
     }
     if (choices.showUnrecognized) {
         SuiteScaledAlertDialog(onDismissRequest = { onAction(InstallerDialogAction.DismissConfirmation) },
@@ -377,7 +460,8 @@ private fun ManualInstallerEntryRow(
     row: ManualInstallerRow,
     choices: InstallerDialogState,
     busy: Boolean,
-    onAction: (InstallerDialogAction) -> Unit
+    onAction: (InstallerDialogAction) -> Unit,
+    onEdit: (String, ManualEditKind) -> Unit
 ) {
     var menuOpen by remember(row.path) { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
@@ -397,29 +481,54 @@ private fun ManualInstallerEntryRow(
             state = if (!row.included) ToggleableState.Off else if (row.partial) ToggleableState.Indeterminate else ToggleableState.On,
             enabled = !busy && row.enabled,
             onClick = { finishNameInput(); onAction(InstallerDialogAction.Include(row.path, !row.included || row.partial)) })
-        Text(row.path.substringAfterLast('/') + if (row.directory) "/" else "",
-            modifier = Modifier.weight(1f).then(if (row.directory && !busy) Modifier.clickable {
+        Column(
+            Modifier.weight(1f).then(if (row.directory && !busy) Modifier.clickable {
                 finishNameInput()
                 onAction(InstallerDialogAction.SelectFolder(row.path))
-            } else Modifier),
-            fontWeight = if (choices.selectedFolder == row.path) FontWeight.Bold else FontWeight.Normal)
-        if (row.directory) {
-            Box {
-                IconButton(enabled = !busy, modifier = Modifier.semantics { contentDescription = "Folder actions ${row.path}" },
-                    onClick = {
-                        finishNameInput()
-                        onAction(InstallerDialogAction.SelectFolder(row.path))
-                        menuOpen = true
-                    }) { Text("⋮", fontSize = 22.sp) }
-                SuiteScaledContainer {
+            } else Modifier)
+        ) {
+            Text(
+                row.path.substringAfterLast('/') + if (row.directory) "/" else "",
+                fontWeight = if (choices.selectedFolder == row.path) FontWeight.Bold else FontWeight.Normal
+            )
+            row.destination?.let { destination ->
+                Text(
+                    "→ $destination",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Box {
+            IconButton(enabled = !busy, modifier = Modifier.semantics { contentDescription = "Actions ${row.path}" },
+                onClick = {
+                    finishNameInput()
+                    menuOpen = true
+                }) { Text("⋮", fontSize = 22.sp) }
+            SuiteScaledContainer {
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(text = { Text("Use as Data Folder") }, onClick = {
+                    DropdownMenuItem(text = { Text("Rename…") }, onClick = {
                         menuOpen = false
-                        onAction(InstallerDialogAction.Root(row.path))
+                        onEdit(row.path, ManualEditKind.RENAME)
                     })
-                }
+                    DropdownMenuItem(text = { Text("Move up") }, onClick = {
+                        menuOpen = false
+                        onAction(InstallerDialogAction.MoveUp(row.path))
+                    })
+                    DropdownMenuItem(text = { Text("Move into folder…") }, onClick = {
+                        menuOpen = false
+                        onEdit(row.path, ManualEditKind.MOVE)
+                    })
+                    if (row.directory) {
+                        DropdownMenuItem(text = { Text("Use as Data Folder") }, onClick = {
+                            menuOpen = false
+                            onAction(InstallerDialogAction.Root(row.path))
+                        })
+                    }
                 }
             }
-        } else Spacer(Modifier.width(48.dp))
+        }
     }
 }
+
+internal enum class ManualEditKind { RENAME, MOVE, NEW_FOLDER }

@@ -286,6 +286,14 @@ class PreparedArchiveInstaller internal constructor(
                     fileCopier(inventory.sourceFile(file),
                         safeResolveInstallerPath(stagedDir, file.destinationPath), cancellationSignal)
                 }
+                // Empty destination folders the user created in Choose Files.
+                manualPreview.extraFolders.forEach { folder ->
+                    cancellationSignal.throwIfCancellationRequested()
+                    ensureDirectoryExists(
+                        safeResolveInstallerPath(stagedDir, folder),
+                        "staged mod folder"
+                    )
+                }
                 inventory.requireCurrent(cancellationSignal)
             }
 

@@ -24,7 +24,9 @@ data class InstallerDialogState(
     val showUnrecognized: Boolean = false,
     val showExisting: Boolean = false,
     val allowUnrecognized: Boolean = false,
-    val existingAction: ExistingModAction = ExistingModAction.ASK
+    val existingAction: ExistingModAction = ExistingModAction.ASK,
+    /** Destination folders a file can be moved into (relative to the mod root). */
+    val destinationFolders: List<String> = emptyList()
 )
 
 enum class InstallerPage { NAME, OPTIONS, FILES }
@@ -35,7 +37,9 @@ data class ManualInstallerRow(
     val depth: Int,
     val included: Boolean,
     val partial: Boolean,
-    val enabled: Boolean
+    val enabled: Boolean,
+    /** Destination override when the user moved or renamed this file, else null. */
+    val destination: String? = null
 )
 
 sealed interface InstallerDialogAction {
@@ -48,6 +52,10 @@ sealed interface InstallerDialogAction {
     data class SelectFolder(val path: String) : InstallerDialogAction
     data class Include(val path: String, val included: Boolean) : InstallerDialogAction
     data class Root(val path: String) : InstallerDialogAction
+    data class Rename(val path: String, val newName: String) : InstallerDialogAction
+    data class MoveUp(val path: String) : InstallerDialogAction
+    data class MoveTo(val path: String, val targetDirectory: String) : InstallerDialogAction
+    data class NewFolder(val folderPath: String) : InstallerDialogAction
     data object Install : InstallerDialogAction
     data object InstallAnyway : InstallerDialogAction
     data class Existing(val action: ExistingModAction) : InstallerDialogAction
@@ -84,6 +92,7 @@ internal fun manualInstallerRows(
         }
         if (!visible) null else ManualInstallerRow(entry.path, entry.directory,
             relative.count { it == '/' }, !excludedParent && entry.path !in proposal.excludedPaths,
-            entry.path in partial, !excludedParent)
+            entry.path in partial, !excludedParent,
+            destination = if (entry.directory) null else proposal.destinations[entry.path])
     }
 }

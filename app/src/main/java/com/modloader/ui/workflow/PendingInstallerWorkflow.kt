@@ -409,10 +409,31 @@ internal fun editManualInstallerChoices(
             if (action.included) proposal.includeSubtree(action.path) else proposal.excludeSubtree(action.path)
         is InstallerDialogAction.Expand -> expanded =
             if (action.path in expanded) expanded - action.path else expanded + action.path
+        is InstallerDialogAction.Rename -> proposal =
+            inventory.renamePath(proposal, action.path, action.newName)
+        is InstallerDialogAction.MoveUp -> proposal =
+            inventory.moveUpPath(proposal, action.path)
+        is InstallerDialogAction.MoveTo -> proposal =
+            inventory.movePath(proposal, action.path, action.targetDirectory)
+        is InstallerDialogAction.NewFolder -> proposal =
+            inventory.addDestinationFolder(proposal, action.folderPath)
         else -> Unit
     }
     val preview = runCatching { inventory.preview(proposal, signal) }
     signal.throwIfCancellationRequested()
+    val destinationFolders = buildSet {
+        add("")
+        preview.getOrNull()?.let { result ->
+            result.files.forEach { file ->
+                var directory = file.destinationPath.substringBeforeLast('/', "")
+                while (directory.isNotEmpty()) {
+                    add(directory)
+                    directory = directory.substringBeforeLast('/', "")
+                }
+            }
+            result.extraFolders.forEach { add(it) }
+        }
+    }.sorted()
     val changed = choices.proposal != proposal
     return prepared.copy(manualLayoutInventory = inventory) to choices.copy(
         page = InstallerPage.FILES, proposal = proposal, expanded = expanded,
@@ -422,7 +443,8 @@ internal fun editManualInstallerChoices(
         recognized = preview.getOrNull()?.recognizedLayout == true,
         allowUnrecognized = choices.allowUnrecognized && !changed,
         showUnrecognized = false, showExisting = false,
-        existingAction = if (changed) ExistingModAction.ASK else choices.existingAction)
+        existingAction = if (changed) ExistingModAction.ASK else choices.existingAction,
+        destinationFolders = destinationFolders)
 }
 
 internal fun calculateNextPendingInstallerPriority(existingMods: List<Mod>): Int {

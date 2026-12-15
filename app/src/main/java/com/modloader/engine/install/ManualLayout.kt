@@ -13,7 +13,11 @@ import java.util.Locale
 /** Paths are relative to the full extracted archive, not the automatically resolved root. */
 data class ManualLayoutProposal(
     val rootPath: String = "",
-    val excludedPaths: Set<String> = emptySet()
+    val excludedPaths: Set<String> = emptySet(),
+    /** Source file path -> destination path overrides (relative to the chosen root). */
+    val destinations: Map<String, String> = emptyMap(),
+    /** Destination folders to create even when they contain no included file. */
+    val extraFolders: Set<String> = emptySet()
 ) {
     fun selectRoot(path: String) = ManualLayoutProposal(path)
 
@@ -47,7 +51,9 @@ data class ManualLayoutPreview(
     val files: List<ManualLayoutFile>,
     val totalBytes: Long,
     /** Generic layout recognition only, not selected-game compatibility or safety. */
-    val recognizedLayout: Boolean
+    val recognizedLayout: Boolean,
+    /** Destination folders to create even when empty. */
+    val extraFolders: List<String> = emptyList()
 )
 
 /** A bounded metadata observation of an owned extracted session. Never an archive decode. */
@@ -83,8 +89,7 @@ data class ManualLayoutInventory(
             below(entry.path, proposal.rootPath) && !isExcluded(entry.path, proposal.excludedPaths)
         }.sortedBy { it.path }.map { entry ->
             cancellationSignal.throwIfCancellationRequested()
-            val destination = if (proposal.rootPath.isEmpty()) entry.path
-                else entry.path.removePrefix(proposal.rootPath + "/")
+            val destination = destinationOf(entry, proposal)
             checkedPath(destination, limits)
             if (!destinations.add(comparisonKey(destination))) {
                 throw IOException("Selected files have conflicting destination paths: $destination")
@@ -93,8 +98,127 @@ data class ManualLayoutInventory(
             ManualLayoutFile(entry.path, destination, entry.sizeBytes, classifier.classify(destination), entry.modifiedAtMillis)
         }.toList()
         if (files.isEmpty()) throw IOException("Choose at least one file to install.")
+
+        val extraFolders = proposal.extraFolders.map { folder ->
+            checkedPath(folder, limits)
+            folder
+        }.filter { folder -> destinations.none { comparisonKey(it) == comparisonKey(folder) } }
+            .distinctBy { comparisonKey(it) }
+
         return ManualLayoutPreview(files, total,
-            InstallerLayoutAnalyzer().hasRecognizedGamePaths(files.map { it.destinationPath }))
+            InstallerLayoutAnalyzer().hasRecognizedGamePaths(files.map { it.destinationPath }),
+            extraFolders.sorted())
+    }
+
+    /** Where an entry lands under the chosen root, honouring move/rename overrides. */
+    fun destinationOf(entry: ManualLayoutEntry, proposal: ManualLayoutProposal): String =
+        proposal.destinations[entry.path] ?: derivedDestination(entry.path, proposal.rootPath)
+
+    fun destinationOfFile(path: String, proposal: ManualLayoutProposal): String =
+        proposal.destinations[path] ?: derivedDestination(path, proposal.rootPath)
+
+    /** Renames a file, or a destination folder and everything currently under it. */
+    fun renamePath(proposal: ManualLayoutProposal, path: String, newName: String): ManualLayoutProposal {
+        val name = requireSimpleName(newName)
+        val entry = entries.firstOrNull { it.path == path } ?: return proposal
+        return if (entry.directory) {
+            val folder = derivedDestination(path, proposal.rootPath)
+            if (folder.isEmpty()) proposal
+            else rewritePrefix(proposal, folder, joinPath(folder.substringBeforeLast('/', ""), name))
+        } else {
+            val destination = destinationOfFile(path, proposal)
+            proposal.copy(
+                destinations = proposal.destinations +
+                    (path to joinPath(destination.substringBeforeLast('/', ""), name))
+            )
+        }
+    }
+
+    /** Moves a file, or a destination folder and its contents, into another folder. */
+    fun movePath(proposal: ManualLayoutProposal, path: String, targetDirectory: String): ManualLayoutProposal {
+        val target = normalizeFolder(targetDirectory)
+        val entry = entries.firstOrNull { it.path == path } ?: return proposal
+        return if (entry.directory) {
+            val folder = derivedDestination(path, proposal.rootPath)
+            if (folder.isEmpty()) proposal
+            else rewritePrefix(proposal, folder, joinPath(target, folder.substringAfterLast('/')))
+        } else {
+            val destination = destinationOfFile(path, proposal)
+            proposal.copy(
+                destinations = proposal.destinations +
+                    (path to joinPath(target, destination.substringAfterLast('/')))
+            )
+        }
+    }
+
+    /** Moves a file or destination folder up one directory. */
+    fun moveUpPath(proposal: ManualLayoutProposal, path: String): ManualLayoutProposal {
+        val entry = entries.firstOrNull { it.path == path } ?: return proposal
+        val destination = if (entry.directory) derivedDestination(path, proposal.rootPath)
+            else destinationOfFile(path, proposal)
+        if (destination.isEmpty()) return proposal
+        val parent = destination.substringBeforeLast('/', "")
+        if (parent.isEmpty()) return proposal
+        val grand = parent.substringBeforeLast('/', "")
+        return if (entry.directory) movePath(proposal, path, grand)
+        else proposal.copy(
+            destinations = proposal.destinations +
+                (path to joinPath(grand, destination.substringAfterLast('/')))
+        )
+    }
+
+    fun addDestinationFolder(proposal: ManualLayoutProposal, folderPath: String): ManualLayoutProposal {
+        val folder = normalizeFolder(folderPath)
+        if (folder.isEmpty()) return proposal
+        return proposal.copy(extraFolders = proposal.extraFolders + folder)
+    }
+
+    private fun rewritePrefix(
+        proposal: ManualLayoutProposal,
+        oldPrefix: String,
+        newPrefix: String
+    ): ManualLayoutProposal {
+        if (oldPrefix == newPrefix || oldPrefix.isEmpty()) return proposal
+        val overrides = HashMap(proposal.destinations)
+        entries.forEach { entry ->
+            if (entry.directory || !below(entry.path, proposal.rootPath)) return@forEach
+            val destination = destinationOfFile(entry.path, proposal)
+            if (destination == oldPrefix || destination.startsWith("$oldPrefix/")) {
+                overrides[entry.path] = newPrefix + destination.removePrefix(oldPrefix)
+            }
+        }
+        val extraFolders = proposal.extraFolders.map { folder ->
+            if (folder == oldPrefix || folder.startsWith("$oldPrefix/")) {
+                newPrefix + folder.removePrefix(oldPrefix)
+            } else folder
+        }.toSet()
+        return proposal.copy(destinations = overrides, extraFolders = extraFolders)
+    }
+
+    private fun derivedDestination(path: String, rootPath: String): String =
+        if (rootPath.isEmpty()) path else path.removePrefix(rootPath + "/")
+
+    private fun joinPath(directory: String, name: String): String =
+        if (directory.isEmpty()) name else "$directory/$name"
+
+    private fun requireSimpleName(name: String): String {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty() || trimmed == "." || trimmed == ".." ||
+            trimmed.any { it == '/' || it == '\\' || it.isISOControl() } ||
+            trimmed in setOf(":", "*", "?", "\"", "<", ">", "|")
+        ) {
+            throw IOException("Choose a name without folder separators or special characters.")
+        }
+        checkedPath(trimmed, limits)
+        return trimmed
+    }
+
+    private fun normalizeFolder(path: String): String {
+        var folder = path.replace('\\', '/').trim()
+        folder = folder.replace(Regex("/+"), "/").trim('/')
+        if (folder.isEmpty() || folder == "." || folder == "..") return ""
+        checkedPath(folder, limits)
+        return folder
     }
 
     /** Re-enumeration catches missing, changed and added entries without hashing file contents. */
