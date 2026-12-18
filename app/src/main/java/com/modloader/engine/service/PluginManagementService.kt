@@ -147,12 +147,11 @@ internal class PluginManagementService(
 
         val loadOrderIndex = loadOrder.withIndex().associate { (idx, name) -> name to idx }
 
+        // Stable sort: plugins missing from loadorder.txt stay in their saved
+        // priority order instead of falling back to alphabetical order.
         return plugins.map { plugin ->
             plugin.copy(enabled = activePluginNames.contains(plugin.pluginName.lowercase()))
-        }.sortedWith(compareBy(
-            { loadOrderIndex[it.pluginName.lowercase()] ?: Int.MAX_VALUE },
-            { it.pluginName.lowercase() }
-        ))
+        }.sortedBy { loadOrderIndex[it.pluginName.lowercase()] ?: Int.MAX_VALUE }
     }
 
 

@@ -139,11 +139,70 @@ class PluginManagementServiceTest {
         assertTrue(unmanaged.priority > updateEsm.priority)
     }
 
+    @Test
+    fun `port folder without loadorder preserves saved priority order`() {
+        val fixture = fixture("no-loadorder")
+        fixture.service.savePlugins(
+            listOf(
+                plugin("Oblivion.esm", priority = 1, pluginType = "ESM"),
+                plugin("DLCBattlehornCastle.esp", priority = 2),
+                plugin("DLCShiveringIsles.esp", priority = 3),
+                plugin("Knights.esp", priority = 4)
+            )
+        )
+        val portDir = File(fixture.root, "port")
+        val espDir = File(portDir, "save/AppData/Local/Oblivion").apply { mkdirs() }
+        File(espDir, "Plugins.txt").writeText(
+            "Oblivion.esm\nDLCBattlehornCastle.esp\nDLCShiveringIsles.esp\nKnights.esp\n"
+        )
+
+        val shown = fixture.service.getCurrentPluginsWithPortFolder(portDir.absolutePath, "oblivion")
+
+        assertEquals(
+            listOf(
+                "Oblivion.esm",
+                "DLCBattlehornCastle.esp",
+                "DLCShiveringIsles.esp",
+                "Knights.esp"
+            ),
+            shown.map { it.pluginName }
+        )
+        assertTrue(shown.all { it.enabled })
+    }
+
+    @Test
+    fun `port folder loadorder controls display order and leaves unlisted plugins at the end`() {
+        val fixture = fixture("loadorder")
+        fixture.service.savePlugins(
+            listOf(
+                plugin("FalloutNV.esm", priority = 1, pluginType = "ESM"),
+                plugin("DeadMoney.esm", priority = 2, pluginType = "ESM"),
+                plugin("ModA.esp", priority = 3),
+                plugin("ModB.esp", priority = 4)
+            )
+        )
+        val portDir = File(fixture.root, "port")
+        val espDir = File(portDir, "save/Documents/FalloutNV").apply { mkdirs() }
+        File(espDir, "Plugins.txt").writeText("FalloutNV.esm\nDeadMoney.esm\nModB.esp\n")
+        File(espDir, "loadorder.txt").writeText(
+            "FalloutNV.esm\nDeadMoney.esm\nModB.esp\nModA.esp\n"
+        )
+
+        val shown = fixture.service.getCurrentPluginsWithPortFolder(portDir.absolutePath, "fallout_nv")
+
+        assertEquals(
+            listOf("FalloutNV.esm", "DeadMoney.esm", "ModB.esp", "ModA.esp"),
+            shown.map { it.pluginName }
+        )
+        assertEquals(listOf(true, true, true, false), shown.map { it.enabled })
+    }
+
     private fun fixture(name: String): Fixture {
         val root = Files.createTempDirectory("ml2-plugin-service-$name").toFile()
         val stateDir = File(root, "state").apply { mkdirs() }
         return Fixture(
-            PluginManagementService(
+            root = root,
+            service = PluginManagementService(
                 pluginListFile = File(stateDir, "plugins.json"),
                 pluginsTxtFile = File(stateDir, "plugins.txt"),
                 loadorderTxtFile = File(stateDir, "loadorder.txt"),
@@ -155,7 +214,7 @@ class PluginManagementServiceTest {
         )
     }
 
-    private data class Fixture(val service: PluginManagementService)
+    private data class Fixture(val root: File, val service: PluginManagementService)
 
     private fun plugin(
         path: String,

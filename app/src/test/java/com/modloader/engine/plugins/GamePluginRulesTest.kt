@@ -87,6 +87,58 @@ class GamePluginRulesTest {
     }
 
     @Test
+    fun `oblivion official plugins are locked in the official order`() {
+        val expectedRanks = linkedMapOf(
+            "Oblivion.esm" to 1,
+            "DLCShiveringIsles.esp" to 2,
+            "DLCHorseArmor.esp" to 3,
+            "DLCOrrery.esp" to 4,
+            "DLCVileLair.esp" to 5,
+            "DLCMehrunesRazor.esp" to 6,
+            "DLCSpellTomes.esp" to 7,
+            "DLCThievesDen.esp" to 8,
+            "DLCBattlehornCastle.esp" to 9,
+            "DLCFrostcrag.esp" to 10,
+            "Knights.esp" to 11
+        )
+
+        expectedRanks.forEach { (pluginName, expectedRank) ->
+            val rule = requireNotNull(rules.findRule("oblivion", pluginName))
+
+            assertEquals(pluginName, rule.pluginName)
+            assertEquals(expectedRank, rule.orderRank)
+            assertTrue("$pluginName should be locked", rule.locked)
+            assertTrue("$pluginName should be enabled by default", rule.defaultEnabled)
+            assertTrue(
+                "$pluginName should be an official source",
+                rule.sourceType == "base_game" || rule.sourceType == "official_dlc"
+            )
+        }
+    }
+
+    @Test
+    fun `applyOfficialRules locks Oblivion base game and DLC plugins`() {
+        val plugins = listOf(
+            plugin("Oblivion.esm"),
+            plugin("DLCShiveringIsles.esp"),
+            plugin("Knights.esp"),
+            plugin("ExampleMod.esp")
+        )
+
+        val applied = rules.applyOfficialRules("oblivion", plugins)
+
+        applied.take(3).forEach { plugin ->
+            assertTrue("${plugin.pluginName} should be locked", plugin.locked)
+            assertTrue(
+                "${plugin.pluginName} should be an official source",
+                plugin.sourceType == "base_game" || plugin.sourceType == "official_dlc"
+            )
+        }
+        assertFalse(applied.last().locked)
+        assertEquals("managed_mod", applied.last().sourceType)
+    }
+
+    @Test
     fun `official plugin lookup is case insensitive`() {
         val rule = requireNotNull(
             rules.findRule("skyrim_le", "dragonborn.ESM")
@@ -105,8 +157,8 @@ class GamePluginRulesTest {
 
     @Test
     fun `unsupported games return no rules`() {
-        assertNull(rules.findRule("oblivion", "Oblivion.esm"))
         assertNull(rules.findRule("fallout_4", "Fallout4.esm"))
+        assertNull(rules.findRule("ttw", "FalloutNV.esm"))
     }
 
     @Test
@@ -127,15 +179,79 @@ class GamePluginRulesTest {
             assertTrue("$pluginName should be locked", rule.locked)
         }
 
-        assertEquals(
-            1,
-            requireNotNull(rules.findRule("fallout_nv", "FalloutNV.esm")).orderRank
+        val expectedFnvRanks = linkedMapOf(
+            "FalloutNV.esm" to 1,
+            "DeadMoney.esm" to 2,
+            "HonestHearts.esm" to 3,
+            "OldWorldBlues.esm" to 4,
+            "LonesomeRoad.esm" to 5,
+            "GunRunnersArsenal.esm" to 6,
+            "ClassicPack.esm" to 7,
+            "MercenaryPack.esm" to 8,
+            "TribalPack.esm" to 9,
+            "CaravanPack.esm" to 10
         )
-        assertTrue(requireNotNull(rules.findRule("fallout_nv", "FalloutNV.esm")).locked)
-        // Pre-order packs stay moveable.
+
+        expectedFnvRanks.forEach { (pluginName, expectedRank) ->
+            val rule = requireNotNull(rules.findRule("fallout_nv", pluginName))
+
+            assertEquals(pluginName, rule.pluginName)
+            assertEquals(expectedRank, rule.orderRank)
+            assertEquals(expectedRank <= 6, rule.locked)
+        }
+    }
+
+    @Test
+    fun `applyOfficialRules places official plugins first in rule order`() {
+        val applied = rules.applyOfficialRules(
+            "oblivion",
+            listOf(
+                plugin("ExampleMod.esp"),
+                plugin("Knights.esp"),
+                plugin("Oblivion.esm"),
+                plugin("DLCShiveringIsles.esp"),
+                plugin("DLCBattlehornCastle.esp")
+            )
+        )
+
         assertEquals(
-            false,
-            requireNotNull(rules.findRule("fallout_nv", "ClassicPack.esm")).locked
+            listOf(
+                "Oblivion.esm",
+                "DLCShiveringIsles.esp",
+                "DLCBattlehornCastle.esp",
+                "Knights.esp",
+                "ExampleMod.esp"
+            ),
+            applied.map { it.pluginName }
+        )
+    }
+
+    @Test
+    fun `applyOfficialRules orders Fallout New Vegas plugins canonically`() {
+        val applied = rules.applyOfficialRules(
+            "fallout_nv",
+            listOf(
+                plugin("MercenaryPack.esm"),
+                plugin("FalloutNV.esm"),
+                plugin("DeadMoney.esm"),
+                plugin("CaravanPack.esm"),
+                plugin("ClassicPack.esm"),
+                plugin("TribalPack.esm"),
+                plugin("ExampleMod.esp")
+            )
+        )
+
+        assertEquals(
+            listOf(
+                "FalloutNV.esm",
+                "DeadMoney.esm",
+                "ClassicPack.esm",
+                "MercenaryPack.esm",
+                "TribalPack.esm",
+                "CaravanPack.esm",
+                "ExampleMod.esp"
+            ),
+            applied.map { it.pluginName }
         )
     }
 

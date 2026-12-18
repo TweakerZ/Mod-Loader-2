@@ -21,21 +21,41 @@ class GamePluginRules {
 
     /**
      * Re-derives the source type and lock state of official plugins from the
-     * game's rules. The saved plugin list is not a reliable source for these
-     * values, so they are recomputed from the plugin name every time the list
-     * is shown. Only the named base-game and official DLC plugins are locked;
-     * every other plugin is returned unchanged.
+     * game's rules and places them first in the game's official load order.
+     * The saved plugin list is not a reliable source for these values or for
+     * their order, so they are recomputed from the plugin name every time the
+     * list is shown. Non-official plugins keep their relative order after the
+     * official ones.
      */
     fun applyOfficialRules(gameId: String, plugins: List<PluginEntry>): List<PluginEntry> {
         if (gameId.isBlank()) return plugins
-        return plugins.map { plugin ->
-            val rule = findRule(gameId, plugin.pluginName) ?: return@map plugin
-            plugin.copy(
-                sourceType = rule.sourceType,
-                sourceModName = officialSourceLabel(rule.sourceType) ?: plugin.sourceModName,
-                locked = rule.locked
-            )
+        val ruleByLowerName = getOfficialRules(gameId).associateBy { it.pluginName.lowercase() }
+        if (ruleByLowerName.isEmpty()) return plugins
+
+        val official = mutableListOf<Pair<Int, PluginEntry>>()
+        val others = mutableListOf<PluginEntry>()
+        plugins.forEachIndexed { index, plugin ->
+            val rule = ruleByLowerName[plugin.pluginName.lowercase()]
+            if (rule == null) {
+                others += plugin
+            } else {
+                official += index to plugin.copy(
+                    sourceType = rule.sourceType,
+                    sourceModName = officialSourceLabel(rule.sourceType) ?: plugin.sourceModName,
+                    locked = rule.locked
+                )
+            }
         }
+
+        val orderedOfficial = official
+            .sortedWith(
+                compareBy<Pair<Int, PluginEntry>> { (_, plugin) ->
+                    ruleByLowerName.getValue(plugin.pluginName.lowercase()).orderRank
+                }.thenBy { (index, _) -> index }
+            )
+            .map { (_, plugin) -> plugin }
+
+        return orderedOfficial + others
     }
 
     private fun officialSourceLabel(sourceType: String): String? = when (sourceType) {
@@ -48,6 +68,7 @@ class GamePluginRules {
     private fun getOfficialRules(gameId: String): List<OfficialPluginRule> {
         return when (gameId) {
             "skyrim_le" -> skyrimLeRules()
+            "oblivion" -> oblivionRules()
             "fallout_3" -> fallout3Rules()
             "fallout_nv" -> falloutNvRules()
             else -> emptyList()
@@ -66,6 +87,22 @@ class GamePluginRules {
             OfficialPluginRule("HighResTexturePack01.esp", "official_dlc", 6, locked = false, defaultEnabled = true),
             OfficialPluginRule("HighResTexturePack02.esp", "official_dlc", 7, locked = false, defaultEnabled = true),
             OfficialPluginRule("HighResTexturePack03.esp", "official_dlc", 8, locked = false, defaultEnabled = true)
+        )
+    }
+
+    private fun oblivionRules(): List<OfficialPluginRule> {
+        return listOf(
+            OfficialPluginRule("Oblivion.esm", "base_game", 1, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCShiveringIsles.esp", "official_dlc", 2, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCHorseArmor.esp", "official_dlc", 3, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCOrrery.esp", "official_dlc", 4, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCVileLair.esp", "official_dlc", 5, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCMehrunesRazor.esp", "official_dlc", 6, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCSpellTomes.esp", "official_dlc", 7, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCThievesDen.esp", "official_dlc", 8, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCBattlehornCastle.esp", "official_dlc", 9, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCFrostcrag.esp", "official_dlc", 10, locked = true, defaultEnabled = true),
+            OfficialPluginRule("Knights.esp", "official_dlc", 11, locked = true, defaultEnabled = true)
         )
     }
 
