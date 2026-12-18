@@ -690,21 +690,8 @@ class BodyController(
     private fun composeValues(
         defs: List<SliderDef>,
         preset: PresetValues?
-    ): Triple<Array<String>, FloatArray, FloatArray> {
-        val names = Array(defs.size) { defs[it].name }
-        // Mirrors BodySlide's GetPresetValues: a slider missing from the preset uses
-        // its default for that weight, and zaps default to zero so zapped geometry
-        // doesn't reappear.
-        val big = FloatArray(defs.size) { i ->
-            val d = defs[i]
-            (preset?.big?.get(d.name) ?: if (d.zap) 0 else d.defaultBig).toFloat()
-        }
-        val small = FloatArray(defs.size) { i ->
-            val d = defs[i]
-            (preset?.small?.get(d.name) ?: if (d.zap) 0 else d.defaultSmall).toFloat()
-        }
-        return Triple(names, big, small)
-    }
+    ): Triple<Array<String>, FloatArray, FloatArray> =
+        composeSliderValues(defs, preset?.big, preset?.small)
 
     private fun renderPresetValues() {
         val outfit = selectedOutfitEntry()

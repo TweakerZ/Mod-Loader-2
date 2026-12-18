@@ -20,6 +20,7 @@ import com.modloader.engine.model.Mod
 import com.modloader.engine.model.ModFile
 import com.modloader.engine.model.ModType
 import com.modloader.engine.rules.DeployFileClassifier
+import com.modloader.engine.util.BoundedParallel
 import java.io.File
 import com.modloader.engine.install.InstallReplacementRecovery
 import com.modloader.engine.install.InstallReplacementRecoveryResult
@@ -91,13 +92,10 @@ internal class ModLibraryService(
 
 
     fun scanMods(mods: List<Mod>): List<ModFile> {
-        val allModFiles = mutableListOf<ModFile>()
+        if (mods.isEmpty()) return emptyList()
 
-        for (mod in mods) {
-            allModFiles.addAll(scanMod(mod))
-        }
-
-        return allModFiles
+        val scannedByMod = BoundedParallel.map(mods) { mod -> scanMod(mod) }
+        return scannedByMod.flatMap { it }
     }
 
 
@@ -122,6 +120,15 @@ internal class ModLibraryService(
         }
 
         val modFiles = scanMods(enabledMods)
+        return resolveFromModFiles(enabledMods, modFiles, deployScopes)
+    }
+
+
+    private fun resolveFromModFiles(
+        enabledMods: List<Mod>,
+        modFiles: List<ModFile>,
+        deployScopes: Set<DeployScope>
+    ): List<FileRecord> {
         val deployableModFiles = modFiles.filter { modFile ->
             deployFileClassifier.classify(modFile.normalizedPath) in deployScopes
         }
@@ -494,6 +501,22 @@ internal class ModLibraryService(
     }
 
 
+    /**
+     * Resolves both deploy scopes from one scan/hash pass so deployment,
+     * previews and conflict checks do not walk the library twice.
+     */
+    fun getCurrentWinningRecordsByScope(): Pair<List<FileRecord>, List<FileRecord>> {
+        val enabledMods = getEnabledCurrentMods()
+        if (enabledMods.isEmpty()) {
+            return emptyList<FileRecord>() to emptyList()
+        }
+
+        val modFiles = scanMods(enabledMods)
+        return resolveFromModFiles(enabledMods, modFiles, setOf(DeployScope.DATA)) to
+            resolveFromModFiles(enabledMods, modFiles, setOf(DeployScope.GAME_ROOT))
+    }
+
+
     fun getCurrentWinningRecords(): List<FileRecord> {
         return getCurrentDataWinningRecords()
     }
@@ -509,11 +532,22 @@ internal class ModLibraryService(
         return modContentIndexer.indexMod(mod)
     }
 
+    internal fun indexModContent(
+        mod: Mod,
+        scanned: List<com.modloader.engine.index.ModTreeFile>
+    ): ModContentIndex {
+        return modContentIndexer.indexMod(mod, scanned)
+    }
+
 
     fun indexCurrentModContent(): Map<String, ModContentIndex> {
-        return getCurrentMods().associate { mod ->
+        val mods = getCurrentMods()
+        if (mods.isEmpty()) return emptyMap()
+
+        val indexed = BoundedParallel.map(mods) { mod ->
             mod.id to modContentIndexer.indexMod(mod)
         }
+        return indexed.toMap(LinkedHashMap())
     }
 
 

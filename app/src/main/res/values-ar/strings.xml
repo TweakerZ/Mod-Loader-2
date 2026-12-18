@@ -17,7 +17,6 @@
     <string name="btn_deploy">نشر الإضافات</string>
     <string name="btn_import">استيراد الإضافات</string>
     <string name="btn_importing">جارٍ الاستيراد…</string>
-    <string name="btn_profiles">الملفات الشخصية</string>
 
     <!-- Sections -->
     <string name="section_notifications">التنبيهات</string>
@@ -129,4 +128,14 @@
 
     <!-- Share -->
     <string name="share_logs">مشاركة السجلات</string>
+
+    <!-- Startup loading and logs -->
+    <string name="btn_view_logs">عرض السجلات</string>
+    <string name="logs_title">السجلات</string>
+    <string name="logs_empty">لم يُسجَّل شيء بعد.</string>
+    <string name="startup_preparing">جارٍ التحضير…</string>
+    <string name="startup_loading_settings">جارٍ تحميل الإعدادات…</string>
+    <string name="startup_checking_recovery">جارٍ التحقق من الاسترداد…</string>
+    <string name="startup_syncing_plugins">جارٍ مزامنة الإضافات البرمجية…</string>
+    <string name="startup_indexing_mods">جارٍ فهرسة الإضافات…</string>
 </resources>

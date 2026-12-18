@@ -1,6 +1,7 @@
 package com.modloader.engine.service
 
 import com.modloader.engine.deploy.plan.DeploymentPreflightException
+import com.modloader.engine.model.FileRecord
 import com.modloader.engine.model.GameDeploymentConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -93,6 +94,59 @@ class DeploymentServiceTest {
             fixture.service.getDeploymentJournalDebugSummary("fallout_nv")
                 .contains("No deploy journal found")
         )
+    }
+
+    @Test
+    fun `deployment operations resolve combined winners once and skip separate callbacks`() {
+        val root = Files.createTempDirectory("ml2-deployment-service-combined").toFile()
+        try {
+            val source = File(root, "source/uio/settings.ini").apply {
+                parentFile!!.mkdirs()
+                writeText("combined")
+            }
+            val dataWinner = FileRecord(
+                normalizedPath = "uio/settings.ini",
+                winningModId = "mod",
+                winningModName = "Mod",
+                sourceFilePath = source.absolutePath,
+                hash = "hash"
+            )
+            val stateDir = File(root, "state").apply { mkdirs() }
+            var combinedCalls = 0
+            var dataCalls = 0
+            var rootCalls = 0
+            val service = DeploymentService(
+                appFilesDir = File(root, "files").apply { mkdirs() },
+                tempDir = File(root, "temp").apply { mkdirs() },
+                stateFile = File(stateDir, "mods.json"),
+                deploymentManifestFile = File(stateDir, "deployment_manifest.json"),
+                deployRootDir = File(root, "deploy").apply { mkdirs() },
+                gameConfigFile = File(stateDir, "game_config.json"),
+                currentDataWinningRecords = { dataCalls++; emptyList() },
+                currentRootWinningRecords = { rootCalls++; emptyList() },
+                currentWinningRecords = {
+                    combinedCalls++
+                    listOf(dataWinner) to emptyList()
+                }
+            )
+
+            val plan = service.buildDeploymentPlanForGame("skyrim_le")
+            assertEquals(1, plan.totalOperationCount)
+            assertEquals(1, combinedCalls)
+
+            val deployed = service.deployForGame("skyrim_le")
+            assertEquals(1, deployed.addCount)
+            assertEquals("combined", File(root, "deploy/uio/settings.ini").readText())
+            assertEquals(2, combinedCalls)
+
+            service.forceFullRedeployForGame("skyrim_le")
+            assertEquals(3, combinedCalls)
+
+            assertEquals(0, dataCalls)
+            assertEquals(0, rootCalls)
+        } finally {
+            root.deleteRecursively()
+        }
     }
 
     @Test

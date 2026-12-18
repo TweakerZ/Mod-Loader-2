@@ -1,17 +1,5 @@
 package com.modloader
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import com.modloader.engine.ModEngine
 import com.modloader.engine.data.ModStateRepository
@@ -22,17 +10,13 @@ import com.modloader.engine.integrity.ManagedContentIntegrity
 import com.modloader.engine.model.Mod
 import com.modloader.engine.model.ModType
 import com.modloader.engine.service.DeploymentService
-import com.modloader.ui.ReportCard
-import com.modloader.ui.workflow.ActivityThreadRunner
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
-import java.util.concurrent.atomic.AtomicBoolean
 
 /** Uses only disposable app-owned fixtures, never a real profile or game installation. */
 class ManagedContentIntegrityTest {
-    @get:Rule val compose = createComposeRule()
 
     @Test fun recordedContentChecksAreReadOnlyOnAndroidFilesystems() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -100,36 +84,4 @@ class ManagedContentIntegrityTest {
         }
     }
 
-    @Test fun explicitCheckAndCancellationRespectAdmissionAndButtonState() {
-        var running by mutableStateOf(false)
-        val cancelled = AtomicBoolean(false)
-        val scheduled = mutableListOf<() -> Unit>()
-        val runner = ActivityThreadRunner({ true }, { it() }, { scheduled += it })
-        compose.setContent {
-            // The production dashboard scrolls its ReportCard; use the same host constraint.
-            com.modloader.ui.InfoPopoverHost {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                ReportCard("", {}, operationInProgress = running, integrityCheckInProgress = running,
-                    onVerifyManagedContent = {
-                        runner.runExclusiveInBackground {
-                            check(cancelled.get())
-                        }
-                    }, onCancelIntegrityCheck = { cancelled.set(true) })
-            }
-            }
-        }
-        compose.onNodeWithText("Show Details").performScrollTo().performClick()
-        compose.onNodeWithText("Cancel File Check").performScrollTo().assertIsNotEnabled()
-        repeat(2) { compose.onNodeWithText("Check Recorded Files").performScrollTo().performClick() }
-        compose.runOnIdle {
-            assertEquals(1, scheduled.size)
-            assertTrue(runner.isOperationAdmitted)
-            running = true
-        }
-        compose.onNodeWithText("Check Recorded Files").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText("Cancel File Check").performScrollTo().performClick()
-        compose.runOnIdle { assertTrue(cancelled.get()) }
-        scheduled.single().invoke()
-        compose.runOnIdle { assertFalse(runner.isOperationAdmitted) }
-    }
 }

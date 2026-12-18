@@ -15,7 +15,6 @@
     <string name="btn_deploy">Déployer les mods</string>
     <string name="btn_import">Importer des mods</string>
     <string name="btn_importing">Importation…</string>
-    <string name="btn_profiles">Profils</string>
 
     <string name="section_notifications">Notifications</string>
     <string name="settings_title">Paramètres avancés</string>
@@ -116,4 +115,14 @@
     <string name="quick_start_6">6. Partagez les journaux si quelque chose semble anormal.</string>
 
     <string name="share_logs">Partager les journaux</string>
+
+    <!-- Startup loading and logs -->
+    <string name="btn_view_logs">Afficher les journaux</string>
+    <string name="logs_title">Journaux</string>
+    <string name="logs_empty">Rien n\'a encore été enregistré.</string>
+    <string name="startup_preparing">Préparation…</string>
+    <string name="startup_loading_settings">Chargement des paramètres…</string>
+    <string name="startup_checking_recovery">Vérification de la récupération…</string>
+    <string name="startup_syncing_plugins">Synchronisation des plugins…</string>
+    <string name="startup_indexing_mods">Indexation des mods…</string>
 </resources>

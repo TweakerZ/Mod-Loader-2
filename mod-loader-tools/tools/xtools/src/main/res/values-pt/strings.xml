@@ -354,4 +354,8 @@
     <string name="xt_nothing_unpacked">Nada extraído</string>
     <string name="xt_keyboard">Teclado</string>
     <string name="xt_exit">Sair</string>
+    <string name="xt_chip_storage_granted">Armazenamento OK</string>
+    <string name="xt_chip_storage_missing">Sem acesso ao armazenamento</string>
+    <string name="xt_chip_engine_ready">Motor pronto</string>
+    <string name="xt_chip_nemesis_found">Nemesis encontrado</string>
 </resources>

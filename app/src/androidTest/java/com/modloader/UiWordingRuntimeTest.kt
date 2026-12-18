@@ -36,16 +36,14 @@ class UiWordingRuntimeTest {
         val actions = UiWordingFixtures.actions()
         compose.setContent {
             Ml2Theme {
-                InfoPopoverHost {
-                    ModLoader2Screen(
-                        base.copy(
-                            mods = listOf(mod),
-                            operationInProgress = busy,
-                            activeOperationText = if (busy) "Deploying mods..." else ""
-                        ),
-                        actions
-                    )
-                }
+                ModLoader2Screen(
+                    base.copy(
+                        mods = listOf(mod),
+                        operationInProgress = busy,
+                        activeOperationText = if (busy) "Deploying mods..." else ""
+                    ),
+                    actions
+                )
             }
         }
         compose.onNodeWithText("Disable All").performScrollTo().assertIsEnabled()
@@ -59,39 +57,21 @@ class UiWordingRuntimeTest {
         compose.onNodeWithText("Deploy Mods").assertIsNotEnabled()
     }
 
-    @Test fun reportNamesMatchTheirActionsAndBusyState() {
+    @Test fun reportSharesLogsAndShowsBoundedLogPane() {
         val calls = mutableListOf<String>()
-        var busy by mutableStateOf(false)
-        var checking by mutableStateOf(false)
         compose.setContent {
             Ml2Theme {
-                InfoPopoverHost {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    ReportCard("Synthetic log", { calls += "share" }, operationInProgress = busy,
-                        integrityCheckInProgress = checking,
-                        onVerifyManagedContent = { calls += "check" }, onCancelIntegrityCheck = { calls += "cancel" },
-                        onRefreshDeploymentHealth = { calls += "refresh" }, onInspectStorage = { calls += "storage" },
-                        onInspectEnvironment = { calls += "setup" })
-                }
+                    ReportCard("Synthetic log", { calls += "share" })
                 }
             }
         }
-        compose.onNodeWithText("Show Details").performScrollTo().performClick()
-        compose.onNodeWithText("Deployment Summary: Not checked yet").assertIsDisplayed()
-        for (label in listOf("Refresh Deployment Summary", "Check Game Setup", "Show Storage Info", "Check Recorded Files", "Share Logs")) {
-            compose.onNodeWithText(label).performScrollTo().performClick()
-        }
-        compose.onNodeWithText("Cancel File Check").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Report & Diagnostics").assertIsDisplayed()
+        compose.onNodeWithText("Synthetic log").assertIsDisplayed()
+        compose.onNodeWithText("Share Logs").performScrollTo().performClick()
         compose.runOnIdle {
-            assertEquals(listOf("refresh", "setup", "storage", "check", "share"), calls)
-            busy = true
-            checking = true
+            assertEquals(listOf("share"), calls)
         }
-        for (label in listOf("Refresh Deployment Summary", "Check Game Setup", "Show Storage Info", "Check Recorded Files")) {
-            compose.onNodeWithText(label).performScrollTo().assertIsNotEnabled()
-        }
-        compose.onNodeWithText("Cancel File Check").performScrollTo().performClick()
-        compose.runOnIdle { assertEquals("cancel", calls.last()) }
     }
 
     @Test fun notificationsHeadingAndHideDoNotRunRecovery() {

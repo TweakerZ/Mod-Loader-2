@@ -56,7 +56,8 @@ internal class DeploymentService(
     private val currentRootWinningRecords: () -> List<FileRecord>,
     private val storageCapacityProbe: StorageCapacityProbe = StorageCapacityProbe {
         StorageCapacityMeasurement(details = "No backing volume probe is available.")
-    }
+    },
+    private val currentWinningRecords: (() -> Pair<List<FileRecord>, List<FileRecord>>)? = null
 ) {
     private val gameDeploymentConfigRepository = GameDeploymentConfigRepository(gameConfigFile)
     private val directPathValidator = DirectPathValidator()
@@ -66,6 +67,9 @@ internal class DeploymentService(
     private fun getCurrentDataWinningRecords(): List<FileRecord> = currentDataWinningRecords()
 
     private fun getCurrentRootWinningRecords(): List<FileRecord> = currentRootWinningRecords()
+
+    private fun resolveCurrentWinners(): Pair<List<FileRecord>, List<FileRecord>> =
+        currentWinningRecords?.invoke() ?: (getCurrentDataWinningRecords() to getCurrentRootWinningRecords())
 
     fun captureTargetIntegrityInputs(gameId: String): List<IntegrityInput> {
         val integrity = ManagedContentIntegrity
@@ -190,7 +194,8 @@ internal class DeploymentService(
 
     fun deployForGame(gameId: String): ScopedDeploymentResult {
         val targets = resolveDeploymentTargets(gameId)
-        val plan = buildDeploymentPlanForTargets(targets)
+        val resolution = buildDeploymentPlanResolution(targets)
+        val plan = resolution.plan
         val preflight = checkPreflight(targets, plan)
 
         if (!preflight.canDeploy) {
@@ -216,7 +221,7 @@ internal class DeploymentService(
                 targets.data.manifestFile
             )
             val oldDataManifest = dataManifestRepository.load()
-            val dataWinningRecords = getCurrentDataWinningRecords()
+            val dataWinningRecords = resolution.dataWinningRecords
 
             val (newDataManifest, dataResult) = deployRecordsToTarget(
                 target = targets.data,
@@ -229,7 +234,7 @@ internal class DeploymentService(
                 targets.root.manifestFile
             )
             val oldRootManifest = loadManifestForPlan(targets.root)
-            val rootWinningRecords = getCurrentRootWinningRecords()
+            val rootWinningRecords = resolution.rootWinningRecords
 
             val rootResult = if (
                 targets.root.canDeploy &&
@@ -269,7 +274,8 @@ internal class DeploymentService(
 
     fun forceFullRedeployForGame(gameId: String): ScopedDeploymentResult {
         val targets = resolveDeploymentTargets(gameId)
-        val plan = buildFullRedeployPlanForTargets(targets)
+        val resolution = buildFullRedeployPlanResolution(targets)
+        val plan = resolution.plan
         val preflight = checkPreflight(targets, plan)
 
         if (!preflight.canDeploy) {
@@ -301,7 +307,7 @@ internal class DeploymentService(
                 targets.data.manifestFile
             )
             val oldDataManifest = dataManifestRepository.load()
-            val dataWinningRecords = getCurrentDataWinningRecords()
+            val dataWinningRecords = resolution.dataWinningRecords
             val forcedOldDataManifest = forceManifestToRewriteCurrentWinners(
                 oldManifest = oldDataManifest,
                 currentWinners = dataWinningRecords
@@ -318,7 +324,7 @@ internal class DeploymentService(
                 targets.root.manifestFile
             )
             val oldRootManifest = loadManifestForPlan(targets.root)
-            val rootWinningRecords = getCurrentRootWinningRecords()
+            val rootWinningRecords = resolution.rootWinningRecords
 
             val rootResult = if (
                 targets.root.canDeploy &&
@@ -395,6 +401,13 @@ internal class DeploymentService(
     }
 
 
+    private data class ResolvedScopedPlan(
+        val plan: ScopedDeploymentPlan,
+        val dataWinningRecords: List<FileRecord>,
+        val rootWinningRecords: List<FileRecord>
+    )
+
+
     fun buildDeploymentPlanForGame(gameId: String): ScopedDeploymentPlan {
         return buildDeploymentPlanForTargets(resolveDeploymentTargets(gameId))
     }
@@ -403,13 +416,19 @@ internal class DeploymentService(
     private fun buildDeploymentPlanForTargets(
         targets: ResolvedDeploymentTargets
     ): ScopedDeploymentPlan {
+        return buildDeploymentPlanResolution(targets).plan
+    }
+
+
+    private fun buildDeploymentPlanResolution(
+        targets: ResolvedDeploymentTargets
+    ): ResolvedScopedPlan {
         val oldDataManifest = loadManifestForPlan(targets.data)
-        val dataWinningRecords = getCurrentDataWinningRecords()
         val oldRootManifest = loadManifestForPlan(targets.root)
-        val rootWinningRecords = getCurrentRootWinningRecords()
+        val (dataWinningRecords, rootWinningRecords) = resolveCurrentWinners()
         val builder = DeploymentPlanBuilder()
 
-        return ScopedDeploymentPlan(
+        val plan = ScopedDeploymentPlan(
             dataPlan = builder.build(
                 scope = DeploymentPlanScope.DATA,
                 oldManifest = oldDataManifest,
@@ -421,6 +440,7 @@ internal class DeploymentService(
                 newWinningRecords = rootWinningRecords
             )
         )
+        return ResolvedScopedPlan(plan, dataWinningRecords, rootWinningRecords)
     }
 
 
@@ -432,7 +452,7 @@ internal class DeploymentService(
 
     fun buildDeploymentPlanDebugSummary(gameId: String): String {
         val targets = resolveDeploymentTargets(gameId)
-        val plan = buildDeploymentPlanForTargets(targets)
+        val plan = buildDeploymentPlanResolution(targets).plan
         val preflight = checkPreflight(targets, plan)
 
         return buildString {
@@ -914,13 +934,19 @@ internal class DeploymentService(
     private fun buildFullRedeployPlanForTargets(
         targets: ResolvedDeploymentTargets
     ): ScopedDeploymentPlan {
+        return buildFullRedeployPlanResolution(targets).plan
+    }
+
+
+    private fun buildFullRedeployPlanResolution(
+        targets: ResolvedDeploymentTargets
+    ): ResolvedScopedPlan {
         val oldDataManifest = loadManifestForPlan(targets.data)
-        val dataWinningRecords = getCurrentDataWinningRecords()
         val oldRootManifest = loadManifestForPlan(targets.root)
-        val rootWinningRecords = getCurrentRootWinningRecords()
+        val (dataWinningRecords, rootWinningRecords) = resolveCurrentWinners()
         val builder = DeploymentPlanBuilder()
 
-        return ScopedDeploymentPlan(
+        val plan = ScopedDeploymentPlan(
             dataPlan = builder.buildFullRedeploy(
                 scope = DeploymentPlanScope.DATA,
                 oldManifest = oldDataManifest,
@@ -932,12 +958,13 @@ internal class DeploymentService(
                 newWinningRecords = rootWinningRecords
             )
         )
+        return ResolvedScopedPlan(plan, dataWinningRecords, rootWinningRecords)
     }
 
 
     fun buildFullRedeployPlanDebugSummary(gameId: String): String {
         val targets = resolveDeploymentTargets(gameId)
-        val plan = buildFullRedeployPlanForTargets(targets)
+        val plan = buildFullRedeployPlanResolution(targets).plan
         val preflight = checkPreflight(targets, plan)
 
         return buildString {

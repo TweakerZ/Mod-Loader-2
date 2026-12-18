@@ -32,6 +32,7 @@ import com.modloader.engine.overwrite.TargetDataFileEntry
 import com.modloader.engine.resolve.ResolvedDataGraph
 import com.modloader.engine.resolve.ResolvedDataGraphBuilder
 import com.modloader.engine.resolve.ResolvedFileIdentity
+import com.modloader.engine.util.BoundedParallel
 import java.io.File
 
 internal data class RecordedInstallEvidence(
@@ -47,7 +48,9 @@ internal class ModInspectionService(
     private val installedRecords: (List<Mod>) -> Map<String, InstalledModRecord>,
     private val dataWinningRecords: () -> List<FileRecord>,
     private val rootWinningRecords: () -> List<FileRecord>,
-    private val resolvedDataTarget: (String) -> ResolvedDeploymentTarget
+    private val resolvedDataTarget: (String) -> ResolvedDeploymentTarget,
+    private val currentWinningRecords: (() -> Pair<List<FileRecord>, List<FileRecord>>)? = null,
+    private val indexContentFromScan: ((Mod, List<com.modloader.engine.index.ModTreeFile>) -> ModContentIndex)? = null
 ) {
     private val modFileIndexService = ModFileIndexService(
         ModFileIndexRepository(modFileIndexDir)
@@ -141,18 +144,20 @@ internal class ModInspectionService(
         installedRecords(mods)
     private fun getCurrentDataWinningRecords(): List<FileRecord> = dataWinningRecords()
     private fun getCurrentRootWinningRecords(): List<FileRecord> = rootWinningRecords()
+    private fun resolveCurrentWinningRecords(): Pair<List<FileRecord>, List<FileRecord>> =
+        currentWinningRecords?.invoke() ?: (getCurrentDataWinningRecords() to getCurrentRootWinningRecords())
     private fun getResolvedDataTarget(gameId: String): ResolvedDeploymentTarget =
         resolvedDataTarget(gameId)
 
     fun buildCurrentResolvedDataGraph(): ResolvedDataGraph {
         val mods = getCurrentMods().sortedBy { it.priority }
 
-        val contentIndexesByModId = mods.associate { mod ->
-            mod.id to indexModContent(mod)
-        }
-
-        val fileIdentitiesByModId = mods.associate { mod ->
-            val snapshot = modFileIndexService.getOrBuildIndex(mod)
+        val perMod = BoundedParallel.map(mods) { mod ->
+            val scanned = com.modloader.engine.index.ModTreeScanner
+                .scan(File(mod.installPath))
+                .orEmpty()
+            val contentIndex = indexContentFromScan?.invoke(mod, scanned) ?: indexModContent(mod)
+            val snapshot = modFileIndexService.getOrBuildIndex(mod, scanned)
 
             val identitiesByPath = snapshot.entries.associate { entry ->
                 entry.normalizedPath to ResolvedFileIdentity(
@@ -162,7 +167,14 @@ internal class ModInspectionService(
                 )
             }
 
-            mod.id to identitiesByPath
+            Triple(mod.id, contentIndex, identitiesByPath)
+        }
+
+        val contentIndexesByModId = perMod.associate { (modId, contentIndex) ->
+            modId to contentIndex
+        }
+        val fileIdentitiesByModId = perMod.associate { (modId, _, identities) ->
+            modId to identities
         }
 
         val installedRecordsByModId = loadInstalledModRecords(mods)
@@ -182,7 +194,8 @@ internal class ModInspectionService(
     fun buildModFilePreview(mod: Mod): ModFilePreview {
         val index = indexModContent(mod)
 
-        val winningRecords = getCurrentDataWinningRecords() + getCurrentRootWinningRecords()
+        val (dataWinners, rootWinners) = resolveCurrentWinningRecords()
+        val winningRecords = dataWinners + rootWinners
         val winningByPath = winningRecords.associateBy { it.normalizedPath }
 
         val entries = index.entries.map { entry ->

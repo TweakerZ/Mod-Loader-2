@@ -3,6 +3,7 @@ package com.modloader.engine.service
 import com.modloader.engine.index.ModContentCategory
 import com.modloader.engine.index.ModContentEntry
 import com.modloader.engine.index.ModContentIndex
+import com.modloader.engine.index.ModContentIndexer
 import com.modloader.engine.index.ModFilePreviewStatus
 import com.modloader.engine.deploy.DeploymentTargetIdentity
 import com.modloader.engine.deploy.GameTargetType
@@ -17,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.ConcurrentHashMap
 
 class ModInspectionServiceTest {
     @Test
@@ -74,6 +76,154 @@ class ModInspectionServiceTest {
         assertEquals("textures/", preview.folderSummaries.single().displayName)
         assertEquals(1, preview.folderSummaries.single().dataFileCount)
         assertEquals(1, preview.folderSummaries.single().winningCount)
+    }
+
+    @Test
+    fun `preview resolves data and root winners through one combined callback`() {
+        val root = Files.createTempDirectory("ml2-mod-inspection-combined").toFile()
+        try {
+            val mod = Mod(
+                id = "combined-mod",
+                name = "Combined Mod",
+                installPath = "/mods/combined",
+                enabled = true,
+                priority = 1,
+                modType = ModType.LOOSE
+            )
+            val index = ModContentIndex(
+                modId = mod.id,
+                modName = mod.name,
+                entries = listOf(
+                    ModContentEntry(
+                        originalPath = "textures/test.dds",
+                        normalizedPath = "textures/test.dds",
+                        category = ModContentCategory.GAME_FILE,
+                        reason = "Deployable Data file",
+                        isDeployable = true,
+                        deployScope = DeployScope.DATA
+                    ),
+                    ModContentEntry(
+                        originalPath = "nvse_loader.exe",
+                        normalizedPath = "nvse_loader.exe",
+                        category = ModContentCategory.GAME_FILE,
+                        reason = "Deployable Game Root file",
+                        isDeployable = true,
+                        deployScope = DeployScope.GAME_ROOT
+                    )
+                )
+            )
+            val dataWinner = FileRecord(
+                normalizedPath = "textures/test.dds",
+                winningModId = mod.id,
+                winningModName = mod.name,
+                sourceFilePath = "/mods/combined/textures/test.dds",
+                hash = "hash"
+            )
+            val rootWinner = FileRecord(
+                normalizedPath = "nvse_loader.exe",
+                winningModId = "other-mod",
+                winningModName = "Other Mod",
+                sourceFilePath = "/mods/other/nvse_loader.exe",
+                hash = "hash"
+            )
+            var combinedCalls = 0
+            var dataCalls = 0
+            var rootCalls = 0
+            val service = ModInspectionService(
+                modFileIndexDir = File(root, "indexes"),
+                currentMods = { listOf(mod) },
+                indexContent = { index },
+                installedRecords = { emptyMap() },
+                dataWinningRecords = { dataCalls++; emptyList() },
+                rootWinningRecords = { rootCalls++; emptyList() },
+                resolvedDataTarget = { error("Preview must not resolve deployment targets") },
+                currentWinningRecords = {
+                    combinedCalls++
+                    listOf(dataWinner) to listOf(rootWinner)
+                }
+            )
+
+            val preview = service.buildModFilePreview(mod)
+
+            assertEquals(1, combinedCalls)
+            assertEquals(0, dataCalls)
+            assertEquals(0, rootCalls)
+            assertEquals(
+                ModFilePreviewStatus.WINNING,
+                preview.entries.single { it.normalizedPath == "textures/test.dds" }.status
+            )
+            assertEquals(
+                ModFilePreviewStatus.OVERWRITTEN,
+                preview.entries.single { it.normalizedPath == "nvse_loader.exe" }.status
+            )
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `resolved graph shares one scan per mod for content and identities`() {
+        val root = Files.createTempDirectory("ml2-mod-inspection-scan").toFile()
+        try {
+            val mods = listOf("zeta", "alpha", "middle").mapIndexed { index, id ->
+                val dir = File(root, id).apply { mkdirs() }
+                File(dir, "textures/$id.dds").apply {
+                    parentFile!!.mkdirs()
+                    writeText("content-$id")
+                }
+                File(dir, "$id.esp").writeText("plugin-$id")
+                Mod(
+                    id = id,
+                    name = id.uppercase(),
+                    installPath = dir.absolutePath,
+                    enabled = true,
+                    priority = index + 1,
+                    modType = ModType.LOOSE
+                )
+            }
+            val scanSizes = ConcurrentHashMap<String, Int>()
+            var fallbackCalls = 0
+            val indexer = ModContentIndexer()
+            val service = ModInspectionService(
+                modFileIndexDir = File(root, "indexes"),
+                currentMods = { mods },
+                indexContent = { fallbackCalls++; error("Shared scan index should be used") },
+                installedRecords = { emptyMap() },
+                dataWinningRecords = { error("Graph must not resolve winning records") },
+                rootWinningRecords = { error("Graph must not resolve winning records") },
+                resolvedDataTarget = { error("Graph must not resolve deployment targets") },
+                indexContentFromScan = { mod, scanned ->
+                    assertEquals(2, scanned.size)
+                    scanSizes[mod.id] = scanned.size
+                    indexer.indexMod(mod, scanned)
+                }
+            )
+
+            val graph = service.buildCurrentResolvedDataGraph()
+
+            assertEquals(0, fallbackCalls)
+            assertEquals(mods.map { it.id }.toSet(), scanSizes.keys)
+            assertTrue(scanSizes.values.all { it == 2 })
+            assertEquals(6, graph.totalPathCount)
+            assertEquals(3, graph.pluginPathCount)
+            assertEquals(
+                listOf(
+                    "alpha.esp",
+                    "middle.esp",
+                    "textures/alpha.dds",
+                    "textures/middle.dds",
+                    "textures/zeta.dds",
+                    "zeta.esp"
+                ),
+                graph.paths.map { it.normalizedPath }
+            )
+            assertTrue(graph.paths.all { path ->
+                val winner = path.winnerProvider
+                winner != null && winner.contentHash?.length == 64 && winner.fileSizeBytes != null
+            })
+        } finally {
+            root.deleteRecursively()
+        }
     }
 
     @Test

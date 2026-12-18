@@ -17,7 +17,6 @@
     <string name="btn_deploy">Desplegar mods</string>
     <string name="btn_import">Importar mods</string>
     <string name="btn_importing">Importando…</string>
-    <string name="btn_profiles">Perfiles</string>
 
     <!-- Sections -->
     <string name="section_notifications">Notificaciones</string>
@@ -129,4 +128,14 @@
 
     <!-- Share -->
     <string name="share_logs">Compartir registros</string>
+
+    <!-- Startup loading and logs -->
+    <string name="btn_view_logs">Ver registros</string>
+    <string name="logs_title">Registros</string>
+    <string name="logs_empty">Aún no hay nada registrado.</string>
+    <string name="startup_preparing">Preparando…</string>
+    <string name="startup_loading_settings">Cargando ajustes…</string>
+    <string name="startup_checking_recovery">Comprobando recuperación…</string>
+    <string name="startup_syncing_plugins">Sincronizando plugins…</string>
+    <string name="startup_indexing_mods">Indexando mods…</string>
 </resources>

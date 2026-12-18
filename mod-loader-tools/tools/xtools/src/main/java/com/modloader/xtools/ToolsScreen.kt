@@ -36,6 +36,8 @@ import com.modloader.xtools.core.ToolSettings
 import com.skyrimsuite.ui.SuiteAlertDialog
 import com.skyrimsuite.ui.SuiteBarAction
 import com.skyrimsuite.ui.SuiteCard
+import com.skyrimsuite.ui.SuiteChip
+import com.skyrimsuite.ui.SuiteChipTone
 import com.skyrimsuite.ui.SuiteDangerButton
 import com.skyrimsuite.ui.SuiteDetailRow
 import com.skyrimsuite.ui.SuiteLogDialog
@@ -335,6 +337,30 @@ fun ToolsScreen(
     SuiteScreen(
         title = appTitle ?: stringResource(R.string.app_name),
         subtitle = stringResource(R.string.xt_subtitle),
+        chips = listOf(
+            SuiteChip("Skyrim LE"),
+            SuiteChip(
+                label = stringResource(
+                    if (storageGranted) R.string.xt_chip_storage_granted
+                    else R.string.xt_chip_storage_missing
+                ),
+                tone = if (storageGranted) SuiteChipTone.Positive else SuiteChipTone.Warning
+            ),
+            SuiteChip(
+                label = stringResource(
+                    if (engineReady) R.string.xt_chip_engine_ready
+                    else R.string.xt_status_engine_missing
+                ),
+                tone = if (engineReady) SuiteChipTone.Positive else SuiteChipTone.Warning
+            ),
+            SuiteChip(
+                label = stringResource(
+                    if (nemesis != null) R.string.xt_chip_nemesis_found
+                    else R.string.xt_status_nemesis_missing
+                ),
+                tone = if (nemesis != null) SuiteChipTone.Positive else SuiteChipTone.Warning
+            )
+        ),
         onSettings = { settingsOpen = true },
         primaryAction = SuiteBarAction(
             label = stringResource(R.string.xt_action_run),
@@ -378,13 +404,6 @@ fun ToolsScreen(
             SuiteSectionHeader(title = stringResource(R.string.xt_game_selection))
             SuiteDetailRow(stringResource(R.string.xt_row_game), GAME_NAME)
             SuiteDetailRow(stringResource(R.string.xt_row_source), gameSource)
-            SuitePathRow(
-                title = stringResource(R.string.xt_row_game_folder),
-                path = gameRoot?.absolutePath,
-                onChange = null,
-                placeholder = stringResource(R.string.xt_not_found),
-                supportingText = stringResource(R.string.xt_game_folder_support)
-            )
         }
 
         SuiteCard {

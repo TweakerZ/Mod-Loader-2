@@ -130,6 +130,85 @@ class ModLibraryServiceTest {
         assertFalse(session.exists())
     }
 
+    @Test
+    fun `scanMods scans mods in parallel but preserves deterministic ordering`() {
+        val fixture = fixture("parallel-scan")
+        val modIds = listOf("zeta", "alpha", "middle", "beta", "gamma", "delta")
+        val mods = modIds.mapIndexed { index, id ->
+            val dir = File(fixture.modsDir, id).apply { mkdirs() }
+            File(dir, "07-last.txt").writeText("last-$id")
+            File(dir, "01-first.txt").writeText("first-$id")
+            fixture.mod(id, priority = index + 1, installPath = dir.absolutePath)
+        }
+
+        val files = fixture.service.scanMods(mods)
+
+        assertEquals(modIds.flatMap { listOf(it, it) }, files.map { it.modId })
+        assertEquals(
+            listOf("01-first.txt", "07-last.txt"),
+            files.filter { it.modId == "zeta" }.map { it.normalizedPath }
+        )
+        assertTrue(files.all { it.hash.length == 64 })
+    }
+
+    @Test
+    fun `current winners by scope resolves Data and Game Root together with priority`() {
+        val fixture = fixture("combined-winners")
+        val lowDir = File(fixture.modsDir, "low").apply { mkdirs() }
+        val highDir = File(fixture.modsDir, "high").apply { mkdirs() }
+        File(lowDir, "textures/shared.dds").apply {
+            parentFile!!.mkdirs()
+            writeText("low")
+        }
+        File(highDir, "textures/shared.dds").apply {
+            parentFile!!.mkdirs()
+            writeText("high")
+        }
+        File(lowDir, "nvse_loader.exe").writeText("loader-low")
+        File(highDir, "high.esp").writeText("plugin")
+        val low = fixture.mod("low", priority = 1, installPath = lowDir.absolutePath)
+        val high = fixture.mod("high", priority = 2, installPath = highDir.absolutePath)
+        fixture.service.saveCurrentMods(listOf(low, high))
+
+        val (data, root) = fixture.service.getCurrentWinningRecordsByScope()
+
+        assertEquals("high", data.single { it.normalizedPath == "textures/shared.dds" }.winningModId)
+        assertEquals(
+            listOf("nvse_loader.exe"),
+            root.map { it.normalizedPath }
+        )
+        assertEquals("low", root.single().winningModId)
+        assertEquals(
+            fixture.service.getCurrentDataWinningRecords()
+                .associate { it.normalizedPath to it.winningModId },
+            data.associate { it.normalizedPath to it.winningModId }
+        )
+        assertEquals(
+            fixture.service.getCurrentRootWinningRecords()
+                .associate { it.normalizedPath to it.winningModId },
+            root.associate { it.normalizedPath to it.winningModId }
+        )
+    }
+
+    @Test
+    fun `indexCurrentModContent preserves priority ordering`() {
+        val fixture = fixture("parallel-content-index")
+        val mods = listOf("third", "first", "second").mapIndexed { index, id ->
+            val dir = File(fixture.modsDir, id).apply { mkdirs() }
+            File(dir, "textures/$id.dds").apply {
+                parentFile!!.mkdirs()
+                writeText(id)
+            }
+            fixture.mod(id, priority = index + 1, installPath = dir.absolutePath)
+        }
+        fixture.service.saveCurrentMods(mods)
+
+        val indexes = fixture.service.indexCurrentModContent()
+
+        assertEquals(listOf("third", "first", "second"), indexes.keys.toList())
+        assertTrue(indexes.values.all { it.entries.isNotEmpty() })
+    }
+
     private fun fixture(name: String): Fixture {
         val root = Files.createTempDirectory("ml2-mod-library-$name").toFile()
         val tempDir = File(root, "temp").apply { mkdirs() }

@@ -49,4 +49,8 @@
     <string name="xt_nothing_unpacked">尚未解包</string>
     <string name="xt_keyboard">键盘</string>
     <string name="xt_exit">退出</string>
+    <string name="xt_chip_storage_granted">存储正常</string>
+    <string name="xt_chip_storage_missing">无存储访问权限</string>
+    <string name="xt_chip_engine_ready">引擎已就绪</string>
+    <string name="xt_chip_nemesis_found">已找到 Nemesis</string>
 </resources>

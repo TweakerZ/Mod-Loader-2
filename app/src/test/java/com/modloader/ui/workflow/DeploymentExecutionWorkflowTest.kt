@@ -35,8 +35,7 @@ class DeploymentExecutionWorkflowTest {
             runInBackground = schedule,
             runDeploy = harness.workflow::deploy,
             runForceFullRedeploy = harness.workflow::forceFullRedeploy,
-            buildDeploymentPlan = {},
-            buildFullRedeployPlan = {}
+            buildDeploymentPlan = {}
         )
         val changeProfile = { File(directory, "profile").writeText("changed") }
         val profiles = ProfileWorkflowController(schedule, { changeProfile }, { changeProfile },

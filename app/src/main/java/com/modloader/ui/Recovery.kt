@@ -19,12 +19,8 @@ import com.modloader.ui.theme.Ml2Defaults
 @Composable
 fun RecoveryToolsCard(
     operationInProgress: Boolean,
-    deployRecoveryAttentionRequired: Boolean,
     deploymentBlockedByRecovery: Boolean,
-    onViewLastDeployJournal: () -> Unit,
-    onMarkDeployRecoveryReviewed: () -> Unit,
     onRequestForceFullRedeploy: () -> Unit,
-    onBuildFullRedeployPlan: () -> Unit,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -40,42 +36,6 @@ fun RecoveryToolsCard(
                 fontWeight = FontWeight.Bold
             )
 
-            Text(
-                text = "Review unfinished changes without changing game files. Mark Reviewed only records that you saw the warning; it does not repair files or allow another deployment.",
-                style = MaterialTheme.typography.bodySmall
-            )
-
-            Ml2Buttons.Secondary(
-                text = "View Last Deployment",
-                enabled = !operationInProgress,
-                onClick = onViewLastDeployJournal,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Ml2Buttons.Secondary(
-                text = "Preview Full Redeploy",
-                enabled = !operationInProgress,
-                onClick = onBuildFullRedeployPlan,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Text(
-                text = "Shows planned changes for a full redeploy in the log. No files are changed.",
-                style = MaterialTheme.typography.bodySmall
-            )
-
-            Ml2Buttons.Secondary(
-                text = "Mark Reviewed",
-                enabled = !operationInProgress && deployRecoveryAttentionRequired,
-                onClick = onMarkDeployRecoveryReviewed,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Text(
-                text = "ML2 cannot safely retry or undo this deployment from the saved record. Having a backup alone does not make that safe.",
-                style = MaterialTheme.typography.bodySmall
-            )
-
             Ml2Buttons.Danger(
                 text = "Force Full Redeploy",
                 enabled = !operationInProgress && !deploymentBlockedByRecovery,
@@ -87,7 +47,6 @@ fun RecoveryToolsCard(
                 text = "Rewrites files managed by the current mod list. This is not a repair, and is blocked while earlier changes still need recovery or their records cannot be read.",
                 style = MaterialTheme.typography.bodySmall
             )
-
         }
     }
 }

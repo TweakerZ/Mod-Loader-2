@@ -63,7 +63,6 @@ fun LootScreen(
     onPathPromptConfirm: (String) -> Unit,
     onPathPromptDismiss: () -> Unit,
     loaderGame: LoaderGame?,
-    loaderNote: String?,
     setupPromptVisible: Boolean,
     onDismissSetupPrompt: () -> Unit,
     gameLabels: List<String>,
@@ -134,11 +133,7 @@ fun LootScreen(
                 loaderGame?.let {
                     SuiteDetailEntry(stringResource(R.string.label_source), stringResource(R.string.source_loader))
                 }
-            ),
-            folderLabel = stringResource(R.string.label_game_folder),
-            folderPath = gameFolder,
-            folderHint = stringResource(R.string.hint_game_folder),
-            note = loaderNote
+            )
         )
 
         SuiteReadyCard(

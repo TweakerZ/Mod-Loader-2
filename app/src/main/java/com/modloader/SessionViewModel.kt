@@ -114,16 +114,15 @@ import com.modloader.ui.workflow.OverwriteActionWorkflowController
 import com.modloader.ui.workflow.FullscreenPanelActionWorkflowController
 import com.modloader.ui.workflow.PreviewDialogActionWorkflowController
 import com.modloader.ui.workflow.AppDiagnosticInfo
-import com.modloader.ui.workflow.EnvironmentDiagnostics
 import com.modloader.ui.workflow.SupportReportCoordinator
 import com.modloader.ui.workflow.SupportDiagnostics
-import com.modloader.ui.workflow.SupportStorageObservation
 import com.modloader.ui.workflow.SupportReportEngineSnapshot
 import com.modloader.ui.workflow.ProfileContentInspectionCoordinator
 import com.modloader.ui.workflow.ProfileContentInspectionEngineAdapter
 import com.modloader.ui.workflow.SecondScreenPluginCoordinator
 import com.modloader.ui.workflow.ActivityThreadRunner
 import com.modloader.ui.workflow.AppStartupCoordinator
+import com.modloader.ui.workflow.StartupPhase
 import com.modloader.ui.workflow.ProfileSessionCoordinator
 import com.modloader.ui.workflow.SelectedFolderConfigurationCoordinator
 import com.modloader.ui.workflow.DashboardActionBindings
@@ -138,9 +137,6 @@ import com.modloader.ui.workflow.InstallReplacementRecoveryEngineAdapter
 import com.modloader.ui.workflow.InstallReplacementStartupWorkflow
 import com.modloader.ui.workflow.ArchiveImportEngineAdapter
 import com.modloader.engine.deploy.health.DeploymentHealthProjector
-import com.modloader.engine.deploy.health.ScopedIntegrityObservation
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
 
 /** Retains the existing UI/workflow graph, never an Activity or native window. */
 internal class SessionViewModel @JvmOverloads constructor(
@@ -777,7 +773,6 @@ internal class SessionViewModel @JvmOverloads constructor(
                     captureOnUiThread {
                         context = captureOperationContext()
                         if (!preserveHealthEvidence) {
-                            integrityObservation.set(null)
                             deploymentHealth = deploymentHealth?.let(DeploymentHealthProjector::invalidate)
                         }
                         pendingSupportReportFile = null
@@ -921,9 +916,6 @@ internal class SessionViewModel @JvmOverloads constructor(
         )
     }
 
-    @Volatile private var supportEnvironmentObservation: EnvironmentDiagnostics? = null
-    @Volatile private var supportStorageObservation: SupportStorageObservation? = null
-
     private val supportReportCoordinator by lazy {
         SupportReportCoordinator(
             engineProvider = {
@@ -946,8 +938,7 @@ internal class SessionViewModel @JvmOverloads constructor(
                 captureOnUiThread {
                     SupportDiagnostics(
                         context = captureOperationContext(), profileName = activeProfileName,
-                        history = operationHistory.snapshot, environment = supportEnvironmentObservation,
-                        storage = supportStorageObservation, archive = archiveBrowserState.inspection,
+                        history = operationHistory.snapshot, archive = archiveBrowserState.inspection,
                         allFilesAccess = allFilesAccessManager.state(), buildProvenance = provenance
                     )
                 }
@@ -960,7 +951,7 @@ internal class SessionViewModel @JvmOverloads constructor(
     private val pluginSyncWorkflowController = PluginSyncWorkflowController(
         createEngine = { profileScopedEngineFactory.create() },
         syncPluginsFromCurrentState = { engine -> syncPluginsFromCurrentState(engine) },
-        refreshDashboard = { dashboardRefreshCoordinator.refresh() }
+        refreshDashboard = { dashboardRefreshCoordinator.refreshBlocking() }
     )
     private val pluginManagementWorkflow by lazy {
         PluginManagementWorkflow(
@@ -1491,23 +1482,18 @@ internal class SessionViewModel @JvmOverloads constructor(
             runInBackground = { task -> runSessionOperation(task = task) },
             runDeploy = { deploymentExecutionWorkflow.deploy() },
             runForceFullRedeploy = { deploymentExecutionWorkflow.forceFullRedeploy() },
-            buildDeploymentPlan = { developerDiagnosticsCoordinator.buildDeploymentPlanSummary() },
-            buildFullRedeployPlan = { developerDiagnosticsCoordinator.buildFullRedeployPlanSummary() }
+            buildDeploymentPlan = { developerDiagnosticsCoordinator.buildDeploymentPlanSummary() }
         )
     }
     private val deployRecoveryWorkflow by lazy {
         DeployRecoveryWorkflow(
-            operationInProgressProvider = { operationInProgress },
             engineProvider = {
                 profileScopedEngineFactory.create()?.let(::DeployRecoveryEngineAdapter)
             },
             selectedGameIdProvider = { selectedGameId },
             appendLog = { message -> operationReporter.appendLog(message) },
             appendError = { message, throwable -> operationReporter.appendError(message, throwable) },
-            beginOperation = { message -> operationReporter.beginOperation(message) },
-            finishOperation = { message -> operationReporter.finishOperation(message) },
-            failOperation = { message, throwable -> operationReporter.failOperation(message, throwable) },
-            updateRecoveryState = { warning, attentionRequired, showDetails ->
+            updateRecoveryState = { warning, attentionRequired ->
                 runOnUiThread {
                     if (!attentionRequired) {
                         clearAttentionSessionState(AppAttentionKind.DEPLOY_RECOVERY)
@@ -1518,7 +1504,6 @@ internal class SessionViewModel @JvmOverloads constructor(
                         activeProfileId.takeIf { attentionRequired }
                     deployRecoveryAttentionGameId =
                         selectedGameId.takeIf { attentionRequired }
-                    showDeployRecoveryDialog = showDetails
                 }
             },
             updateLastOperationStatus = { status -> lastOperationStatus = status },
@@ -1533,9 +1518,6 @@ internal class SessionViewModel @JvmOverloads constructor(
             },
             hideRecoveryDetails = {
                 showDeployRecoveryDialog = false
-            },
-            viewLastDeployJournal = {
-                deployRecoveryWorkflow.readLastJournalSummary()
             },
             markDeployRecoveryReviewed = {
                 deployRecoveryWorkflow.markReviewed()
@@ -1562,9 +1544,6 @@ internal class SessionViewModel @JvmOverloads constructor(
             runInBackground = { task -> runSessionOperation(task = task) },
             buildResolvedDataGraph = {
                 developerDiagnosticsCoordinator.buildResolvedDataGraphSummary()
-            },
-            showArchiveLibrarySummary = {
-                developerDiagnosticsCoordinator.buildArchiveLibrarySummary()
             }
         )
     }
@@ -1883,7 +1862,7 @@ internal class SessionViewModel @JvmOverloads constructor(
                 engine?.let { engine ->
                     val result = dashboardRefreshWorkflow.build(
                         engine = DashboardRefreshEngineAdapter(engine), selectedGameId = gameId,
-                        profileId = profileId, observation = integrityObservation.get(),
+                        profileId = profileId,
                         portFolderPath = portFolderPath,
                         onBaseReady = onBaseReady
                     )
@@ -1989,10 +1968,29 @@ internal class SessionViewModel @JvmOverloads constructor(
                     DeployRecoveryEngineAdapter(recoveryEngine.engine)
                 )
             },
-            synchronizePluginsAndRefresh = { recoveryEngine ->
+            synchronizePlugins = { recoveryEngine ->
                 pluginSyncWorkflowController.syncWithExistingEngineThenRefresh(recoveryEngine?.engine)
             },
-            appendLog = operationReporter::appendLog
+            refreshDashboard = {
+                dashboardRefreshCoordinator.refreshBlocking()
+            },
+            appendLog = operationReporter::appendLog,
+            onPhase = { phase ->
+                val status = when (phase) {
+                    StartupPhase.PREPARING -> getApplication<Application>().getString(R.string.startup_preparing)
+                    StartupPhase.LOADING_SETTINGS -> getApplication<Application>().getString(R.string.startup_loading_settings)
+                    StartupPhase.CHECKING_RECOVERY -> getApplication<Application>().getString(R.string.startup_checking_recovery)
+                    StartupPhase.SYNCING_PLUGINS -> getApplication<Application>().getString(R.string.startup_syncing_plugins)
+                    StartupPhase.INDEXING_MODS -> getApplication<Application>().getString(R.string.startup_indexing_mods)
+                }
+                runOnUiThread { startupStatusText = status }
+            },
+            onComplete = {
+                runOnUiThread {
+                    startupLoading = false
+                    startupStatusText = ""
+                }
+            }
         )
     }
 
@@ -2032,11 +2030,6 @@ internal class SessionViewModel @JvmOverloads constructor(
                 archiveImportExecutionWorkflow,
             cleanOldArchiveCopies = ::cleanOldArchiveCopies,
             loadStoredGameFolder = ::storedGameFolder,
-            verifyManagedContent = ::verifyManagedContent,
-            refreshDeploymentHealth = ::refreshDeploymentHealth,
-            inspectStorage = ::inspectStorage,
-            inspectEnvironment = ::inspectEnvironment,
-            cancelIntegrityCheck = { integrityCancellation.get()?.set(true) },
             onTogglePendingPlugin = { togglePendingEspPlugin(it) },
             onMovePendingPluginUp = { movePendingEspPluginUp(it) },
             onMovePendingPluginDown = { movePendingEspPluginDown(it) },
@@ -2048,90 +2041,6 @@ internal class SessionViewModel @JvmOverloads constructor(
             requestAllFilesAccess = requestAllFilesAccess,
             pickModArchives = pickModArchives
         )
-
-    private val integrityCancellation = AtomicReference<AtomicBoolean?>(null)
-    private val integrityObservation = AtomicReference<ScopedIntegrityObservation?>(null)
-
-    private fun refreshDeploymentHealth() {
-        runSessionOperation(refreshArchives = false, preserveHealthEvidence = true) {
-            captureOnUiThread { deploymentHealth = deploymentHealth?.let(DeploymentHealthProjector::invalidate) }
-            operationReporter.beginOperation("Refreshing deployment summary...")
-            check(dashboardRefreshCoordinator.refresh()) { "Could not collect deployment evidence." }
-            operationReporter.finishOperation("Deployment summary refreshed. Choose Show Deployment Details to review it.")
-        }
-    }
-
-    private fun inspectEnvironment() {
-        runSessionOperation(refreshArchives = false, preserveHealthEvidence = true) {
-            val context = checkNotNull(admittedOperationContext.get())
-            val permission = allFilesAccessManager.state()
-            supportEnvironmentObservation = developerDiagnosticsCoordinator.inspectEnvironment(
-                collect = { EnvironmentDiagnostics.inspect(context, appDiagnosticInfo(), permission) },
-                contextStillCurrent = {
-                    captureOnUiThread { context == captureOperationContext() } &&
-                        permission == allFilesAccessManager.state()
-                }
-            )
-        }
-    }
-
-    private fun inspectStorage() {
-        runSessionOperation(refreshArchives = false, preserveHealthEvidence = true) {
-            val context = checkNotNull(admittedOperationContext.get())
-            val factory = ProfileScopedEngineFactory(applicationContext, { dataBaseDir() },
-                ProfileStoragePaths(internalBaseDir(), { context.profileId }, { context.gameId }), { context.gameId },
-                { message -> operationReporter.appendError(message) })
-            val engine = checkNotNull(factory.create(prepareDirectories = false)) { "Storage engine is unavailable." }
-            val observedAtMillis = System.currentTimeMillis()
-            supportStorageObservation = developerDiagnosticsCoordinator.inspectStorage(DeveloperDiagnosticsEngineAdapter(engine), context) {
-                captureOnUiThread { context == captureOperationContext() }
-            }?.let { SupportStorageObservation(context, observedAtMillis, it) }
-        }
-    }
-
-    private fun verifyManagedContent() {
-        val cancellation = AtomicBoolean(false)
-        try {
-            runSessionOperation(
-                requireNoPendingInstaller = true,
-                refreshArchives = false,
-                prepare = {
-                    integrityCancellation.set(cancellation)
-                    captureOnUiThread { integrityCheckInProgress = true }
-                    true
-                }
-            ) {
-                try {
-                    val (profileId, gameId, engine) = captureOnUiThread {
-                        Triple(activeProfileId.orEmpty(), selectedGameId,
-                            checkNotNull(profileScopedEngineFactory.create(prepareDirectories = false)))
-                    }
-                    val context = captureOnUiThread { deploymentHealthContextKey() }
-                    val journalRevision = engine.deploymentHealthJournalRevision(gameId)
-                    val report = developerDiagnosticsCoordinator.verifyManagedContent(
-                        DeveloperDiagnosticsEngineAdapter(engine), gameId, profileId,
-                        cancelled = cancellation::get,
-                        contextStillCurrent = {
-                            captureOnUiThread { deploymentHealthContextKey() == context }
-                        }
-                    )
-                    val observation = report?.let { ScopedIntegrityObservation(profileId, gameId, it, journalRevision) }
-                    integrityObservation.set(observation)
-                    if (report != null) {
-                        operationReporter.appendLog("Choose Refresh Deployment Summary to include these file-check results. No saved file checks were rebuilt.")
-                    }
-                } finally {
-                    integrityCancellation.compareAndSet(cancellation, null)
-                    captureOnUiThread { integrityCheckInProgress = false }
-                }
-            }
-        } catch (failure: Throwable) {
-            if (integrityCancellation.compareAndSet(cancellation, null)) {
-                captureOnUiThread { integrityCheckInProgress = false }
-            }
-            throw failure
-        }
-    }
 
     private fun cleanOldArchiveCopies() {
         runSessionOperation(requireNoPendingInstaller = true) {
@@ -2178,6 +2087,8 @@ internal class SessionViewModel @JvmOverloads constructor(
         refreshAccessState()
         appStartupCoordinator.initialize {
             restoreAttentionSessionState(savedInstanceState)
+            startupLoading = true
+            startupStatusText = getApplication<Application>().getString(R.string.startup_preparing)
         }
     }
 
@@ -2314,7 +2225,6 @@ internal class SessionViewModel @JvmOverloads constructor(
         // Configuration recreation does not clear this owner. On final removal,
         // request cooperative cancellation; never interrupt filesystem promotion.
         pendingArchiveImports.clear()
-        integrityCancellation.get()?.set(true)
         if (archiveImportExecutionWorkflowOwner.isInitialized()) {
             archiveImportExecutionWorkflow.cancelActiveImport()
         }

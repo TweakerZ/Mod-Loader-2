@@ -48,7 +48,8 @@ interface MainActivityUiState {
     var setupTargetPathText: String
     var setupRootTargetPathText: String
     var operationInProgress: Boolean
-    var integrityCheckInProgress: Boolean
+    var startupLoading: Boolean
+    var startupStatusText: String
     var activeOperationText: String
     var newProfileNameText: String
     var newProfileGameId: String
@@ -194,7 +195,8 @@ internal class MutableMainActivityUiState : MainActivityUiState {
     override var setupTargetPathText by mutableStateOf("")
     override var setupRootTargetPathText by mutableStateOf("")
     override var operationInProgress by mutableStateOf(false)
-    override var integrityCheckInProgress by mutableStateOf(false)
+    override var startupLoading by mutableStateOf(false)
+    override var startupStatusText by mutableStateOf("")
     override var activeOperationText by mutableStateOf("")
     override var newProfileNameText by mutableStateOf("")
     override var newProfileGameId by mutableStateOf("skyrim_le")
@@ -345,7 +347,6 @@ internal class MutableMainActivityUiState : MainActivityUiState {
             showProfileDialog = showProfileDialog,
             newProfileDataPathText = newProfileDataPathText,
             operationInProgress = operationInProgress,
-            integrityCheckInProgress = integrityCheckInProgress,
             activeOperationText = activeOperationText,
             modContentIndexes = visibleModContentIndexes,
             modFlags = visibleModFlags,
@@ -385,7 +386,9 @@ internal class MutableMainActivityUiState : MainActivityUiState {
             directFolderBrowserState = directFolderState.browserState,
             archiveImportInProgress = archiveImportInProgress,
             pendingArchiveImportCount = pendingArchiveImportCount,
-            installCollisionNotice = installCollisionNotice
+            installCollisionNotice = installCollisionNotice,
+            startupLoading = startupLoading,
+            startupStatusText = startupStatusText
         )
     }
 }

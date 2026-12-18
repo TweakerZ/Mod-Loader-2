@@ -12,7 +12,7 @@ import com.modloader.engine.io.ArchiveImportFileStore
 import com.modloader.engine.baseline.DataBaselineSnapshot
 import com.modloader.engine.deploy.health.DeploymentHealth
 import com.modloader.engine.deploy.health.DeploymentHealthProjector
-import com.modloader.engine.deploy.health.ScopedIntegrityObservation
+import com.modloader.engine.deploy.health.DeploymentIntegrityEvidence
 import com.modloader.engine.integrity.ManagedContentIntegrity
 import com.modloader.engine.integrity.ManagedIntegrityReport
 import com.modloader.engine.deploy.ScopedDeploymentResult
@@ -82,7 +82,8 @@ class ModEngine(
         gameConfigFile = gameConfigFile,
         currentDataWinningRecords = modLibraryService::getCurrentDataWinningRecords,
         currentRootWinningRecords = modLibraryService::getCurrentRootWinningRecords,
-        storageCapacityProbe = AndroidStorageCapacityProbe(appContext)
+        storageCapacityProbe = AndroidStorageCapacityProbe(appContext),
+        currentWinningRecords = modLibraryService::getCurrentWinningRecordsByScope
     )
     private val modInspectionService = ModInspectionService(
         modFileIndexDir = File(stateFile.parentFile, "mod_file_indexes"),
@@ -91,7 +92,9 @@ class ModEngine(
         installedRecords = modLibraryService::loadInstalledModRecords,
         dataWinningRecords = modLibraryService::getCurrentDataWinningRecords,
         rootWinningRecords = modLibraryService::getCurrentRootWinningRecords,
-        resolvedDataTarget = deploymentService::resolvedDataTarget
+        resolvedDataTarget = deploymentService::resolvedDataTarget,
+        currentWinningRecords = modLibraryService::getCurrentWinningRecordsByScope,
+        indexContentFromScan = modLibraryService::indexModContent
     )
     private val downloadedArchiveService = DownloadedArchiveService(
         archiveLibraryDir = archiveLibraryDir,
@@ -190,8 +193,9 @@ class ModEngine(
             }
         val gameRootDir = config.targetRootPath.takeIf { it.isNotBlank() }?.let(::File)
 
-        val managedData = getCurrentDataWinningRecords().mapTo(HashSet()) { it.normalizedPath }
-        val managedGameRoot = getCurrentRootWinningRecords().mapTo(HashSet()) { it.normalizedPath }
+        val (dataWinners, rootWinners) = modLibraryService.getCurrentWinningRecordsByScope()
+        val managedData = dataWinners.mapTo(HashSet()) { it.normalizedPath }
+        val managedGameRoot = rootWinners.mapTo(HashSet()) { it.normalizedPath }
 
         val installRoot = File(prepared.installRootPath)
         if (!installRoot.isDirectory) return emptyList()
@@ -249,7 +253,6 @@ class ModEngine(
     internal fun buildDeploymentHealth(
         profileId: String,
         gameId: String,
-        observation: ScopedIntegrityObservation?,
         contentIndexes: Map<String, ModContentIndex>? = null
     ): DeploymentHealth {
         val integrity = ManagedContentIntegrity
@@ -265,11 +268,8 @@ class ModEngine(
         val installRecovery = modLibraryService.inspectInstallRecovery()
         val facts = deploymentService.collectDeploymentHealthFacts(profileId, gameId, winners)
         val current = managedIntegrityInputDigest(gameId)
-        val evidence = DeploymentHealthProjector.integrityEvidence(observation?.report, current,
-            observation?.profileId == profileId && observation.gameId == gameId &&
-                observation.journalRevision == journalRevision)
         return DeploymentHealthProjector.project(facts.copy(
-            integrity = evidence,
+            integrity = DeploymentIntegrityEvidence(),
             installRecoveryRequired = installRecovery.isNotEmpty(),
             installRecoveryFacts = installRecovery,
             contextStillCurrent = before == current && installRecovery == modLibraryService.inspectInstallRecovery() &&

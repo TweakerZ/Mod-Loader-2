@@ -106,13 +106,6 @@ data class DeploymentHealth(
     }
 }
 
-internal data class ScopedIntegrityObservation(
-    val profileId: String,
-    val gameId: String,
-    val report: ManagedIntegrityReport,
-    val journalRevision: String
-)
-
 internal data class DeploymentHealthFacts(
     val profileId: String,
     val gameId: String,

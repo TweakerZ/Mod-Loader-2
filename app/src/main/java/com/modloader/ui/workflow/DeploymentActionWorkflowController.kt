@@ -4,8 +4,7 @@ internal class DeploymentActionWorkflowController(
     private val runInBackground: (() -> Unit) -> Unit,
     private val runDeploy: () -> Unit,
     private val runForceFullRedeploy: () -> Unit,
-    private val buildDeploymentPlan: () -> Unit,
-    private val buildFullRedeployPlan: () -> Unit
+    private val buildDeploymentPlan: () -> Unit
 ) {
 
     fun deploy() {
@@ -23,12 +22,6 @@ internal class DeploymentActionWorkflowController(
     fun buildDeployPlan() {
         runInBackground {
             buildDeploymentPlan()
-        }
-    }
-
-    fun buildFullRedeployPlan() {
-        runInBackground {
-            buildFullRedeployPlan()
         }
     }
 }

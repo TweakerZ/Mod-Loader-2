@@ -1,40 +1,23 @@
 package com.modloader
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
-import com.modloader.attention.*
 import com.modloader.engine.ModEngine
 import com.modloader.engine.data.DeploymentManifestRepository
 import com.modloader.engine.data.ModStateRepository
-import com.modloader.engine.deploy.GameTargetType
 import com.modloader.engine.deploy.health.*
 import com.modloader.engine.deploy.journal.*
 import com.modloader.engine.index.*
 import com.modloader.engine.integrity.ManagedContentIntegrity
 import com.modloader.engine.model.*
 import com.modloader.engine.service.DeploymentService
-import com.modloader.ui.ReportCard
 import org.junit.Assert.*
-import org.junit.Rule
 import org.junit.Test
 import java.io.File
 
 /** Disposable fixture state only; never selects, deploys to or repairs an actual game. */
 class DeploymentHealthTest {
-    @get:Rule val compose = createComposeRule()
 
-    @Test fun engineHealthDoesNotRebuildEvidenceAndReviewCannotReviveAnOldMatch() {
+    @Test fun engineHealthStaysUnverifiedAndRecoveryDrivesAttentionWithoutWrites() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val internal = File.createTempFile("health-fixture-", "", context.cacheDir)
         check(internal.delete() && internal.mkdir())
@@ -71,33 +54,23 @@ class DeploymentHealthTest {
                 configFile, File(state, "plugins.json"), File(state, "plugins.txt"), File(state, "loadorder.txt"),
                 File(external, "archives"), File(state, "downloaded_archives.json"))
             fun indexes() = mapOf(mod.id to engine.indexModContent(mod))
-            fun health(observation: ScopedIntegrityObservation? = null, profile: String = "fixture-profile") =
-                engine.buildDeploymentHealth(profile, "fallout_nv", observation, indexes())
-            fun observe(): ScopedIntegrityObservation {
-                val revision = engine.deploymentHealthJournalRevision("fallout_nv")
-                return ScopedIntegrityObservation("fixture-profile", "fallout_nv",
-                    engine.verifyManagedContent("fallout_nv") { false }, revision)
-            }
+            fun health(profile: String = "fixture-profile") =
+                engine.buildDeploymentHealth(profile, "fallout_nv", indexes())
             fun snapshot(): Map<String, String> = (internal.walkTopDown() + external.walkTopDown())
                 .filter { it.isFile }.associate { it.path to ManagedContentIntegrity.digest(it.readBytes()) }
             val before = snapshot()
+
             val initial = health()
-            val diagnostics = initial.toDebugSummary() + "\nRecorded index: " + originalIndex +
-                "\nCurrent paths: " + indexes().values.flatMap { it.entries }.map { it.originalPath } +
-                "\nSource signatures: " + sourceFiles.map { file ->
-                    val attributes = java.nio.file.Files.readAttributes(file.toPath(), java.nio.file.attribute.BasicFileAttributes::class.java)
-                    "${file.name}: regular=${attributes.isRegularFile}, size=${attributes.size()}, modified=${attributes.lastModifiedTime().toMillis()}, fileModified=${file.lastModified()}"
-                }
-            assertEquals(diagnostics, DeploymentHealthPhase.UNVERIFIED, initial.phase)
-            val observation = observe()
-            assertEquals(DeploymentHealthPhase.MATCHED_AT_CHECK, health(observation).phase)
-            assertEquals(4, health(observation).integrity.checked)
+            assertEquals(DeploymentHealthPhase.UNVERIFIED, initial.phase)
+            assertEquals(DeploymentIntegrityFact.UNVERIFIED, initial.integrity.fact)
+            assertTrue(DeploymentHealthReason.INTEGRITY_UNVERIFIED in initial.reasons)
             assertEquals(before, snapshot())
-            assertEquals(DeploymentIntegrityFact.STALE, health(observation, "other-profile").integrity.fact)
+            assertEquals(originalIndex, indexFile.readText())
 
             stateRepo.saveMods(listOf(mod.copy(enabled = false)))
-            assertEquals(DeploymentHealthPhase.PENDING_CHANGES, health(observation).phase)
-            assertEquals(2, health(observation).targets.sumOf { it.pendingChanges!! })
+            val pending = health()
+            assertEquals(DeploymentHealthPhase.PENDING_CHANGES, pending.phase)
+            assertEquals(2, pending.targets.sumOf { it.pendingChanges!! })
             stateRepo.saveMods(listOf(mod))
 
             val journalRepo = DeploymentJournalRepository(File(state, "deployment_journal_fallout_nv.json"))
@@ -106,77 +79,29 @@ class DeploymentHealthTest {
                 completedAtEpochMillis = null, planSummary = DeploymentJournalPlanSummary(0, 0, 0, null, null, true, 0, 0),
                 resultSummary = null, failureMessage = null)
             journalRepo.saveStarted(interrupted)
-            assertEquals(DeploymentHealthPhase.RECOVERY_ATTENTION, health(observation).phase)
-            assertFalse(health(observation).recoveryCapabilities.reviewAllowed)
+            val unfinished = health()
+            assertEquals(DeploymentHealthPhase.RECOVERY_ATTENTION, unfinished.phase)
+            assertFalse(unfinished.recoveryCapabilities.reviewAllowed)
             journalRepo.markReviewed(interrupted) // legacy annotation remains unresolved
-            val reviewed = health(observation)
+            val reviewed = health()
             assertEquals(DeploymentHealthPhase.RECOVERY_ATTENTION, reviewed.phase)
-            assertEquals(DeploymentIntegrityFact.STALE, reviewed.integrity.fact)
+            assertEquals(DeploymentRecoveryFact.REVIEWED, reviewed.recovery)
             assertTrue(DeploymentHealthReason.REVIEWED_NOT_REPAIRED in reviewed.reasons)
-            assertEquals(DeploymentHealthPhase.RECOVERY_ATTENTION, health(observe()).phase)
+            assertFalse(reviewed.recoveryCapabilities.reviewAllowed)
+            assertEquals(DeploymentIntegrityFact.UNVERIFIED, reviewed.integrity.fact)
             check(File(state, "deployment_journal_fallout_nv.json").delete()) // owned fixture only; not a recovery API
-            val fresh = observe()
-            assertEquals(DeploymentHealthPhase.MATCHED_AT_CHECK, health(fresh).phase)
+            val fresh = health()
+            assertEquals(DeploymentHealthPhase.UNVERIFIED, fresh.phase)
+            assertEquals(DeploymentRecoveryFact.NONE, fresh.recovery)
 
-            val recordedTime = org.json.JSONObject(originalIndex).getJSONArray("entries").getJSONObject(0).getLong("modifiedEpochMillis")
             sourceFiles[0].writeText("new")
-            check(sourceFiles[0].setLastModified(recordedTime))
-            assertEquals(DeploymentIntegrityFact.MATCHED_AT_CHECK, health(fresh).integrity.fact)
-            assertEquals(DeploymentHealthPhase.INTEGRITY_DRIFT, health(observe()).phase)
-            assertEquals(originalIndex, indexFile.readText())
-            sourceFiles[0].writeText("modified")
             val changed = snapshot()
-            assertEquals(DeploymentHealthPhase.UNKNOWN, health(fresh).phase)
-            assertTrue(DeploymentHealthReason.PLAN_UNKNOWN in health(fresh).reasons)
-            assertEquals(DeploymentHealthPhase.INTEGRITY_DRIFT, health(observe()).phase)
+            assertEquals(DeploymentHealthPhase.UNVERIFIED, health().phase)
             assertEquals(changed, snapshot())
             assertEquals(originalIndex, indexFile.readText())
-            sourceFiles[0].writeText("old")
-            check(sourceFiles[0].setLastModified(recordedTime))
-            val added = File(root, "textures/unrecorded.dds").apply { writeText("new") }
-            assertEquals(DeploymentHealthPhase.UNKNOWN, health().phase)
-            check(added.delete())
-            check(indexFile.delete())
-            val noIndex = snapshot()
-            assertEquals(DeploymentHealthPhase.UNKNOWN, health().phase)
-            assertEquals(noIndex, snapshot())
-            assertFalse(indexFile.exists())
         } finally {
             check(internal.deleteRecursively())
             check(external.deleteRecursively())
         }
-    }
-
-    @Test fun compactDetailsAndAttentionConsumeTheSameProjection() {
-        val facts = DeploymentHealthFacts("fixture-profile", "fallout_nv", GameTargetType.entries.map {
-            DeploymentTargetHealth(it, null, TargetReadiness.UNKNOWN, null)
-        }, DeploymentRecoveryFact.NONE, DeploymentIntegrityEvidence(), null, 1)
-        var health by mutableStateOf(DeploymentHealthProjector.project(facts))
-        var refreshes = 0
-        compose.setContent {
-            com.modloader.ui.InfoPopoverHost {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                ReportCard("", {}, deploymentHealth = health, onRefreshDeploymentHealth = {
-                    refreshes++
-                    health = DeploymentHealthProjector.project(facts.copy(targets = facts.targets.map {
-                        it.copy(readiness = TargetReadiness.UNAVAILABLE, reselectionRequired = true)
-                    }))
-                })
-            }
-            }
-        }
-        compose.onNodeWithText("Show Details").performScrollTo().performClick()
-        compose.onNodeWithText("Show Deployment Details").performClick()
-        compose.onNodeWithText(health.toDebugSummary()).assertIsDisplayed()
-        compose.onNodeWithText("Refresh Deployment Summary").performScrollTo().performClick()
-        compose.runOnIdle {
-            assertEquals(1, refreshes)
-            assertEquals(DeploymentHealthPhase.TARGET_UNAVAILABLE, health.phase)
-            val attention = AppAttentionProjector.project(AppAttentionProjectionInput(true,
-                "fixture-profile", "fallout_nv", health))
-            assertEquals(AppAttentionKind.GAME_INSTALLATION_RESELECTION, attention.single().kind)
-        }
-        compose.onNodeWithText("Deployment Summary: ${health.phase.summary}").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(health.toDebugSummary()).assertIsDisplayed()
     }
 }

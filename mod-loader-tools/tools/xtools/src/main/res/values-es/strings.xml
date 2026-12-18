@@ -49,4 +49,8 @@
     <string name="xt_nothing_unpacked">Nada descomprimido</string>
     <string name="xt_keyboard">Teclado</string>
     <string name="xt_exit">Salir</string>
+    <string name="xt_chip_storage_granted">Almacenamiento OK</string>
+    <string name="xt_chip_storage_missing">Sin acceso al almacenamiento</string>
+    <string name="xt_chip_engine_ready">Motor listo</string>
+    <string name="xt_chip_nemesis_found">Nemesis encontrado</string>
 </resources>

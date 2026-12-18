@@ -97,7 +97,6 @@ fun LootTab(
         onPathPromptConfirm = { path -> controller.confirmPathPrompt(path) },
         onPathPromptDismiss = { controller.dismissPathPrompt() },
         loaderGame = controller.loaderGame,
-        loaderNote = controller.loaderNote,
         setupPromptVisible = controller.setupPromptVisible,
         onDismissSetupPrompt = { controller.dismissSetupPrompt() },
         gameLabels = controller.gameLabels(),

@@ -4,20 +4,11 @@ import com.modloader.engine.storage.AllFilesAccessState
 import com.modloader.ui.archive.ArchiveInspectionReport
 import org.json.JSONObject
 
-/** One previous explicit inspection, not cached authority or a reason to repeat its I/O. */
-internal data class SupportStorageObservation(
-    val context: OperationContext,
-    val observedAtMillis: Long,
-    val summary: String
-)
-
 /** Immutable session facts captured together; no scanner, filesystem probe or persistence here. */
 internal data class SupportDiagnostics(
     val context: OperationContext? = null,
     val profileName: String? = null,
     val history: OperationHistorySnapshot? = null,
-    val environment: EnvironmentDiagnostics? = null,
-    val storage: SupportStorageObservation? = null,
     val archive: ArchiveInspectionReport? = null,
     val allFilesAccess: AllFilesAccessState? = null,
     val buildProvenance: Map<String, String> = emptyMap()
@@ -48,24 +39,6 @@ internal data class SupportDiagnostics(
             appendLine("  profile=${record.context.profileId ?: "unassigned"}; game=${record.context.gameId}; context unavailable=${record.context.unavailable}")
             appendLine("  physical=${record.context.realDeployment}; Data=${record.context.dataTarget}; Game Root=${record.context.rootTarget}")
             appendLine("  ${record.reason}")
-        }
-        appendLine()
-        appendLine("Environment observation:")
-        when {
-            environment == null -> appendLine("Unavailable; no retained game setup check in this session. Sharing did not run one.")
-            environment.context != context || environment.allFilesAccess != allFilesAccess ->
-                appendLine("Stale context or permission; previous game setup details omitted. Sharing did not run another check.")
-            else -> appendLine(environment.toSummary())
-        }
-        appendLine()
-        appendLine("Storage observation:")
-        when {
-            storage == null -> appendLine("Unavailable; capacity and required space are unknown. Sharing did not measure storage.")
-            storage.context != context -> appendLine("Stale context; previous storage details omitted. Sharing did not measure storage.")
-            else -> {
-                appendLine("Historical observation at ${storage.observedAtMillis}; not a current space guarantee.")
-                appendLine(storage.summary)
-            }
         }
         appendLine()
         appendLine("Archive preparation observation:")

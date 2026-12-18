@@ -24,8 +24,7 @@ class DeployRecoveryWorkflowTest {
             listOf(
                 RecoveryState(
                     warningText = "unfinished deploy",
-                    attentionRequired = true,
-                    showDetails = false
+                    attentionRequired = true
                 )
             ),
             recoveryStates
@@ -50,8 +49,7 @@ class DeployRecoveryWorkflowTest {
             listOf(
                 RecoveryState(
                     warningText = "",
-                    attentionRequired = false,
-                    showDetails = false
+                    attentionRequired = false
                 )
             ),
             recoveryStates
@@ -78,8 +76,7 @@ class DeployRecoveryWorkflowTest {
             listOf(
                 RecoveryState(
                     warningText = "reviewed not repaired",
-                    attentionRequired = true,
-                    showDetails = false
+                    attentionRequired = true
                 )
             ),
             recoveryStates
@@ -116,16 +113,12 @@ class DeployRecoveryWorkflowTest {
         refreshDashboard: () -> Unit = {}
     ): DeployRecoveryWorkflow {
         return DeployRecoveryWorkflow(
-            operationInProgressProvider = { false },
             engineProvider = { engine },
             selectedGameIdProvider = { "fallout_nv" },
             appendLog = logs::add,
             appendError = { message, _ -> logs += "ERROR:$message" },
-            beginOperation = {},
-            finishOperation = {},
-            failOperation = { message, _ -> logs += "FAILED:$message" },
-            updateRecoveryState = { text, attentionRequired, show ->
-                recoveryStates += RecoveryState(text, attentionRequired, show)
+            updateRecoveryState = { text, attentionRequired ->
+                recoveryStates += RecoveryState(text, attentionRequired)
             },
             updateLastOperationStatus = statuses::add,
             refreshDashboard = refreshDashboard
@@ -134,8 +127,7 @@ class DeployRecoveryWorkflowTest {
 
     private data class RecoveryState(
         val warningText: String,
-        val attentionRequired: Boolean,
-        val showDetails: Boolean
+        val attentionRequired: Boolean
     )
 
     private class FakeEngine(
@@ -144,7 +136,6 @@ class DeployRecoveryWorkflowTest {
     ) : DeployRecoveryEngine {
         override fun getDeploymentJournalStartupWarning(gameId: String): String? = warning
         override fun markDeploymentJournalReviewed(gameId: String): Boolean = markChanged
-        override fun getDeploymentJournalDebugSummary(gameId: String): String = "journal"
     }
 
     private class ThrowingMarkEngine : DeployRecoveryEngine {
@@ -153,7 +144,5 @@ class DeployRecoveryWorkflowTest {
         override fun markDeploymentJournalReviewed(gameId: String): Boolean {
             throw IllegalStateException("boom")
         }
-
-        override fun getDeploymentJournalDebugSummary(gameId: String): String = "journal"
     }
 }

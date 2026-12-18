@@ -22,7 +22,6 @@ class SupportDiagnosticsTest {
             val before = writer.readTextOrEmpty()
             var snapshots = 0
             val diagnostics = SupportDiagnostics(context, "Example", OperationHistorySnapshot(listOf(attempt)),
-                storage = SupportStorageObservation(context, 123, "Available capacity unknown; required bytes unknown"),
                 archive = ArchiveInspectionReport("encrypted.rar", 124, failureCode = "PASSWORD_PROTECTED_OR_ENCRYPTED",
                     message = "Password protected archives are not supported", attemptId = attempt.id))
             val coordinator = coordinator(writer) { snapshots++; diagnostics }
@@ -31,8 +30,7 @@ class SupportDiagnosticsTest {
             assertEquals(before, writer.readTextOrEmpty())
             assertTrue(report.contains("Installed Mods: unavailable"))
             assertTrue(report.contains("/People/Alice/Game/Data"))
-            assertTrue(report.contains("Historical observation at 123"))
-            assertTrue(report.contains("Available capacity unknown"))
+            assertTrue(report.contains("Historical observation at 124"))
             assertTrue(report.contains("PASSWORD_PROTECTED_OR_ENCRYPTED"))
             assertTrue(report.contains("cleanup failed for /People/Alice/staging"))
             assertTrue(report.contains("Original failure; not success"))
@@ -46,29 +44,13 @@ class SupportDiagnosticsTest {
 
     @Test fun `foreign observations are omitted rather than relabeled as current facts`() {
         val other = context.copy(profileId = "profile-b", dataTarget = "/Other/Data")
-        val environment = EnvironmentDiagnostics(1, other,
-            AppDiagnosticInfo("fixture", 1, "fixture", "16", "fixture", 36),
-            AllFilesAccessState.DENIED, emptyList(), emptyList())
         val report = SupportDiagnostics(context, history = OperationHistorySnapshot(listOf(attempt.copy(context = other))),
-            environment = environment, storage = SupportStorageObservation(other, 1, "FOREIGN STORAGE"),
             archive = ArchiveInspectionReport("FOREIGN ARCHIVE", 1, attemptId = attempt.id),
             allFilesAccess = AllFilesAccessState.DENIED).toSummary()
-        assertTrue(report.contains("Stale context or permission"))
-        assertTrue(report.contains("Stale context; previous storage details omitted"))
         assertTrue(report.contains("Context unavailable or stale; archive details omitted"))
-        assertFalse(report.contains("FOREIGN STORAGE"))
         assertFalse(report.contains("FOREIGN ARCHIVE"))
         assertTrue(report.contains("profile=profile-b")) // history remains honestly scoped
-    }
-
-    @Test fun `same context environment is historical and changed permission invalidates it`() {
-        val environment = EnvironmentDiagnostics(123, context,
-            AppDiagnosticInfo("fixture", 1, "fixture", "16", "fixture", 36),
-            AllFilesAccessState.DENIED, emptyList(), emptyList())
-        val facts = SupportDiagnostics(context, environment = environment, allFilesAccess = AllFilesAccessState.DENIED)
-        assertTrue(facts.toSummary().contains("historical observation at 123"))
-        assertTrue(facts.toSummary().contains("Runtime compatibility: unverified"))
-        assertTrue(facts.copy(allFilesAccess = null).toSummary().contains("previous game setup details omitted"))
+        assertTrue(report.contains("All-files access: DENIED"))
     }
 
     @Test fun `unavailable corrupt history and interrupted attempts never become empty success`() {
@@ -87,13 +69,13 @@ class SupportDiagnosticsTest {
         assertFalse(report.contains("SUCCEEDED"))
     }
 
-    @Test fun `missing profile engine history capacity and observations stay unavailable`() {
+    @Test fun `missing profile engine history and observations stay unavailable`() {
         val root = Files.createTempDirectory("ml2-empty-support").toFile()
         try {
             val report = coordinator(SessionLogWriter { root }) { SupportDiagnostics() }.buildShareText()
             for (text in listOf("Profile: unavailable", "Game: unavailable", "Mod/plugin snapshot: unavailable",
-                "Installed Mods: unavailable", "History: unavailable", "capacity and required space are unknown",
-                "Deployment details unavailable", "no retained game setup check", "no retained archive observation")) {
+                "Installed Mods: unavailable", "History: unavailable", "no retained archive observation",
+                "Deployment details unavailable")) {
                 assertTrue(text, report.contains(text))
             }
         } finally { root.deleteRecursively() }

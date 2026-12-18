@@ -52,7 +52,6 @@ class LootController(
 
     /* MOD Loader 2 selection */
     internal var loaderGame by mutableStateOf<LoaderGame?>(null)
-    internal var loaderNote by mutableStateOf<String?>(null)
     internal var loaderPluginsFolder: File? = null
     internal var setupPromptVisible by mutableStateOf(false)
     internal var setupPromptDismissed = false
@@ -158,7 +157,6 @@ class LootController(
         }
 
         refreshPrompts()
-        loaderNote = loaderNoteFor(loaderGame)
         refreshSummary()
     }
 
@@ -216,8 +214,6 @@ class LootController(
         if (game != null) {
             adoptIfAllowed(game)
         }
-
-        loaderNote = loaderNoteFor(game)
     }
 
     /** Adopts an ML2 selection unless the user picked another game this session. */
@@ -249,26 +245,8 @@ class LootController(
         loaderGame = game
         loaderPluginsFolder = null
         adoptIfAllowed(game)
-        loaderNote = loaderNoteFor(game)
         refreshPrompts()
         refreshSummary()
-    }
-
-    private fun loaderNoteFor(game: LoaderGame?): String? {
-        val manifestGame = GameCatalog.availableOrNull(game?.gameId)
-        return when {
-            game == null -> null
-            !game.supported -> context.getString(
-                R.string.loader_other_game,
-                game.displayName.ifBlank { game.gameId }
-            )
-            gameChosenByUser && manifestGame?.id != selectedGameId -> context.getString(
-                R.string.loader_different_game,
-                game.displayName.ifBlank { game.gameId }
-            )
-            game.isStale -> context.getString(R.string.loader_stale, ageText(game.updatedAtMillis))
-            else -> null
-        }
     }
 
     /**
@@ -310,17 +288,6 @@ class LootController(
 
     private fun pluginFolder(root: File): File =
         PluginFolders.resolve(root, selectedGame, loaderPluginsFor(root))
-
-    private fun ageText(updatedAtMillis: Long): String {
-        if (updatedAtMillis <= 0L) return context.getString(R.string.age_unknown)
-        val minutes = (System.currentTimeMillis() - updatedAtMillis).coerceAtLeast(0L) / 60_000L
-        return when {
-            minutes < 1L -> context.getString(R.string.age_just_now)
-            minutes < 60L -> context.getString(R.string.age_minutes, minutes)
-            minutes < 60L * 24L -> context.getString(R.string.age_hours, minutes / 60L)
-            else -> context.getString(R.string.age_days, minutes / (60L * 24L))
-        }
-    }
 
     private fun applyGameFolder(picked: File) {
         if (!picked.isDirectory) {

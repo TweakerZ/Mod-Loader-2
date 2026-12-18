@@ -124,10 +124,7 @@ fun ResaverScreen(
             title = "Game selection",
             rows = listOfNotNull(
                 summary?.let { SuiteDetailEntry("Game", it.game) }
-            ),
-            folderLabel = "Saves folder",
-            folderPath = savesFolderPath,
-            folderHint = "The folder that holds your .ess saves."
+            )
         )
 
         SuiteReadyCard(

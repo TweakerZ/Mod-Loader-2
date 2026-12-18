@@ -1,8 +1,6 @@
 package com.modloader.engine.index
 
 import com.modloader.engine.model.Mod
-import com.modloader.engine.plugins.PluginPathCache
-import com.modloader.engine.util.PathUtils
 import com.modloader.engine.rules.DeployFileClassifier
 import java.io.File
 
@@ -21,22 +19,23 @@ class ModContentIndexer {
             )
         }
 
-        // Classification depends only on the tree. Reuse it across refreshes and
-        // invalidate when ML2 promotes a freshly staged install over the folder
-        // (which changes its modification time).
-        val stamp = root.lastModified()
-        val cachedEntries = IndexCache.get(mod.installPath, stamp)
-        val entries = if (cachedEntries != null) {
-            cachedEntries
+        return indexMod(mod, ModTreeScanner.scan(root).orEmpty())
+    }
+
+    internal fun indexMod(
+        mod: Mod,
+        scanned: List<ModTreeFile>
+    ): ModContentIndex {
+        // Classification depends only on the tree. Validate the cached result
+        // against a full metadata scan so nested file changes cannot leave a
+        // stale index behind.
+        val cached = IndexCache.get(mod.installPath)
+        val entries = if (cached != null && cached.scanned == scanned) {
+            cached.entries
         } else {
-            val scanned = scanEntries(root)
-            IndexCache.put(mod.installPath, stamp, scanned.entries)
-            // The plugin sync also needs the plugin files, and it used to walk
-            // every mod again. Warm its cache from this scan so
-            // enable/disable/delete do not pay for a second full-library walk.
-            PluginPathCache.put(root.absolutePath, stamp, scanned.pluginPaths)
-            scanned.entries
+            scanned.map { file -> classify(file.originalPath, file.normalizedPath) }
         }
+        IndexCache.put(mod.installPath, scanned, entries)
 
         return ModContentIndex(
             modId = mod.id,
@@ -45,65 +44,25 @@ class ModContentIndexer {
         )
     }
 
-    private data class ScanResult(
-        val entries: List<ModContentEntry>,
-        val pluginPaths: List<PluginPathCache.PluginPath>
+    private data class CachedContent(
+        val scanned: List<ModTreeFile>,
+        val entries: List<ModContentEntry>
     )
-
-    private fun scanEntries(root: File): ScanResult {
-        val entries = mutableListOf<ModContentEntry>()
-        val pluginPaths = mutableListOf<PluginPathCache.PluginPath>()
-
-        root.walkTopDown()
-            .filter { it.isFile }
-            .forEach { file ->
-                val relative = file.relativeTo(root).path.replace("\\", "/")
-                val normalized = PathUtils.normalize(relative) ?: return@forEach
-                entries.add(classify(relative, normalized))
-                if (isPluginPath(normalized) && !isIgnoredPath(normalized)) {
-                    pluginPaths.add(
-                        PluginPathCache.PluginPath(
-                            normalizedPath = normalized,
-                            absolutePath = file.absolutePath
-                        )
-                    )
-                }
-            }
-
-        return ScanResult(entries, pluginPaths)
-    }
-
-    private fun isPluginPath(path: String): Boolean {
-        val lower = path.lowercase()
-        return lower.endsWith(".esp") || lower.endsWith(".esm") || lower.endsWith(".esl")
-    }
-
-    private fun isIgnoredPath(path: String): Boolean =
-        path.split('/').any { it.equals("__macosx", ignoreCase = true) || it.startsWith(".") }
 
     private object IndexCache {
         private const val MAX_ENTRIES = 128
 
-        private data class Cached(val stamp: Long, val entries: List<ModContentEntry>)
-
-        private val entries = object : java.util.LinkedHashMap<String, Cached>(16, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Cached>?): Boolean =
+        private val entries = object : java.util.LinkedHashMap<String, CachedContent>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedContent>?): Boolean =
                 size > MAX_ENTRIES
         }
 
         @Synchronized
-        fun get(path: String, stamp: Long): List<ModContentEntry>? {
-            val cached = entries[path] ?: return null
-            if (cached.stamp != stamp) {
-                entries.remove(path)
-                return null
-            }
-            return cached.entries
-        }
+        fun get(path: String): CachedContent? = entries[path]
 
         @Synchronized
-        fun put(path: String, stamp: Long, value: List<ModContentEntry>) {
-            entries[path] = Cached(stamp, value)
+        fun put(path: String, scanned: List<ModTreeFile>, value: List<ModContentEntry>) {
+            entries[path] = CachedContent(scanned, value)
         }
     }
 

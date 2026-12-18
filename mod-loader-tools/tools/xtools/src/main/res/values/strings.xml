@@ -420,4 +420,8 @@
     <string name="xt_nothing_unpacked">Nothing unpacked</string>
     <string name="xt_keyboard">Keyboard</string>
     <string name="xt_exit">Exit</string>
+    <string name="xt_chip_storage_granted">Storage OK</string>
+    <string name="xt_chip_storage_missing">No storage access</string>
+    <string name="xt_chip_engine_ready">Engine ready</string>
+    <string name="xt_chip_nemesis_found">Nemesis found</string>
 </resources>

@@ -15,7 +15,6 @@
     <string name="btn_deploy">Развернуть моды</string>
     <string name="btn_import">Импорт модов</string>
     <string name="btn_importing">Импорт…</string>
-    <string name="btn_profiles">Профили</string>
 
     <string name="section_notifications">Уведомления</string>
     <string name="settings_title">Дополнительные настройки</string>
@@ -116,4 +115,14 @@
     <string name="quick_start_6">6. Поделитесь журналами, если что-то выглядит не так.</string>
 
     <string name="share_logs">Поделиться журналами</string>
+
+    <!-- Startup loading and logs -->
+    <string name="btn_view_logs">Просмотр журналов</string>
+    <string name="logs_title">Журналы</string>
+    <string name="logs_empty">Пока ничего не записано.</string>
+    <string name="startup_preparing">Подготовка…</string>
+    <string name="startup_loading_settings">Загрузка настроек…</string>
+    <string name="startup_checking_recovery">Проверка восстановления…</string>
+    <string name="startup_syncing_plugins">Синхронизация плагинов…</string>
+    <string name="startup_indexing_mods">Индексация модов…</string>
 </resources>

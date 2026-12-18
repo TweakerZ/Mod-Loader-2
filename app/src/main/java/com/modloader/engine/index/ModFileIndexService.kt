@@ -10,41 +10,64 @@ class ModFileIndexService(
     private val repository: ModFileIndexRepository
 ) {
 
-    private data class FileSignature(
-        val originalPath: String,
-        val normalizedPath: String,
-        val sizeBytes: Long,
-        val modifiedEpochMillis: Long
-    )
-
     fun getOrBuildIndex(mod: Mod): ModFileIndexSnapshot {
-        val existing = repository.load(mod)
+        return getOrBuildIndex(
+            mod,
+            ModTreeScanner.scan(File(mod.installPath)).orEmpty()
+        )
+    }
 
-        if (existing != null && !isDirty(mod, existing)) {
+    internal fun getOrBuildIndex(
+        mod: Mod,
+        scanned: List<ModTreeFile>
+    ): ModFileIndexSnapshot {
+        val existing = repository.load(mod)
+        val signatures = signaturesByNormalizedPath(scanned)
+
+        if (existing != null &&
+            isCompatible(existing, mod) &&
+            matchesUnchanged(existing, signatures)
+        ) {
             return existing
         }
 
-        return rebuildIndex(mod)
+        val reusable = existing?.takeIf { isCompatible(it, mod) }
+        return buildAndSave(mod, scanned, reusable)
     }
 
     fun rebuildIndex(mod: Mod): ModFileIndexSnapshot {
-        val root = File(mod.installPath)
+        val scanned = ModTreeScanner.scan(File(mod.installPath)).orEmpty()
+        return buildAndSave(mod, scanned, reusable = null)
+    }
 
-        val entries = if (root.exists() && root.isDirectory) {
-            scanSignatures(root).values
-                .map { signature ->
-                    ModFileIndexEntry(
-                        originalPath = signature.originalPath,
-                        normalizedPath = signature.normalizedPath,
-                        hash = computeHash(File(root, signature.originalPath)),
-                        sizeBytes = signature.sizeBytes,
-                        modifiedEpochMillis = signature.modifiedEpochMillis
-                    )
+    fun deleteIndex(mod: Mod) {
+        repository.delete(mod)
+    }
+
+    private fun buildAndSave(
+        mod: Mod,
+        scanned: List<ModTreeFile>,
+        reusable: ModFileIndexSnapshot?
+    ): ModFileIndexSnapshot {
+        val reusableByPath = reusable?.entries?.associateBy { it.normalizedPath }.orEmpty()
+        val entries = signaturesByNormalizedPath(scanned).values
+            .map { file ->
+                val old = reusableByPath[file.normalizedPath]
+                val hash = if (old != null && canReuseHash(old, file)) {
+                    old.hash
+                } else {
+                    computeHash(File(file.absolutePath))
                 }
-                .sortedBy { it.normalizedPath }
-        } else {
-            emptyList()
-        }
+
+                ModFileIndexEntry(
+                    originalPath = file.originalPath,
+                    normalizedPath = file.normalizedPath,
+                    hash = hash,
+                    sizeBytes = file.sizeBytes,
+                    modifiedEpochMillis = file.modifiedEpochMillis
+                )
+            }
+            .sortedBy { it.normalizedPath }
 
         val snapshot = ModFileIndexSnapshot(
             schemaVersion = ModFileIndexRepository.CURRENT_SCHEMA_VERSION,
@@ -59,90 +82,59 @@ class ModFileIndexService(
         return snapshot
     }
 
-    fun deleteIndex(mod: Mod) {
-        repository.delete(mod)
-    }
-
-    private fun isDirty(
-        mod: Mod,
-        snapshot: ModFileIndexSnapshot
-    ): Boolean {
-        if (snapshot.schemaVersion != ModFileIndexRepository.CURRENT_SCHEMA_VERSION) {
-            return true
+    private fun signaturesByNormalizedPath(scanned: List<ModTreeFile>): Map<String, ModTreeFile> {
+        val result = linkedMapOf<String, ModTreeFile>()
+        for (file in scanned) {
+            // Duplicate normalized paths can only come from a case-variant collision.
+            // The scanner orders by original path, so the last entry is deterministic.
+            result[file.normalizedPath] = file
         }
-
-        if (snapshot.modId != mod.id) {
-            return true
-        }
-
-        if (snapshot.modRootPath != mod.installPath) {
-            return true
-        }
-
-        val root = File(mod.installPath)
-        if (!root.exists() || !root.isDirectory) {
-            return true
-        }
-
-        val current = scanSignatures(root)
-        val indexed = snapshot.entries.associateBy { it.normalizedPath }
-
-        if (current.size != indexed.size) {
-            return true
-        }
-
-        for ((path, currentSignature) in current) {
-            val indexedEntry = indexed[path] ?: return true
-
-            if (indexedEntry.sizeBytes != currentSignature.sizeBytes) {
-                return true
-            }
-
-            if (indexedEntry.modifiedEpochMillis != currentSignature.modifiedEpochMillis) {
-                return true
-            }
-
-            if (indexedEntry.originalPath != currentSignature.originalPath) {
-                return true
-            }
-        }
-
-        return false
-    }
-
-    private fun scanSignatures(root: File): Map<String, FileSignature> {
-        val result = linkedMapOf<String, FileSignature>()
-
-        root.walkTopDown()
-            .onEnter { dir ->
-                val name = dir.name.lowercase()
-                name != "__macosx" && !name.startsWith(".")
-            }
-            .forEach { file ->
-                if (!file.isFile) {
-                    return@forEach
-                }
-
-                val originalPath = file
-                    .relativeTo(root)
-                    .path
-                    .replace("\\", "/")
-
-                val normalizedPath = PathUtils.normalize(originalPath) ?: return@forEach
-
-                result[normalizedPath] = FileSignature(
-                    originalPath = originalPath,
-                    normalizedPath = normalizedPath,
-                    sizeBytes = file.length(),
-                    modifiedEpochMillis = file.lastModified()
-                )
-            }
-
         return result
     }
 
+    private fun isCompatible(snapshot: ModFileIndexSnapshot, mod: Mod): Boolean {
+        return snapshot.schemaVersion == ModFileIndexRepository.CURRENT_SCHEMA_VERSION &&
+            snapshot.modId == mod.id &&
+            snapshot.modRootPath == mod.installPath
+    }
+
+    private fun matchesUnchanged(
+        snapshot: ModFileIndexSnapshot,
+        current: Map<String, ModTreeFile>
+    ): Boolean {
+        if (snapshot.entries.size != current.size) return false
+
+        val seen = HashSet<String>(current.size)
+        for (entry in snapshot.entries) {
+            if (!seen.add(entry.normalizedPath)) return false
+
+            val file = current[entry.normalizedPath] ?: return false
+            if (entry.originalPath != file.originalPath) return false
+            if (entry.sizeBytes != file.sizeBytes) return false
+            if (entry.modifiedEpochMillis != file.modifiedEpochMillis) return false
+            if (entry.normalizedPath != file.normalizedPath) return false
+            if (PathUtils.normalize(entry.originalPath) != entry.normalizedPath) return false
+            if (!isValidHash(entry.hash)) return false
+        }
+
+        return true
+    }
+
+    private fun canReuseHash(entry: ModFileIndexEntry, file: ModTreeFile): Boolean {
+        return entry.normalizedPath == file.normalizedPath &&
+            entry.originalPath == file.originalPath &&
+            PathUtils.normalize(entry.originalPath) == entry.normalizedPath &&
+            entry.sizeBytes == file.sizeBytes &&
+            entry.modifiedEpochMillis == file.modifiedEpochMillis &&
+            isValidHash(entry.hash)
+    }
+
+    private fun isValidHash(hash: String): Boolean {
+        return hash.length == 64 && hash.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
+    }
+
     private fun computeHash(file: File): String {
-        val buffer = ByteArray(1024 * 64)
+        val buffer = hashBuffer.get() ?: ByteArray(64 * 1024)
         val digest = MessageDigest.getInstance("SHA-256")
 
         FileInputStream(file).use { input ->
@@ -154,6 +146,21 @@ class ModFileIndexService(
             }
         }
 
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return toHex(digest.digest())
+    }
+
+    private companion object {
+        private val hexDigits = "0123456789abcdef".toCharArray()
+        private val hashBuffer = ThreadLocal.withInitial { ByteArray(64 * 1024) }
+
+        fun toHex(bytes: ByteArray): String {
+            val result = CharArray(bytes.size * 2)
+            for (index in bytes.indices) {
+                val value = bytes[index].toInt() and 0xFF
+                result[index * 2] = hexDigits[value ushr 4]
+                result[index * 2 + 1] = hexDigits[value and 0x0F]
+            }
+            return String(result)
+        }
     }
 }

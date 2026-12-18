@@ -106,6 +106,38 @@ class ModContentIndexerTest {
         }
     }
 
+    @Test
+    fun `nested tree changes invalidate cached content classifications`() {
+        val root = Files.createTempDirectory("ml2-content-indexer-cache").toFile()
+
+        try {
+            writeFixture(root, "textures/existing.dds")
+            val mod = Mod(
+                id = "cache-fixture",
+                name = "Cache Fixture",
+                installPath = root.absolutePath,
+                enabled = true,
+                priority = 1,
+                modType = ModType.LOOSE
+            )
+            val indexer = ModContentIndexer()
+
+            val first = indexer.indexMod(mod)
+            assertEquals(listOf("textures/existing.dds"), first.entries.map { it.normalizedPath })
+
+            // Touching a nested folder does not change the root folder timestamp.
+            writeFixture(root, "textures/nested/added.dds")
+            val second = indexer.indexMod(mod)
+            assertTrue(second.entries.any { it.normalizedPath == "textures/nested/added.dds" })
+
+            File(root, "textures/existing.dds").delete()
+            val third = indexer.indexMod(mod)
+            assertEquals(listOf("textures/nested/added.dds"), third.entries.map { it.normalizedPath })
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     private fun writeFixture(root: File, relativePath: String) {
         File(root, relativePath).apply {
             parentFile?.mkdirs()

@@ -15,7 +15,6 @@
     <string name="btn_deploy">Mods bereitstellen</string>
     <string name="btn_import">Mods importieren</string>
     <string name="btn_importing">Importiere…</string>
-    <string name="btn_profiles">Profile</string>
 
     <string name="section_notifications">Benachrichtigungen</string>
     <string name="settings_title">Erweiterte Einstellungen</string>
@@ -116,4 +115,14 @@
     <string name="quick_start_6">6. Teile die Protokolle, wenn etwas falsch aussieht.</string>
 
     <string name="share_logs">Protokolle teilen</string>
+
+    <!-- Startup loading and logs -->
+    <string name="btn_view_logs">Protokolle anzeigen</string>
+    <string name="logs_title">Protokolle</string>
+    <string name="logs_empty">Noch nichts protokolliert.</string>
+    <string name="startup_preparing">Wird vorbereitet…</string>
+    <string name="startup_loading_settings">Einstellungen werden geladen…</string>
+    <string name="startup_checking_recovery">Wiederherstellung wird geprüft…</string>
+    <string name="startup_syncing_plugins">Plugins werden synchronisiert…</string>
+    <string name="startup_indexing_mods">Mods werden indiziert…</string>
 </resources>

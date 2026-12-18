@@ -60,6 +60,8 @@ import com.skyrimsuite.ui.SuiteBarAction
 import com.skyrimsuite.ui.SuiteChip
 import com.skyrimsuite.ui.SuiteChipTone
 import com.skyrimsuite.ui.SuiteDetailRow
+import com.skyrimsuite.ui.SuiteLogDialog
+import com.skyrimsuite.ui.SuitePathRow
 import com.skyrimsuite.ui.SuiteScreen
 import com.skyrimsuite.ui.SuiteSectionHeader
 import com.skyrimsuite.ui.SuiteSettingsSheet
@@ -98,7 +100,6 @@ data class DashboardUiState(
     val showProfileDialog: Boolean,
     val newProfileDataPathText: String,
     val operationInProgress: Boolean,
-    val integrityCheckInProgress: Boolean = false,
     val activeOperationText: String,
     val modContentIndexes: Map<String, ModContentIndex>,
     val modFlags: Map<String, Set<ModFlag>>,
@@ -144,6 +145,8 @@ data class DashboardUiState(
     val operationHistory: OperationHistoryPresentation = OperationHistoryPresentation(),
     val installerChoices: InstallerDialogState = InstallerDialogState(),
     val installCollisionNotice: List<String> = emptyList(),
+    val startupLoading: Boolean = false,
+    val startupStatusText: String = ""
 )
 
 data class DashboardActions(
@@ -215,23 +218,13 @@ data class DashboardActions(
 
     val onBuildResolvedDataGraph: () -> Unit = {},
     val onBuildDeploymentPlan: () -> Unit = {},
-    val onVerifyManagedContent: () -> Unit = {},
-    val onRefreshDeploymentHealth: () -> Unit = {},
-    val onInspectStorage: () -> Unit = {},
-    val onInspectEnvironment: () -> Unit = {},
-    val onCancelIntegrityCheck: () -> Unit = {},
-    val onShowArchiveLibrarySummary: () -> Unit = {},
     val onCleanOldArchiveCopies: () -> Unit = {},
-    val onViewLastDeployJournal: () -> Unit = {},
 
     val onOpenDeployRecoveryDetails: () -> Unit = {},
     val onCloseDeployRecoveryDetails: () -> Unit = {},
     val onAttentionAction: (AppAttentionAction) -> Unit = {},
     val onDismissAttentionForSession: (AppAttentionId) -> Unit = {},
     val onSuppressAttentionPromptForSession: (AppAttentionId) -> Unit = {},
-
-    val onMarkDeployRecoveryReviewed: () -> Unit = {},
-    val onBuildFullRedeployPlan: () -> Unit = {},
 
     val onRequestForceFullRedeploy: () -> Unit = {},
     val onConfirmForceFullRedeploy: () -> Unit = {},
@@ -259,6 +252,7 @@ private fun MainDashboardScreen(
     actions: DashboardActions
 ) {
     var settingsVisible by rememberSaveable { mutableStateOf(false) }
+    var logsVisible by rememberSaveable { mutableStateOf(false) }
     val uiEnabled = !state.operationInProgress && !state.archiveImportInProgress
 
     val visibleNotifications = state.appAttention.filterNot { it.id in state.dismissedAttentionIds }
@@ -312,15 +306,14 @@ private fun MainDashboardScreen(
                 enabled = !state.operationInProgress && !state.archiveImportInProgress
             ),
             SuiteBarAction(
-                label = stringResource(R.string.btn_profiles),
-                onClick = actions.onOpenProfileDialog,
+                label = stringResource(R.string.btn_view_logs),
+                onClick = { logsVisible = true },
                 enabled = uiEnabled
             )
         ),
         busy = state.operationInProgress || state.archiveImportInProgress,
         busyText = state.activeOperationText
     ) {
-        InfoPopoverHost {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (visibleNotifications.isNotEmpty()) {
                 SectionHeader(stringResource(R.string.section_notifications))
@@ -384,15 +377,7 @@ private fun MainDashboardScreen(
 
             ReportCard(
                 logText = state.logText,
-                onShareLogs = actions.onShareLogs,
-                operationInProgress = state.operationInProgress,
-                integrityCheckInProgress = state.integrityCheckInProgress,
-                deploymentHealth = state.deploymentHealth,
-                onRefreshDeploymentHealth = actions.onRefreshDeploymentHealth,
-                onInspectStorage = actions.onInspectStorage,
-                onInspectEnvironment = actions.onInspectEnvironment,
-                onVerifyManagedContent = actions.onVerifyManagedContent,
-                onCancelIntegrityCheck = actions.onCancelIntegrityCheck
+                onShareLogs = actions.onShareLogs
             )
 
             if (state.developerModeEnabled) {
@@ -405,16 +390,11 @@ private fun MainDashboardScreen(
 
             RecoveryToolsCard(
                 operationInProgress = state.operationInProgress,
-                deployRecoveryAttentionRequired = state.deployRecoveryAttentionRequired,
                 deploymentBlockedByRecovery = state.deploymentHealth?.let {
                     it.installRecoveryRequired || it.recovery != DeploymentRecoveryFact.NONE
                 } ?: true,
-                onViewLastDeployJournal = actions.onViewLastDeployJournal,
-                onBuildFullRedeployPlan = actions.onBuildFullRedeployPlan,
-                onRequestForceFullRedeploy = actions.onRequestForceFullRedeploy,
-                onMarkDeployRecoveryReviewed = actions.onMarkDeployRecoveryReviewed
+                onRequestForceFullRedeploy = actions.onRequestForceFullRedeploy
             )
-            }
         }
     }
 
@@ -439,9 +419,10 @@ private fun MainDashboardScreen(
             modifier = Modifier.clickable { actions.onVersionTap() }
         )
 
-        SuiteDetailRow(
-            stringResource(R.string.settings_mod_storage),
-            state.stagingFolderPath.ifBlank { stringResource(R.string.settings_app_storage) }
+        SuitePathRow(
+            title = stringResource(R.string.settings_mod_storage),
+            path = state.stagingFolderPath,
+            placeholder = stringResource(R.string.settings_app_storage)
         )
 
         Ml2Buttons.Secondary(
@@ -471,6 +452,16 @@ private fun MainDashboardScreen(
         QuickStartCard()
     }
 
+    if (logsVisible) {
+        SuiteLogDialog(
+            title = stringResource(R.string.logs_title),
+            log = state.logText,
+            closeLabel = stringResource(R.string.btn_close),
+            onDismiss = { logsVisible = false },
+            emptyText = stringResource(R.string.logs_empty)
+        )
+    }
+
     if (state.showDeployRecoveryDialog) {
         SuiteScaledAlertDialog(
             onDismissRequest = actions.onCloseDeployRecoveryDetails,
@@ -497,6 +488,11 @@ fun ModLoader2Screen(
     state: DashboardUiState,
     actions: DashboardActions
 ) {
+    if (state.startupLoading) {
+        StartupLoadingScreen(statusText = state.startupStatusText)
+        return
+    }
+
     if (state.allFilesAccessRequired && !state.allFilesAccessGranted) {
         AllFilesAccessDialog(
             onOpenSettings = actions.onRequestAllFilesAccess

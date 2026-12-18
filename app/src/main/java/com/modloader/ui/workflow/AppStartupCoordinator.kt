@@ -2,6 +2,14 @@ package com.modloader.ui.workflow
 
 import java.util.concurrent.atomic.AtomicBoolean
 
+internal enum class StartupPhase {
+    PREPARING,
+    LOADING_SETTINGS,
+    CHECKING_RECOVERY,
+    SYNCING_PLUGINS,
+    INDEXING_MODS
+}
+
 /** Coordinates the ordered startup sequence without owning Android lifecycle APIs. */
 internal class AppStartupCoordinator<T>(
     private val runInBackground: (() -> Unit) -> Unit,
@@ -13,9 +21,12 @@ internal class AppStartupCoordinator<T>(
     private val ensureDataBaseline: () -> Unit,
     private val createRuntime: () -> T?,
     private val checkRecovery: (T) -> Unit,
-    private val synchronizePluginsAndRefresh: (T?) -> Unit,
+    private val synchronizePlugins: (T?) -> Unit,
+    private val refreshDashboard: () -> Unit,
     private val appendLog: (String) -> Unit,
-    private val cleanTemporaryArchives: () -> Unit = {}
+    private val cleanTemporaryArchives: () -> Unit = {},
+    private val onPhase: (StartupPhase) -> Unit = {},
+    private val onComplete: () -> Unit = {}
 ) {
     private val initializationStarted = AtomicBoolean(false)
 
@@ -23,19 +34,29 @@ internal class AppStartupCoordinator<T>(
         if (!initializationStarted.compareAndSet(false, true)) return
         beforeStart()
         runInBackground {
-            cleanTemporaryArchives()
-            loadSetupState()
-            migrateLegacyProfileStorage()
-            refreshGameOptions()
-            loadSelectedGameConfig()
-            migratePrioritySpacing()
-            ensureDataBaseline()
+            try {
+                onPhase(StartupPhase.PREPARING)
+                cleanTemporaryArchives()
+                onPhase(StartupPhase.LOADING_SETTINGS)
+                loadSetupState()
+                migrateLegacyProfileStorage()
+                refreshGameOptions()
+                loadSelectedGameConfig()
+                migratePrioritySpacing()
+                ensureDataBaseline()
 
-            val runtime = createRuntime()
-            if (runtime != null) {
-                checkRecovery(runtime)
+                val runtime = createRuntime()
+                onPhase(StartupPhase.CHECKING_RECOVERY)
+                if (runtime != null) {
+                    checkRecovery(runtime)
+                }
+                onPhase(StartupPhase.SYNCING_PLUGINS)
+                synchronizePlugins(runtime)
+                onPhase(StartupPhase.INDEXING_MODS)
+                refreshDashboard()
+            } finally {
+                onComplete()
             }
-            synchronizePluginsAndRefresh(runtime)
         }
 
         appendLog("UI ready.")

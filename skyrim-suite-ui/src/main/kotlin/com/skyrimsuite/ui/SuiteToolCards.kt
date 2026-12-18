@@ -41,37 +41,17 @@ fun SuiteGameSelectorCard(
 }
 
 /**
- * Card 2: which game is active, where its folder came from and the detected
- * paths. Display only — folders are changed in the tool's Settings sheet, not
- * here. [note] carries an advisory line.
+ * Card 2: which game is active and where its selection came from. Display
+ * only — folders are changed in the tool's Settings sheet, not here.
  */
 @Composable
 fun SuiteGameDetailsCard(
     title: String,
-    rows: List<SuiteDetailEntry>,
-    folderLabel: String? = null,
-    folderPath: String? = null,
-    folderHint: String? = null,
-    note: String? = null
+    rows: List<SuiteDetailEntry>
 ) {
     SuiteCard {
         SuiteSectionHeader(title = title)
         rows.forEach { row -> SuiteDetailRow(label = row.label, value = row.value) }
-        if (folderLabel != null) {
-            SuitePathRow(
-                title = folderLabel,
-                path = folderPath,
-                onChange = null,
-                supportingText = folderHint
-            )
-        }
-        if (note != null) {
-            Text(
-                text = note,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.tertiary
-            )
-        }
     }
 }
 

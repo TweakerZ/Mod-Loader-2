@@ -354,4 +354,8 @@
     <string name="xt_nothing_unpacked">Ничего не распаковано</string>
     <string name="xt_keyboard">Клавиатура</string>
     <string name="xt_exit">Выход</string>
+    <string name="xt_chip_storage_granted">Хранилище в порядке</string>
+    <string name="xt_chip_storage_missing">Нет доступа к хранилищу</string>
+    <string name="xt_chip_engine_ready">Движок готов</string>
+    <string name="xt_chip_nemesis_found">Nemesis найден</string>
 </resources>

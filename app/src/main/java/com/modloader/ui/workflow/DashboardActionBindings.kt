@@ -29,11 +29,6 @@ internal class DashboardActionBindings(
     private val cleanOldArchiveCopies: () -> Unit,
     /** Last game folder chosen for a game, used to prefill new same-game profiles. */
     private val loadStoredGameFolder: (String) -> com.modloader.engine.storage.StoredGameFolder? = { null },
-    private val verifyManagedContent: () -> Unit = {},
-    private val refreshDeploymentHealth: () -> Unit = {},
-    private val inspectStorage: () -> Unit = {},
-    private val inspectEnvironment: () -> Unit = {},
-    private val cancelIntegrityCheck: () -> Unit = {},
     private val pickModArchives: () -> Unit = {},
     private val onTogglePendingPlugin: (String) -> Unit = {},
     private val onMovePendingPluginUp: (String) -> Unit = {},
@@ -187,14 +182,6 @@ internal class DashboardActionBindings(
             },
             onBuildResolvedDataGraph = developerToolsWorkflowController::buildResolvedDataGraph,
             onBuildDeploymentPlan = deploymentActionWorkflowController::buildDeployPlan,
-            onVerifyManagedContent = verifyManagedContent,
-            onRefreshDeploymentHealth = refreshDeploymentHealth,
-            onInspectStorage = inspectStorage,
-            onInspectEnvironment = inspectEnvironment,
-            onCancelIntegrityCheck = cancelIntegrityCheck,
-            onShowArchiveLibrarySummary = developerToolsWorkflowController::showArchiveLibrarySummary,
-            onBuildFullRedeployPlan = deploymentActionWorkflowController::buildFullRedeployPlan,
-            onViewLastDeployJournal = deployRecoveryWorkflowController::viewLastJournal,
             onOpenDeployRecoveryDetails = deployRecoveryWorkflowController::openRecoveryDetails,
             onCloseDeployRecoveryDetails = deployRecoveryWorkflowController::closeRecoveryDetails,
             onAttentionAction = { action ->
@@ -220,7 +207,6 @@ internal class DashboardActionBindings(
                 state.suppressedAttentionPromptIds =
                     state.suppressedAttentionPromptIds + attentionId
             },
-            onMarkDeployRecoveryReviewed = deployRecoveryWorkflowController::markReviewed,
             onRequestForceFullRedeploy = {
                 state.showForceFullRedeployConfirmDialog = true
             },

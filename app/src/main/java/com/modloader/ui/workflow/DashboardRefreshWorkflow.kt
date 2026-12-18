@@ -6,10 +6,10 @@ import com.modloader.engine.index.ModContentIndex
 import com.modloader.engine.index.ModOverlapAnalyzer
 import com.modloader.engine.index.ModOverlapSummary
 import com.modloader.engine.deploy.health.DeploymentHealth
-import com.modloader.engine.deploy.health.ScopedIntegrityObservation
 import com.modloader.engine.model.Mod
 import com.modloader.engine.model.PluginEntry
 import com.modloader.engine.plugins.BethesdaGameFamilies
+import com.modloader.engine.util.BoundedParallel
 
 internal interface DashboardRefreshEngine {
     fun getCurrentMods(): List<Mod>
@@ -17,8 +17,7 @@ internal interface DashboardRefreshEngine {
     fun getCurrentPluginsWithPortFolder(portFolderPath: String?, gameId: String): List<PluginEntry>
     /** Re-derives official-plugin lock/source flags from the game's rules. */
     fun applyOfficialPluginRules(gameId: String, plugins: List<PluginEntry>): List<PluginEntry> = plugins
-    fun hasSavedState(): Boolean
-    fun buildDeploymentHealth(profileId: String, gameId: String, observation: ScopedIntegrityObservation?,
+    fun buildDeploymentHealth(profileId: String, gameId: String,
         contentIndexes: Map<String, ModContentIndex>): DeploymentHealth
     fun indexModContent(mod: Mod): ModContentIndex
     fun evaluateModFlags(mod: Mod, contentIndex: ModContentIndex): Set<ModFlag>
@@ -33,9 +32,8 @@ internal class DashboardRefreshEngineAdapter(
         engine.getCurrentPluginsWithPortFolder(portFolderPath, gameId)
     override fun applyOfficialPluginRules(gameId: String, plugins: List<PluginEntry>): List<PluginEntry> =
         engine.applyOfficialPluginRules(gameId, plugins)
-    override fun hasSavedState(): Boolean = engine.hasSavedState()
-    override fun buildDeploymentHealth(profileId: String, gameId: String, observation: ScopedIntegrityObservation?,
-        contentIndexes: Map<String, ModContentIndex>) = engine.buildDeploymentHealth(profileId, gameId, observation, contentIndexes)
+    override fun buildDeploymentHealth(profileId: String, gameId: String,
+        contentIndexes: Map<String, ModContentIndex>) = engine.buildDeploymentHealth(profileId, gameId, contentIndexes)
 
     override fun indexModContent(mod: Mod): ModContentIndex = engine.indexModContent(mod)
     override fun evaluateModFlags(mod: Mod, contentIndex: ModContentIndex): Set<ModFlag> =
@@ -63,7 +61,6 @@ internal class DashboardRefreshWorkflow {
         engine: DashboardRefreshEngine,
         selectedGameId: String,
         profileId: String = "",
-        observation: ScopedIntegrityObservation? = null,
         portFolderPath: String? = null,
         /**
          * Called with the mod and plugin lists as soon as they are read, before
@@ -79,18 +76,10 @@ internal class DashboardRefreshWorkflow {
         )
         val installedCount = mods.size
         val enabledCount = mods.count { it.enabled }
-        val stateSourceText = when {
-            engine.hasSavedState() -> "Saved state present"
-            installedCount > 0 -> "Using folder-discovered state"
-            else -> "No current mod state"
-        }
-        val highestPriorityMod = mods.lastOrNull()?.name ?: "None"
         val summary = buildString {
             appendLine("Installed mods: $installedCount")
             appendLine("Enabled mods: $enabledCount")
             appendLine("Plugins: ${plugins.size}")
-            appendLine("State source: $stateSourceText")
-            appendLine("Highest priority mod: $highestPriorityMod")
         }
 
         onBaseReady(
@@ -103,8 +92,12 @@ internal class DashboardRefreshWorkflow {
             )
         )
 
-        val contentIndexes = mods.associate { mod ->
-            mod.id to engine.indexModContent(mod)
+        val contentIndexes = if (mods.isEmpty()) {
+            emptyMap()
+        } else {
+            BoundedParallel.map(mods) { mod ->
+                mod.id to engine.indexModContent(mod)
+            }.toMap(LinkedHashMap())
         }
         val modFlags = mods.associate { mod ->
             mod.id to engine.evaluateModFlags(
@@ -145,7 +138,7 @@ internal class DashboardRefreshWorkflow {
             modFlags = modFlags,
             modOverlaps = modOverlaps,
             summaryText = summary,
-            deploymentHealth = engine.buildDeploymentHealth(profileId, selectedGameId, observation, contentIndexes),
+            deploymentHealth = engine.buildDeploymentHealth(profileId, selectedGameId, contentIndexes),
             pluginMasters = pluginMasters,
             pluginMissingMasters = pluginMissingMasters,
             modForeignGames = modForeignGames

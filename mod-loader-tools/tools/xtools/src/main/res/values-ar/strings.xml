@@ -49,4 +49,8 @@
     <string name="xt_nothing_unpacked">لا شيء مُستخرج</string>
     <string name="xt_keyboard">لوحة المفاتيح</string>
     <string name="xt_exit">خروج</string>
+    <string name="xt_chip_storage_granted">التخزين جاهز</string>
+    <string name="xt_chip_storage_missing">لا وصول للتخزين</string>
+    <string name="xt_chip_engine_ready">المحرك جاهز</string>
+    <string name="xt_chip_nemesis_found">تم العثور على Nemesis</string>
 </resources>

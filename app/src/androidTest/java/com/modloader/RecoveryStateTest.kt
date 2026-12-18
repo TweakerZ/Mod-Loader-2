@@ -55,7 +55,7 @@ class RecoveryStateTest {
         File(mods, transaction.stagedDirectoryName).mkdirs()
         InstallReplacementTransactionStore().create(mods, transaction)
         val before = snapshot(root)
-        val health = engine.buildDeploymentHealth("profile", "fallout_nv", null)
+        val health = engine.buildDeploymentHealth("profile", "fallout_nv")
         assertEquals(DeploymentHealthPhase.RECOVERY_ATTENTION, health.phase)
         assertEquals(false, health.installRecoveryFacts.single().backupPresent)
         assertTrue(health.toDebugSummary().contains("Manual install retry / rollback unavailable"))
@@ -66,7 +66,7 @@ class RecoveryStateTest {
         // Restoring evidence lets the existing automatic rules recover, not a new manual action.
         File(mods, transaction.backupDirectoryName).mkdirs()
         assertTrue(engine.recoverInterruptedInstallReplacements().single().recovered)
-        assertFalse(engine.buildDeploymentHealth("profile", "fallout_nv", null).installRecoveryRequired)
+        assertFalse(engine.buildDeploymentHealth("profile", "fallout_nv").installRecoveryRequired)
         assertTrue(engine.recoverInterruptedInstallReplacements().isEmpty())
     }
 
@@ -77,11 +77,11 @@ class RecoveryStateTest {
         val interrupted = repo.load()!!.copy(operationId = "interrupted-fixture",
             status = DeploymentJournalStatus.STARTED, completedAtEpochMillis = null, resultSummary = null)
         repo.saveStarted(interrupted)
-        assertTrue(engine.buildDeploymentHealth("profile", "fallout_nv", null).recoveryCapabilities.reviewAllowed)
+        assertTrue(engine.buildDeploymentHealth("profile", "fallout_nv").recoveryCapabilities.reviewAllowed)
         assertTrue(engine.markDeploymentJournalReviewed("fallout_nv"))
         val before = snapshot(root)
         repeat(2) {
-            val health = engine.buildDeploymentHealth("profile", "fallout_nv", null)
+            val health = engine.buildDeploymentHealth("profile", "fallout_nv")
             assertEquals(DeploymentRecoveryFact.REVIEWED, health.recovery)
             assertEquals(DeploymentHealthPhase.RECOVERY_ATTENTION, health.phase)
             assertFalse(health.recoveryCapabilities.reviewAllowed)
@@ -93,7 +93,7 @@ class RecoveryStateTest {
         assertEquals(before, snapshot(root))
         file.writeText("corrupt fixture journal")
         val corrupt = snapshot(root)
-        assertEquals(DeploymentRecoveryFact.UNKNOWN, engine.buildDeploymentHealth("profile", "fallout_nv", null).recovery)
+        assertEquals(DeploymentRecoveryFact.UNKNOWN, engine.buildDeploymentHealth("profile", "fallout_nv").recovery)
         assertThrows(java.io.IOException::class.java) { engine.markDeploymentJournalReviewed("fallout_nv") }
         assertThrows(java.io.IOException::class.java) { engine.deployForGame("fallout_nv") }
         assertEquals(corrupt, snapshot(root))
@@ -119,16 +119,18 @@ class RecoveryStateTest {
                 if (!dismissed) AppAttentionCard(attention(), onAction = {
                     if (it == AppAttentionAction.MARK_DEPLOY_RECOVERY_REVIEWED) review()
                 }, onDismissForSession = { dismissed = true })
-                RecoveryToolsCard(false, health.recoveryCapabilities.reviewAllowed,
-                    health.recovery != DeploymentRecoveryFact.NONE, {}, ::review, { mutations++ }, {})
+                RecoveryToolsCard(
+                    operationInProgress = false,
+                    deploymentBlockedByRecovery = health.recovery != DeploymentRecoveryFact.NONE,
+                    onRequestForceFullRedeploy = { mutations++ }
+                )
             }
         }
-        // Both components now use the same action name. The notice is first in this fixture.
-        compose.onAllNodesWithText("Mark Reviewed").assertCountEquals(2)
-        compose.onAllNodesWithText("Mark Reviewed")[0].performScrollTo().performClick()
         compose.onAllNodesWithText("Mark Reviewed").assertCountEquals(1)
-        compose.onNodeWithText("Mark Reviewed").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithText("Force Full Redeploy").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("View Last Deploy Journal").assertDoesNotExist()
+        compose.onNodeWithText("Build Full Redeploy Plan").assertDoesNotExist()
+        compose.onNodeWithText("Mark Reviewed").performScrollTo().performClick()
         compose.onNodeWithText("Hide for Now").performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals(1, reviews)

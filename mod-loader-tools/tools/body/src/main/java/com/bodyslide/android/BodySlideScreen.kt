@@ -84,7 +84,6 @@ fun BodySlideScreen(
     gameDataPath: String?,
     outputPath: String?,
     gameName: String?,
-    gameFolder: String?,
     gameSource: GameSource?,
     gameLabels: List<String>,
     selectedGameIndex: Int,
@@ -206,12 +205,6 @@ fun BodySlideScreen(
             rows = listOfNotNull(
                 SuiteDetailEntry(stringResource(R.string.label_game), selectedGameName),
                 sourceText?.let { SuiteDetailEntry(stringResource(R.string.label_source), it) }
-            ),
-            folderLabel = stringResource(R.string.label_game_folder),
-            folderPath = gameFolder,
-            folderHint = stringResource(
-                if (gameSource == GameSource.LOADER) R.string.hint_game_from_loader
-                else R.string.hint_game_manual
             )
         )
 

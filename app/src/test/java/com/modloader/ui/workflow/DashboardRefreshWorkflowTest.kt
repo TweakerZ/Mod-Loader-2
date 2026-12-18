@@ -40,6 +40,8 @@ class DashboardRefreshWorkflowTest {
         )
         assertTrue(result.summaryText.contains("Installed mods: 2"))
         assertTrue(result.summaryText.contains("Enabled mods: 1"))
+        assertTrue(!result.summaryText.contains("State source:"))
+        assertTrue(!result.summaryText.contains("Highest priority mod:"))
         assertEquals(engine.health, result.deploymentHealth)
         assertEquals(result.modContentIndexes, engine.seenIndexes)
         assertEquals(DeploymentHealthPhase.UNVERIFIED, result.deploymentHealth!!.phase)
@@ -111,9 +113,8 @@ class DashboardRefreshWorkflowTest {
         override fun getCurrentPlugins(): List<PluginEntry> = plugins
         override fun getCurrentPluginsWithPortFolder(portFolderPath: String?, gameId: String): List<PluginEntry> =
             plugins.sortedBy { it.priority }
-        override fun hasSavedState(): Boolean = true
         var seenIndexes: Map<String, ModContentIndex>? = null
-        override fun buildDeploymentHealth(profileId: String, gameId: String, observation: ScopedIntegrityObservation?,
+        override fun buildDeploymentHealth(profileId: String, gameId: String,
             contentIndexes: Map<String, ModContentIndex>): DeploymentHealth {
             seenIndexes = contentIndexes
             return health

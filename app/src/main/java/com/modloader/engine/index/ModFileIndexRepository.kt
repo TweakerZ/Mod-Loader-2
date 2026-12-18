@@ -4,6 +4,8 @@ import com.modloader.engine.model.Mod
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 class ModFileIndexRepository(
     private val indexRootDir: File
@@ -73,8 +75,23 @@ class ModFileIndexRepository(
         json.put("entries", entriesJson)
 
         indexRootDir.mkdirs()
-        File(indexRootDir, "${sanitizeFileName(snapshot.modId)}.json")
-            .writeText(json.toString(2))
+        val target = File(indexRootDir, "${sanitizeFileName(snapshot.modId)}.json")
+        val temp = File(indexRootDir, ".${target.name}.${Thread.currentThread().hashCode()}.${System.nanoTime()}.tmp")
+        try {
+            temp.writeText(json.toString(2))
+            try {
+                Files.move(
+                    temp.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE
+                )
+            } catch (_: Exception) {
+                Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        } finally {
+            if (temp.exists()) temp.delete()
+        }
     }
 
     fun delete(mod: Mod) {
