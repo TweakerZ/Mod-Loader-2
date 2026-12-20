@@ -20,6 +20,7 @@ import com.modloader.ui.theme.Ml2Defaults
 fun RecoveryToolsCard(
     operationInProgress: Boolean,
     deploymentBlockedByRecovery: Boolean,
+    onRequestRestoreGameFolder: () -> Unit = {},
     onRequestForceFullRedeploy: () -> Unit,
 ) {
     Card(
@@ -36,6 +37,13 @@ fun RecoveryToolsCard(
                 fontWeight = FontWeight.Bold
             )
 
+            Ml2Buttons.Secondary(
+                text = "Restore Game Folder",
+                enabled = !operationInProgress && !deploymentBlockedByRecovery,
+                onClick = onRequestRestoreGameFolder,
+                modifier = Modifier.fillMaxWidth()
+            )
+
             Ml2Buttons.Danger(
                 text = "Force Full Redeploy",
                 enabled = !operationInProgress && !deploymentBlockedByRecovery,
@@ -44,7 +52,7 @@ fun RecoveryToolsCard(
             )
 
             Text(
-                text = "Rewrites files managed by the current mod list. This is not a repair, and is blocked while earlier changes still need recovery or their records cannot be read.",
+                text = "Restore Game Folder removes deployed mod files and restores anything that was there before deployment without changing your mod list. Force Full Redeploy rewrites files managed by the current mod list. Recovery is blocked while earlier changes still need recovery or their records cannot be read.",
                 style = MaterialTheme.typography.bodySmall
             )
         }

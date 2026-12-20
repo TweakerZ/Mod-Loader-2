@@ -9,7 +9,8 @@ class DeploymentPlanBuilder {
     fun build(
         scope: DeploymentPlanScope,
         oldManifest: List<DeploymentRecord>,
-        newWinningRecords: List<FileRecord>
+        newWinningRecords: List<FileRecord>,
+        deployRoot: File? = null
     ): DeploymentPlan {
         val oldByPath = oldManifest.associateBy { it.normalizedPath }
         val newByPath = newWinningRecords.associateBy { it.normalizedPath }
@@ -67,7 +68,7 @@ class DeploymentPlanBuilder {
                     )
                 }
 
-                oldRecord != null && newRecord != null && hasChanged(oldRecord, newRecord) -> {
+                oldRecord != null && newRecord != null && hasChanged(oldRecord, newRecord, deployRoot) -> {
                     operations.add(
                         DeploymentPlanOperation(
                             type = DeploymentPlanOperationType.UPDATE,
@@ -76,7 +77,7 @@ class DeploymentPlanBuilder {
                             oldRecord = oldRecord,
                             winningModName = newRecord.winningModName,
                             sourceSizeBytes = getSourceSize(newRecord),
-                            reason = buildUpdateReason(oldRecord, newRecord),
+                            reason = buildUpdateReason(oldRecord, newRecord, deployRoot),
                             deployPath = newRecord.deployPath
                         )
                     )
@@ -176,17 +177,28 @@ class DeploymentPlanBuilder {
 
     private fun hasChanged(
         oldRecord: DeploymentRecord,
-        newRecord: FileRecord
+        newRecord: FileRecord,
+        deployRoot: File?
     ): Boolean {
         return oldRecord.hash != newRecord.hash ||
                 oldRecord.winningModId != newRecord.winningModId ||
                 oldRecord.sourceFilePath != newRecord.sourceFilePath ||
-                oldRecord.deployPath != newRecord.deployPath
+                oldRecord.deployPath != newRecord.deployPath ||
+                targetNeedsRewrite(deployRoot, newRecord)
+    }
+
+    private fun targetNeedsRewrite(deployRoot: File?, newRecord: FileRecord): Boolean {
+        if (deployRoot == null) return false
+        val target = File(deployRoot, newRecord.deployPath)
+        if (!target.isFile) return true
+        val source = File(newRecord.sourceFilePath)
+        return source.isFile && target.length() != source.length()
     }
 
     private fun buildUpdateReason(
         oldRecord: DeploymentRecord,
-        newRecord: FileRecord
+        newRecord: FileRecord,
+        deployRoot: File?
     ): String {
         val reasons = mutableListOf<String>()
 
@@ -204,6 +216,10 @@ class DeploymentPlanBuilder {
 
         if (oldRecord.deployPath != newRecord.deployPath) {
             reasons.add("target path case changed")
+        }
+
+        if (targetNeedsRewrite(deployRoot, newRecord)) {
+            reasons.add("deployed target file is missing or size changed")
         }
 
         return if (reasons.isEmpty()) {

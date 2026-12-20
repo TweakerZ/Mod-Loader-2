@@ -50,6 +50,8 @@ interface MainActivityUiState {
     var operationInProgress: Boolean
     var startupLoading: Boolean
     var startupStatusText: String
+    var profileSwitchLoading: Boolean
+    var profileSwitchStatusText: String
     var activeOperationText: String
     var newProfileNameText: String
     var newProfileGameId: String
@@ -115,6 +117,7 @@ interface MainActivityUiState {
     var dismissedAttentionIds: Set<AppAttentionId>
     var suppressedAttentionPromptIds: Set<AppAttentionId>
     var showDeployRecoveryDialog: Boolean
+    var showRestoreGameFolderConfirmDialog: Boolean
     var showForceFullRedeployConfirmDialog: Boolean
     var toast: UiToast?
 
@@ -197,6 +200,8 @@ internal class MutableMainActivityUiState : MainActivityUiState {
     override var operationInProgress by mutableStateOf(false)
     override var startupLoading by mutableStateOf(false)
     override var startupStatusText by mutableStateOf("")
+    override var profileSwitchLoading by mutableStateOf(false)
+    override var profileSwitchStatusText by mutableStateOf("")
     override var activeOperationText by mutableStateOf("")
     override var newProfileNameText by mutableStateOf("")
     override var newProfileGameId by mutableStateOf("skyrim_le")
@@ -262,6 +267,7 @@ internal class MutableMainActivityUiState : MainActivityUiState {
     override var dismissedAttentionIds by mutableStateOf<Set<AppAttentionId>>(emptySet())
     override var suppressedAttentionPromptIds by mutableStateOf<Set<AppAttentionId>>(emptySet())
     override var showDeployRecoveryDialog by mutableStateOf(false)
+    override var showRestoreGameFolderConfirmDialog by mutableStateOf(false)
     override var showForceFullRedeployConfirmDialog by mutableStateOf(false)
     override var toast by mutableStateOf<UiToast?>(null)
     private var toastSequence = 0L
@@ -373,6 +379,7 @@ internal class MutableMainActivityUiState : MainActivityUiState {
             dismissedAttentionIds = dismissedAttentionIds,
             suppressedAttentionPromptIds = suppressedAttentionPromptIds,
             showDeployRecoveryDialog = showDeployRecoveryDialog,
+            showRestoreGameFolderConfirmDialog = showRestoreGameFolderConfirmDialog,
             showForceFullRedeployConfirmDialog = showForceFullRedeployConfirmDialog,
             showArchiveFolderSetupDialog = showArchiveFolderSetupDialog,
             archiveBrowserState = archiveBrowserState,
@@ -388,7 +395,9 @@ internal class MutableMainActivityUiState : MainActivityUiState {
             pendingArchiveImportCount = pendingArchiveImportCount,
             installCollisionNotice = installCollisionNotice,
             startupLoading = startupLoading,
-            startupStatusText = startupStatusText
+            startupStatusText = startupStatusText,
+            profileSwitchLoading = profileSwitchLoading,
+            profileSwitchStatusText = profileSwitchStatusText
         )
     }
 }

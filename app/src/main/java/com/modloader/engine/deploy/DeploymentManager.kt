@@ -8,6 +8,7 @@ import com.modloader.engine.storage.AndroidStorageCapacityProbe
 import com.modloader.engine.storage.StorageCapacity
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 
 data class DeploymentResult(
     val addCount: Int,
@@ -60,9 +61,20 @@ class DeploymentManager(
         deployRootDir.mkdirs()
         backupRootDir.mkdirs()
 
-        val oldByPath = oldRecords.associateBy { it.normalizedPath }
+        val newByPath = newFileRecords.associateBy { it.normalizedPath }
+        val effectiveOldRecords = oldRecords.map { record ->
+            val newRecord = newByPath[record.normalizedPath]
+            if (newRecord != null && targetNeedsRewrite(record.deployPath, newRecord)) {
+                // Force DiffEngine to emit an Update so a missing or truncated
+                // deployed file is restored instead of trusting the manifest.
+                record.copy(hash = "__rewrite_target__${record.hash}")
+            } else {
+                record
+            }
+        }
+        val oldByPath = effectiveOldRecords.associateBy { it.normalizedPath }
 
-        val oldFileRecords = oldRecords.map {
+        val oldFileRecords = effectiveOldRecords.map {
             FileRecord(
                 normalizedPath = it.normalizedPath,
                 winningModId = it.winningModId,
@@ -212,6 +224,13 @@ class DeploymentManager(
         )
     }
 
+    private fun targetNeedsRewrite(deployPath: String, newRecord: FileRecord): Boolean {
+        val target = runCatching { resolveInsideDeployRoot(deployPath) }.getOrNull() ?: return true
+        if (!target.isFile) return true
+        val source = File(newRecord.sourceFilePath)
+        return source.isFile && target.length() != source.length()
+    }
+
     private fun removeStaleCasePath(oldRecord: DeploymentRecord?, newTargetFile: File) {
         val oldDeployPath = oldRecord?.deployPath ?: return
         val oldTarget = runCatching { resolveInsideDeployRoot(oldDeployPath) }.getOrNull() ?: return
@@ -220,6 +239,12 @@ class DeploymentManager(
         val oldCanonical = runCatching { oldTarget.canonicalPath }.getOrNull()
         val newCanonical = runCatching { newTargetFile.canonicalPath }.getOrNull()
         if (oldCanonical != null && oldCanonical == newCanonical) return
+        // On case-insensitive storage the old and new spellings are the same
+        // file, so deleting the old path would delete the file just written.
+        val sameFile = runCatching {
+            Files.isSameFile(oldTarget.toPath(), newTargetFile.toPath())
+        }.getOrDefault(false)
+        if (sameFile) return
         if (oldTarget.delete()) {
             cleanupEmptyParents(oldTarget)
         }

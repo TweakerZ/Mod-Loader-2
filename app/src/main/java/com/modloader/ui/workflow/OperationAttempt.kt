@@ -12,7 +12,7 @@ internal data class OperationContext(
     val unavailable: Boolean = false
 )
 
-internal enum class OperationKind { ARCHIVE_INSTALL, DEPLOYMENT, FULL_REDEPLOY, PLUGIN_OUTPUT }
+internal enum class OperationKind { ARCHIVE_INSTALL, DEPLOYMENT, FULL_REDEPLOY, RESTORE_GAME_FOLDER, PLUGIN_OUTPUT }
 internal enum class OperationPhase { PREPARING, WAITING_FOR_CHOICES, INSTALLING, EXECUTING }
 internal enum class OperationOutcome { SUCCEEDED, FAILED, CANCELLED }
 internal enum class OperationTransition { STARTED, WAITING, RESUMED, FINISHED }

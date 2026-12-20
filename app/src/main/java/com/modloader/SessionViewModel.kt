@@ -1100,6 +1100,21 @@ internal class SessionViewModel @JvmOverloads constructor(
             handleInstallerAction = ::handleInstallerAction
         )
     }
+    private fun <T> withProfileLoading(statusText: String, block: () -> T): T {
+        runOnUiThread {
+            profileSwitchStatusText = statusText
+            profileSwitchLoading = true
+        }
+        return try {
+            block()
+        } finally {
+            runOnUiThread {
+                profileSwitchLoading = false
+                profileSwitchStatusText = ""
+            }
+        }
+    }
+
     private val profileWorkflowController by lazy {
         ProfileWorkflowController(
             runInBackground = { task -> runSessionOperation(requireNoPendingInstaller = true, task = task) },
@@ -1107,10 +1122,18 @@ internal class SessionViewModel @JvmOverloads constructor(
                 captureFirstSetupInput().let { input -> { profileManagementWorkflow.completeFirstSetup(input) } }
             },
             prepareAdditionalProfile = {
-                captureAdditionalProfileInput().let { input -> { profileManagementWorkflow.createAdditionalProfile(input) } }
+                captureAdditionalProfileInput().let { input ->
+                    {
+                        withProfileLoading("Creating profile...") {
+                            profileManagementWorkflow.createAdditionalProfile(input)
+                        }
+                    }
+                }
             },
             switchActiveProfile = { profileId ->
-                profileManagementWorkflow.switchActiveProfile(profileId)
+                withProfileLoading("Switching profile...") {
+                    profileManagementWorkflow.switchActiveProfile(profileId)
+                }
             },
             deleteProfileAction = { profileId -> profileManagementWorkflow.deleteProfile(profileId) },
             saveDashboardSettings = { profileManagementWorkflow.saveDashboardSettings() }
@@ -1482,6 +1505,7 @@ internal class SessionViewModel @JvmOverloads constructor(
             runInBackground = { task -> runSessionOperation(task = task) },
             runDeploy = { deploymentExecutionWorkflow.deploy() },
             runForceFullRedeploy = { deploymentExecutionWorkflow.forceFullRedeploy() },
+            runRestoreGameFolder = { deploymentExecutionWorkflow.restoreGameFolder() },
             buildDeploymentPlan = { developerDiagnosticsCoordinator.buildDeploymentPlanSummary() }
         )
     }

@@ -39,6 +39,7 @@ internal object OperationHistoryPresentationMapper {
                 OperationKind.ARCHIVE_INSTALL -> "Archive install"
                 OperationKind.DEPLOYMENT -> "Deploy"
                 OperationKind.FULL_REDEPLOY -> "Full redeploy"
+                OperationKind.RESTORE_GAME_FOLDER -> "Restore game folder"
                 OperationKind.PLUGIN_OUTPUT -> "Apply plugins"
             }
             val phase = when (record.phase) {

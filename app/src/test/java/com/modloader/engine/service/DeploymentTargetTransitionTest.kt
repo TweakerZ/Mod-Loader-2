@@ -109,6 +109,63 @@ class DeploymentTargetTransitionTest {
     }
 
     @Test
+    fun `plan and deploy restore a managed target removed from the game folder`() {
+        val fixture = fixture("missing-target-repair")
+        val target = validDataTarget(fixture.root, "target")
+
+        fixture.selectPhysical(target)
+        fixture.service.deployForGame(GAME_ID)
+        val deployed = File(target, MANAGED_PATH)
+        assertTrue(deployed.delete())
+
+        val plan = fixture.service.buildDeploymentPlanForGame(GAME_ID)
+        assertEquals(1, plan.dataPlan.operationCount)
+
+        fixture.service.deployForGame(GAME_ID)
+        assertTrue(deployed.isFile)
+        assertEquals("managed fixture", deployed.readText())
+    }
+
+    @Test
+    fun `restore removes deployed files and restores pre-existing manual files`() {
+        val fixture = fixture("restore-manual")
+        val target = validDataTarget(fixture.root, "target")
+        val deployed = File(target, MANAGED_PATH).apply {
+            requireNotNull(parentFile).mkdirs()
+            writeText("manual before deploy")
+        }
+
+        fixture.selectPhysical(target)
+        fixture.service.deployForGame(GAME_ID)
+        assertEquals("managed fixture", deployed.readText())
+
+        val restored = fixture.service.restoreGameFolderForGame(GAME_ID)
+
+        assertEquals(1, restored.dataResult.restoreCount)
+        assertEquals(0, restored.finalRecordCount)
+        assertEquals("manual before deploy", deployed.readText())
+        val journal = DeploymentJournalRepository(fixture.journalFile).load()!!
+        assertEquals(DeploymentJournalStatus.COMPLETED, journal.status)
+    }
+
+    @Test
+    fun `restore removes deployed files when no manual file existed`() {
+        val fixture = fixture("restore-remove")
+        val target = validDataTarget(fixture.root, "target")
+
+        fixture.selectPhysical(target)
+        fixture.service.deployForGame(GAME_ID)
+        val deployed = File(target, MANAGED_PATH)
+        assertTrue(deployed.isFile)
+
+        val restored = fixture.service.restoreGameFolderForGame(GAME_ID)
+
+        assertEquals(1, restored.dataResult.removeCount)
+        assertEquals(0, restored.finalRecordCount)
+        assertFalse(deployed.exists())
+    }
+
+    @Test
     fun `Data and Game Root identities and state files cannot be exchanged`() {
         val fixture = fixture("data-root-identity")
         val rootTarget = File(fixture.root, "game").apply { mkdirs() }

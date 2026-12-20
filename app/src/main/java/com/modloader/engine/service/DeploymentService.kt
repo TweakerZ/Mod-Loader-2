@@ -272,6 +272,96 @@ internal class DeploymentService(
     }
 
 
+    /**
+     * Removes every ML2-managed file from the game folders and restores any
+     * pre-existing/manual files from deployment backups. The profile's saved
+     * mod and plugin state is not touched.
+     */
+    fun restoreGameFolderForGame(gameId: String): ScopedDeploymentResult {
+        val targets = resolveDeploymentTargets(gameId)
+        val oldDataManifest = loadManifestForPlan(targets.data)
+        val oldRootManifest = loadManifestForPlan(targets.root)
+        val emptyRecords = emptyList<FileRecord>()
+        val builder = DeploymentPlanBuilder()
+        val plan = ScopedDeploymentPlan(
+            dataPlan = builder.build(
+                scope = DeploymentPlanScope.DATA,
+                oldManifest = oldDataManifest,
+                newWinningRecords = emptyRecords
+            ),
+            rootPlan = builder.build(
+                scope = DeploymentPlanScope.GAME_ROOT,
+                oldManifest = oldRootManifest,
+                newWinningRecords = emptyRecords
+            )
+        )
+        val preflight = checkPreflight(targets, plan)
+        if (!preflight.canDeploy) {
+            throw DeploymentPreflightException(preflight)
+        }
+        if (plan.rootPlan.operationCount > 0 && !targets.root.canDeploy) {
+            throw IllegalStateException(
+                "Restore needs Game Root work, but no Game Root target is available."
+            )
+        }
+
+        requireTargetSnapshotStillCurrent(targets)
+
+        val journalRepository = DeploymentJournalRepository(
+            getDeploymentJournalFile(gameId)
+        )
+        val journalRecord = createStartedDeploymentJournal(
+            gameId = gameId,
+            plan = plan,
+            preflight = preflight,
+            targets = targets
+        )
+        journalRepository.saveStarted(journalRecord)
+
+        try {
+            val dataManifestRepository = DeploymentManifestRepository(
+                targets.data.manifestFile
+            )
+            val (newDataManifest, dataResult) = deployRecordsToTarget(
+                target = targets.data,
+                oldManifest = oldDataManifest,
+                newWinningRecords = emptyRecords
+            )
+            dataManifestRepository.save(newDataManifest)
+
+            val rootResult = if (targets.root.canDeploy && oldRootManifest.isNotEmpty()) {
+                val rootManifestRepository = DeploymentManifestRepository(
+                    targets.root.manifestFile
+                )
+                val (newRootManifest, result) = deployRecordsToTarget(
+                    target = targets.root,
+                    oldManifest = oldRootManifest,
+                    newWinningRecords = emptyRecords
+                )
+                rootManifestRepository.save(newRootManifest)
+                result
+            } else {
+                emptyDeploymentResult()
+            }
+
+            val scopedResult = ScopedDeploymentResult(
+                dataResult = dataResult,
+                rootResult = rootResult
+            )
+            journalRepository.markCompleted(
+                record = journalRecord,
+                resultSummary = scopedResult.toJournalResultSummary()
+            )
+            return scopedResult
+        } catch (e: Exception) {
+            journalRepository.markFailed(
+                record = journalRecord,
+                message = e.message ?: e::class.java.name
+            )
+            throw e
+        }
+    }
+
     fun forceFullRedeployForGame(gameId: String): ScopedDeploymentResult {
         val targets = resolveDeploymentTargets(gameId)
         val resolution = buildFullRedeployPlanResolution(targets)
@@ -432,12 +522,14 @@ internal class DeploymentService(
             dataPlan = builder.build(
                 scope = DeploymentPlanScope.DATA,
                 oldManifest = oldDataManifest,
-                newWinningRecords = dataWinningRecords
+                newWinningRecords = dataWinningRecords,
+                deployRoot = targets.data.deployDirectory
             ),
             rootPlan = builder.build(
                 scope = DeploymentPlanScope.GAME_ROOT,
                 oldManifest = oldRootManifest,
-                newWinningRecords = rootWinningRecords
+                newWinningRecords = rootWinningRecords,
+                deployRoot = targets.root.deployDirectory
             )
         )
         return ResolvedScopedPlan(plan, dataWinningRecords, rootWinningRecords)

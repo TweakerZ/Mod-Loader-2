@@ -207,6 +207,16 @@ internal class DashboardActionBindings(
                 state.suppressedAttentionPromptIds =
                     state.suppressedAttentionPromptIds + attentionId
             },
+            onRequestRestoreGameFolder = {
+                state.showRestoreGameFolderConfirmDialog = true
+            },
+            onConfirmRestoreGameFolder = {
+                state.showRestoreGameFolderConfirmDialog = false
+                deploymentActionWorkflowController.restoreGameFolder()
+            },
+            onCancelRestoreGameFolder = {
+                state.showRestoreGameFolderConfirmDialog = false
+            },
             onRequestForceFullRedeploy = {
                 state.showForceFullRedeployConfirmDialog = true
             },

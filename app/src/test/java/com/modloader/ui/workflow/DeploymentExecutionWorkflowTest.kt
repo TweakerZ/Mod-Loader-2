@@ -35,6 +35,7 @@ class DeploymentExecutionWorkflowTest {
             runInBackground = schedule,
             runDeploy = harness.workflow::deploy,
             runForceFullRedeploy = harness.workflow::forceFullRedeploy,
+            runRestoreGameFolder = harness.workflow::restoreGameFolder,
             buildDeploymentPlan = {}
         )
         val changeProfile = { File(directory, "profile").writeText("changed") }
@@ -47,6 +48,7 @@ class DeploymentExecutionWorkflowTest {
         deployment.deploy()
         deployment.deploy()
         deployment.forceFullRedeploy()
+        deployment.restoreGameFolder()
         profiles.switchProfile("profile-b")
         folders.handlePickedFolder(FolderPickMode.ActiveDataFolder, "/other-target")
 
@@ -164,6 +166,50 @@ class DeploymentExecutionWorkflowTest {
     }
 
     @Test
+    fun restoreGameFolderLogsResultsSyncsPluginsAndFinishes() {
+        val engine = FakeDeploymentExecutionEngine(
+            config = config(),
+            restoreResult = scopedResult()
+        )
+        val harness = Harness(engine = engine)
+
+        harness.workflow.restoreGameFolder()
+
+        assertEquals(1, harness.saveProfileCount)
+        assertEquals(1, harness.saveConfigCount)
+        assertEquals(listOf("Restoring game folder..."), harness.begunOperations)
+        assertEquals(listOf("Game folder restored."), harness.finishedOperations)
+        assertTrue(harness.failedOperations.isEmpty())
+        assertEquals("skyrim_le", engine.restoredGameId)
+        assertEquals(1, engine.syncPluginsCount)
+        assertEquals(1, harness.refreshCount)
+        assertTrue(harness.logs.contains("----- Restore Game Folder Start -----"))
+        assertTrue(harness.logs.contains("Data restore result:"))
+        assertTrue(harness.logs.contains("Game Root restore result:"))
+        assertTrue(harness.logs.contains("Combined restore result:"))
+        assertTrue(harness.logs.contains("Mod list left unchanged; mods stay enabled and undeployed."))
+        assertTrue(harness.logs.contains("RESULT: PASS"))
+        assertEquals("----- Restore Game Folder End -----", harness.logs.last())
+    }
+
+    @Test
+    fun restoreGameFolderReportsUnavailableEngineAsFailure() {
+        val harness = Harness(engine = null)
+
+        harness.workflow.restoreGameFolder()
+
+        assertTrue(harness.finishedOperations.isEmpty())
+        assertEquals(
+            "Restore failed: Could not create engine for active profile.",
+            harness.failedOperations.single().first
+        )
+        assertEquals(1, harness.errors.size)
+        assertEquals(1, harness.refreshCount)
+        assertTrue(harness.logs.contains("RESULT: FAIL"))
+        assertEquals("----- Restore Game Folder End -----", harness.logs.last())
+    }
+
+    @Test
     fun forceFullRedeployLogsPlanSyncsPluginsAndFinishes() {
         val engine = FakeDeploymentExecutionEngine(
             config = config(),
@@ -243,6 +289,7 @@ class DeploymentExecutionWorkflowTest {
 
         harness.workflow.deploy()
         harness.workflow.forceFullRedeploy()
+        harness.workflow.restoreGameFolder()
 
         assertEquals(0, harness.saveProfileCount)
         assertEquals(0, harness.saveConfigCount)
@@ -253,7 +300,8 @@ class DeploymentExecutionWorkflowTest {
         assertEquals(
             listOf(
                 "Ignoring deploy request: operation already in progress.",
-                "Ignoring full redeploy request: operation already in progress."
+                "Ignoring full redeploy request: operation already in progress.",
+                "Ignoring restore request: operation already in progress."
             ),
             harness.logs
         )
@@ -264,11 +312,15 @@ class DeploymentExecutionWorkflowTest {
         val harness = Harness(FakeDeploymentExecutionEngine(config = config()))
         harness.workflow.deploy()
         harness.workflow.forceFullRedeploy()
+        harness.workflow.restoreGameFolder()
         val records = harness.attempts.attempts.map { it.snapshot() }
-        assertEquals(listOf(OperationKind.DEPLOYMENT, OperationKind.FULL_REDEPLOY), records.map { it.kind })
-        assertEquals(2, records.map { it.id }.distinct().size)
+        assertEquals(
+            listOf(OperationKind.DEPLOYMENT, OperationKind.FULL_REDEPLOY, OperationKind.RESTORE_GAME_FOLDER),
+            records.map { it.kind }
+        )
+        assertEquals(3, records.map { it.id }.distinct().size)
         assertTrue(records.all { it.outcome == OperationOutcome.SUCCEEDED && it.phase == OperationPhase.EXECUTING })
-        assertEquals(2, harness.attempts.records.count { it.outcome != null })
+        assertEquals(3, harness.attempts.records.count { it.outcome != null })
     }
 
     private class Harness(
@@ -306,14 +358,17 @@ class DeploymentExecutionWorkflowTest {
         private val rootRecordCount: Int = 0,
         private val validPaths: Set<String> = emptySet(),
         private val deployResult: ScopedDeploymentResult = scopedResult(),
+        private val restoreResult: ScopedDeploymentResult = scopedResult(),
         private val fullRedeployResult: ScopedDeploymentResult = scopedResult(),
         private val deployThrowable: Throwable? = null,
+        private val restoreThrowable: Throwable? = null,
         private val fullRedeployThrowable: Throwable? = null,
         private val fullRedeployPlanSummary: String = "plan summary",
         private val journalSummary: String = "journal line one\njournal line two",
         private val beforeDeploy: () -> Unit = {}
     ) : DeploymentExecutionEngine {
         var deployedGameId: String? = null
+        var restoredGameId: String? = null
         var fullRedeployedGameId: String? = null
         var syncPluginsCount = 0
 
@@ -338,6 +393,12 @@ class DeploymentExecutionWorkflowTest {
             deployThrowable?.let { throw it }
             deployedGameId = gameId
             return deployResult
+        }
+
+        override fun restoreGameFolderForGame(gameId: String): ScopedDeploymentResult {
+            restoreThrowable?.let { throw it }
+            restoredGameId = gameId
+            return restoreResult
         }
 
         override fun forceFullRedeployForGame(gameId: String): ScopedDeploymentResult {

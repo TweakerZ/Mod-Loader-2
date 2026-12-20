@@ -11,6 +11,7 @@ internal interface DeploymentExecutionEngine {
     fun getCurrentRootWinningRecordCount(): Int
     fun validateTargetDataPath(path: String): Boolean
     fun deployForGame(gameId: String): ScopedDeploymentResult
+    fun restoreGameFolderForGame(gameId: String): ScopedDeploymentResult
     fun forceFullRedeployForGame(gameId: String): ScopedDeploymentResult
     fun buildFullRedeployPlanDebugSummary(gameId: String): String
     fun getDeploymentJournalDebugSummary(gameId: String): String
@@ -39,6 +40,10 @@ internal class DeploymentExecutionEngineAdapter(
 
     override fun deployForGame(gameId: String): ScopedDeploymentResult {
         return engine.deployForGame(gameId)
+    }
+
+    override fun restoreGameFolderForGame(gameId: String): ScopedDeploymentResult {
+        return engine.restoreGameFolderForGame(gameId)
     }
 
     override fun forceFullRedeployForGame(gameId: String): ScopedDeploymentResult {
@@ -199,6 +204,72 @@ internal class DeploymentExecutionWorkflow(
 
         refreshDashboard()
         appendLog("----- Deploy Workflow End -----")
+    }
+
+    fun restoreGameFolder() {
+        if (isOperationInProgress()) {
+            appendLog("Ignoring restore request: operation already in progress.")
+            return
+        }
+
+        val operation = beginOperation(OperationKind.RESTORE_GAME_FOLDER, "Restoring game folder...")
+
+        try {
+            saveActiveProfile()
+            saveSelectedGameConfig()
+
+            val engine = createEngine()
+                ?: throw IllegalStateException("Could not create engine for active profile.")
+            val gameId = selectedGameIdProvider()
+            val config = engine.getGameDeploymentConfig(gameId)
+
+            appendLog("----- Restore Game Folder Start -----")
+            appendLog("Selected game: $gameId")
+            appendLog("Active config: $config")
+            appendLog(engine.getDeploymentTargetDebugSummary(gameId))
+
+            val result = engine.restoreGameFolderForGame(gameId)
+
+            appendDeploymentResultBlock(
+                title = "Data restore result",
+                result = result,
+                useRootResult = false
+            )
+            appendDeploymentResultBlock(
+                title = "Game Root restore result",
+                result = result,
+                useRootResult = true
+            )
+
+            appendCombinedResult(
+                title = "Combined restore result:",
+                result = result
+            )
+
+            appendJournal(engine, gameId)
+            engine.syncPlugins()
+
+            appendLog("Mod list left unchanged; mods stay enabled and undeployed.")
+            appendLog("RESULT: PASS")
+            operation.succeed("Game folder restored.")
+            showToast("Game folder restored.")
+        } catch (e: DeploymentPreflightException) {
+            appendPreflightFailure(
+                operation = operation,
+                heading = "Restore",
+                failureMessage = "Restore blocked by readiness check.",
+                exception = e
+            )
+            showToast("Restore blocked by readiness check.")
+        } catch (e: Exception) {
+            appendError("Restore workflow failed: ${e.message}", e)
+            appendLog("RESULT: FAIL")
+            operation.fail("Restore failed: ${e.message}", e)
+            showToast("Restore failed.")
+        }
+
+        refreshDashboard()
+        appendLog("----- Restore Game Folder End -----")
     }
 
     fun forceFullRedeploy() {

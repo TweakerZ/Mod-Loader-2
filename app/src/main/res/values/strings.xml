@@ -43,6 +43,11 @@
     <string name="force_redeploy_body">This will rewrite every currently managed file for this profile, including restoring each file\'s original folder and file case.\n\nIt will not intentionally delete unmanaged (hand-installed) files, but it can replace files already managed by Mod Loader 2.\n\nThis is not a repair for an interrupted operation. ML2 blocks it while an earlier deployment or installation still needs recovery.</string>
     <string name="btn_run_full_redeploy">Run Full Redeploy</string>
 
+    <!-- Restore game folder -->
+    <string name="restore_game_folder_title">Restore Game Folder</string>
+    <string name="restore_game_folder_body">This removes Mod Loader 2 managed files from the game folder and restores files that were there before deployment, including manually installed or original game files.\n\nYour mod list is not changed: mods stay enabled and are only undeployed from the game folder. Tap Deploy to put them back.</string>
+    <string name="btn_restore_game_folder">Restore Game Folder</string>
+
     <!-- Delete dialog -->
     <string name="delete_title">Delete Mod</string>
     <string name="delete_body">Are you sure you want to delete \'%1$s\'?\n\nThis will permanently remove this installed mod folder from Mod Loader 2.\n\nDeploy runs automatically to remove its deployed files from the selected game Data folder.</string>

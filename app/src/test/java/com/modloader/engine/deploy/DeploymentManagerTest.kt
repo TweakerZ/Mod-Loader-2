@@ -228,6 +228,30 @@ class DeploymentManagerTest {
     }
 
     @Test
+    fun `deploy restores a missing managed target without a full redeploy`() {
+        withFixture("missing-target") { fixture ->
+            val source = fixture.sourceFile("managed payload")
+            val manager = fixture.manager()
+            val (records, _) = manager.deploy(
+                oldRecords = emptyList(),
+                newFileRecords = listOf(fileRecord(source))
+            )
+            val target = File(fixture.deployRoot, MANAGED_PATH)
+            assertTrue(target.delete())
+
+            val (restored, result) = manager.deploy(
+                oldRecords = records,
+                newFileRecords = listOf(fileRecord(source))
+            )
+
+            assertEquals(1, result.updateCount)
+            assertTrue(target.isFile)
+            assertEquals("managed payload", target.readText())
+            assertEquals(MANAGED_PATH, restored.single().normalizedPath)
+        }
+    }
+
+    @Test
     fun `case-only path change rewrites to original case and removes the old target`() {
         withFixture("case-migration") { fixture ->
             val source = fixture.sourceFile("payload", name = "body.dds")

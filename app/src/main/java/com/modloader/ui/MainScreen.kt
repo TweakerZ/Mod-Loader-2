@@ -125,6 +125,7 @@ data class DashboardUiState(
     val dismissedAttentionIds: Set<AppAttentionId> = emptySet(),
     val suppressedAttentionPromptIds: Set<AppAttentionId> = emptySet(),
     val showDeployRecoveryDialog: Boolean = false,
+    val showRestoreGameFolderConfirmDialog: Boolean = false,
     val showForceFullRedeployConfirmDialog: Boolean = false,
     val showArchiveFolderSetupDialog: Boolean = false,
     val archiveBrowserState: ArchiveBrowserUiState = ArchiveBrowserUiState(),
@@ -146,7 +147,9 @@ data class DashboardUiState(
     val installerChoices: InstallerDialogState = InstallerDialogState(),
     val installCollisionNotice: List<String> = emptyList(),
     val startupLoading: Boolean = false,
-    val startupStatusText: String = ""
+    val startupStatusText: String = "",
+    val profileSwitchLoading: Boolean = false,
+    val profileSwitchStatusText: String = ""
 )
 
 data class DashboardActions(
@@ -226,6 +229,9 @@ data class DashboardActions(
     val onDismissAttentionForSession: (AppAttentionId) -> Unit = {},
     val onSuppressAttentionPromptForSession: (AppAttentionId) -> Unit = {},
 
+    val onRequestRestoreGameFolder: () -> Unit = {},
+    val onConfirmRestoreGameFolder: () -> Unit = {},
+    val onCancelRestoreGameFolder: () -> Unit = {},
     val onRequestForceFullRedeploy: () -> Unit = {},
     val onConfirmForceFullRedeploy: () -> Unit = {},
     val onCancelForceFullRedeploy: () -> Unit = {},
@@ -393,6 +399,7 @@ private fun MainDashboardScreen(
                 deploymentBlockedByRecovery = state.deploymentHealth?.let {
                     it.installRecoveryRequired || it.recovery != DeploymentRecoveryFact.NONE
                 } ?: true,
+                onRequestRestoreGameFolder = actions.onRequestRestoreGameFolder,
                 onRequestForceFullRedeploy = actions.onRequestForceFullRedeploy
             )
         }
@@ -493,6 +500,14 @@ fun ModLoader2Screen(
         return
     }
 
+    if (state.profileSwitchLoading) {
+        StartupLoadingScreen(
+            statusText = state.profileSwitchStatusText,
+            showIcon = false
+        )
+        return
+    }
+
     if (state.allFilesAccessRequired && !state.allFilesAccessGranted) {
         AllFilesAccessDialog(
             onOpenSettings = actions.onRequestAllFilesAccess
@@ -535,6 +550,7 @@ fun ModLoader2Screen(
             state.showModFilePreviewDialog ||
             state.showOverwriteDialog ||
             state.showDeployRecoveryDialog ||
+            state.showRestoreGameFolderConfirmDialog ||
             state.showForceFullRedeployConfirmDialog
 
     if (!blockingDialogVisible) {
@@ -629,6 +645,28 @@ fun ModLoader2Screen(
             onClose = actions.onCloseOverwriteFolder,
             onDeleteEntry = actions.onDeleteOverwriteEntry,
             onDeleteAll = actions.onDeleteAllOverwrite
+        )
+    }
+
+    if (state.showRestoreGameFolderConfirmDialog) {
+        SuiteScaledAlertDialog(
+            onDismissRequest = actions.onCancelRestoreGameFolder,
+            title = {
+                Text(stringResource(R.string.restore_game_folder_title))
+            },
+            text = {
+                Text(stringResource(R.string.restore_game_folder_body))
+            },
+            confirmButton = {
+                TextButton(onClick = actions.onConfirmRestoreGameFolder) {
+                    Text(stringResource(R.string.btn_restore_game_folder))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = actions.onCancelRestoreGameFolder) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+            }
         )
     }
 

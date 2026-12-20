@@ -186,7 +186,12 @@ class OperationHistoryRepositoryTest {
         val repository = OperationHistoryRepository(file())
         val waiting = attempt().apply { waitForChoices("Choose") }.snapshot()
         repository.record(waiting)
-        for (kind in listOf(OperationKind.DEPLOYMENT, OperationKind.FULL_REDEPLOY, OperationKind.PLUGIN_OUTPUT)) {
+        for (kind in listOf(
+            OperationKind.DEPLOYMENT,
+            OperationKind.FULL_REDEPLOY,
+            OperationKind.RESTORE_GAME_FOLDER,
+            OperationKind.PLUGIN_OUTPUT
+        )) {
             val operation = OperationAttempt.start(context, "Running", phase = OperationPhase.EXECUTING, kind = kind) { record, _, _ ->
                 repository.record(record)
             }
@@ -194,7 +199,7 @@ class OperationHistoryRepositoryTest {
         }
         val reloaded = OperationHistoryRepository(file()).load()
         assertEquals(OperationHistoryAvailability.AVAILABLE, reloaded.availability)
-        assertEquals(4, reloaded.records.size)
+        assertEquals(5, reloaded.records.size)
         assertTrue(reloaded.records.first().interrupted)
         assertNull(reloaded.records.first().outcome)
         assertEquals(OperationKind.entries, reloaded.records.map { it.kind })

@@ -24,7 +24,10 @@ import androidx.compose.ui.unit.dp
 import com.modloader.R
 
 @Composable
-fun StartupLoadingScreen(statusText: String) {
+fun StartupLoadingScreen(
+    statusText: String,
+    showIcon: Boolean = true
+) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surface
@@ -36,21 +39,23 @@ fun StartupLoadingScreen(statusText: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Surface(
-                modifier = Modifier.size(96.dp),
-                shape = RoundedCornerShape(24.dp),
-                color = colorResource(R.color.ml2_launcher_background)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ml2_icon_foreground),
-                    contentDescription = null,
-                    tint = Color.Unspecified,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(12.dp)
-                )
+            if (showIcon) {
+                Surface(
+                    modifier = Modifier.size(96.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    color = colorResource(R.color.ml2_launcher_background)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ml2_icon_foreground),
+                        contentDescription = null,
+                        tint = Color.Unspecified,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp)
+                    )
+                }
+                Spacer(Modifier.height(28.dp))
             }
-            Spacer(Modifier.height(28.dp))
             CircularProgressIndicator()
             if (statusText.isNotBlank()) {
                 Spacer(Modifier.height(20.dp))

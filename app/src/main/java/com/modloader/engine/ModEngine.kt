@@ -233,6 +233,9 @@ class ModEngine(
         requireNoPendingInstallRecovery()
         return deploymentService.deployForGame(gameId)
     }
+    fun restoreGameFolderForGame(gameId: String): ScopedDeploymentResult =
+        deploymentService.restoreGameFolderForGame(gameId)
+
     fun forceFullRedeployForGame(gameId: String): ScopedDeploymentResult {
         requireNoPendingInstallRecovery()
         return deploymentService.forceFullRedeployForGame(gameId)

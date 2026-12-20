@@ -83,6 +83,7 @@ class OperationHistoryPresentationTest {
 
     @Test fun allRecordedKindsHaveExplicitLabelsWithoutInstallerChoicesForOtherKinds() {
         for ((kind, label) in listOf(OperationKind.DEPLOYMENT to "Deploy", OperationKind.FULL_REDEPLOY to "Full redeploy",
+            OperationKind.RESTORE_GAME_FOLDER to "Restore game folder",
             OperationKind.PLUGIN_OUTPUT to "Apply plugins")) {
             val attempt = OperationAttempt.start(context, "Running", kind = kind, phase = OperationPhase.EXECUTING) { _, _, _ -> }
             assertFalse(attempt.waitForChoices("Not an installer"))
