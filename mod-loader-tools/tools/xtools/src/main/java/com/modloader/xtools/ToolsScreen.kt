@@ -655,20 +655,20 @@ fun ToolsScreen(
     }
 
     val statusTitle = when {
-        !engineReady -> stringResource(R.string.xt_status_engine_missing)
-        selectedTool == null -> stringResource(R.string.xt_status_tool_missing)
         gameRoot == null -> stringResource(R.string.xt_status_game_missing)
+        selectedTool == null -> stringResource(R.string.xt_status_tool_missing)
+        !engineReady -> stringResource(R.string.xt_status_engine_missing)
         else -> stringResource(R.string.xt_status_ready)
     }
 
     val statusBody = when {
-        !engineReady -> stringResource(R.string.xt_status_engine_missing_body)
+        gameRoot == null -> stringResource(R.string.xt_status_game_missing_body)
         selectedTool == null -> stringResource(
             R.string.xt_status_tool_missing_body,
             ToolLocator.NEMESIS_EXE,
             "${modLoaderDir.absolutePath}/profiles"
         )
-        gameRoot == null -> stringResource(R.string.xt_status_game_missing_body)
+        !engineReady -> stringResource(R.string.xt_status_engine_missing_body)
         else -> stringResource(R.string.xt_status_ready_body)
     }
 

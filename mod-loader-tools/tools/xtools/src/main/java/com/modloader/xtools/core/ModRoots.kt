@@ -1,6 +1,7 @@
 package com.modloader.xtools.core
 
 import android.content.Context
+import android.os.Environment
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -38,14 +39,50 @@ object ModRoots {
             .mapNotNull { profile -> File(profile, "overwrite").takeIf { it.isDirectory } }
     }
 
+    data class PublishedGame(
+        val gameId: String,
+        val displayName: String,
+        val gameRoot: File,
+        val dataPath: String
+    )
+
     /**
-     * The game folder MOD Loader 2 deploys to, or the folder set in the
-     * advanced settings. Detection reads MOD Loader 2's own profile state, so
-     * it follows the profile the user has active instead of guessing paths.
+     * Reads MOD Loader 2's shared current-game manifest. This is the same
+     * file the other companion tools use and is authoritative for the active
+     * game folder even when ML2's staging folder is elsewhere.
+     */
+    fun publishedGame(
+        sharedStorageRoot: File = Environment.getExternalStorageDirectory()
+    ): PublishedGame? {
+        val file = File(File(sharedStorageRoot, ".modloader2"), "current-game.json")
+        if (!file.isFile) return null
+        val json = runCatching { JSONObject(file.readText()) }.getOrNull() ?: return null
+        if (json.optInt("schemaVersion", 0) != 1) return null
+        if (json.optString("loaderPackage") != "com.modloader") return null
+        val rootPath = json.optString("gameRootPath").trim()
+        val gameId = json.optString("gameId").trim()
+        if (rootPath.isEmpty() || gameId.isEmpty()) return null
+        val root = File(rootPath)
+        if (!root.isDirectory) return null
+        return PublishedGame(
+            gameId = gameId,
+            displayName = json.optString("gameDisplayName").trim().ifBlank { gameId },
+            gameRoot = root,
+            dataPath = json.optString("dataPath").trim()
+        )
+    }
+
+    /**
+     * The game folder MOD Loader 2 deploys to, the folder set in the advanced
+     * settings, or the legacy ML2 profile state fallback.
      */
     fun gameRoot(context: Context): File? {
         AppSettings.gameRoot(context)?.let { return it }
+        publishedGame()?.let { return it.gameRoot }
+        return legacyProfileGameRoot(context)
+    }
 
+    private fun legacyProfileGameRoot(context: Context): File? {
         val stateDir = File(modLoader(context), "state")
         val profiles = readProfiles(stateDir) ?: return null
         val activeId = readActiveProfileId(stateDir)
