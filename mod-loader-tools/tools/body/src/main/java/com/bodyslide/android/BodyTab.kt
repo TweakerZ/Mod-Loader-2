@@ -123,6 +123,24 @@ fun BodyTab(
         onConflictContinue = { controller.resolveConflicts(emptyMap()) },
         onConflictCancel = { controller.clearConflict() },
         header = header,
-        appTitle = appTitle
+        appTitle = appTitle,
+        diagnostics = controller.diagnosticsUi,
+        diagnosticsBusy = controller.diagnosticsBusy,
+        diagnosticsDialogVisible = controller.showDiagnosticsDialog,
+        conflictReportVisible = controller.showConflictReportDialog,
+        onRunDiagnostics = { controller.runDiagnostics() },
+        onOpenDiagnostics = { controller.openDiagnosticsDialog() },
+        onDismissDiagnostics = { controller.dismissDiagnosticsDialog() },
+        onOpenConflictReport = { controller.openConflictReport() },
+        onDismissConflictReport = { controller.dismissConflictReport() },
+        outfitSummary = controller.outfitSummaryUi,
+        meshFiles = controller.meshFiles,
+        meshFilesBusy = controller.meshFilesBusy,
+        selectedMeshIndex = controller.selectedMeshIndex,
+        onMeshSelect = { controller.setMeshIndex(it) },
+        onRefreshMeshes = { controller.refreshMeshFiles() },
+        onInspectMesh = { controller.inspectSelectedMesh() },
+        meshInspectionBusy = controller.meshInspectionBusy,
+        meshInspection = controller.meshInspectionUi
     )
 }

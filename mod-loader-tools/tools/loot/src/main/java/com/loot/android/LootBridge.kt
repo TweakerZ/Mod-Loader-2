@@ -35,7 +35,8 @@ object LootBridge {
                 request.allPlugins.joinToString("\n"),
                 request.activePlugins.joinToString("\n"),
                 request.masterlistPath,
-                request.userlistPath.orEmpty()
+                request.userlistPath.orEmpty(),
+                request.rulesUserlistPath.orEmpty()
             ).toString()
 
             parseResult(json)
@@ -49,7 +50,8 @@ object LootBridge {
                 sortedAll = emptyList(),
                 sortedActive = emptyList(),
                 messages = emptyList(),
-                generalMessages = emptyList()
+                generalMessages = emptyList(),
+                masters = emptyMap()
             )
         }
     }
@@ -68,8 +70,20 @@ object LootBridge {
             sortedAll = obj.optJSONArray("sortedAll").toStringList(),
             sortedActive = obj.optJSONArray("sortedActive").toStringList(),
             messages = obj.optJSONArray("messages").toMessages(),
-            generalMessages = obj.optJSONArray("generalMessages").toStringList()
+            generalMessages = obj.optJSONArray("generalMessages").toStringList(),
+            masters = obj.optJSONObject("masters").toStringListMap()
         )
+    }
+
+    private fun JSONObject?.toStringListMap(): Map<String, List<String>> {
+        if (this == null) return emptyMap()
+        val result = LinkedHashMap<String, List<String>>()
+        val keys = keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            result[key] = optJSONArray(key).toStringList()
+        }
+        return result
     }
 
     private fun JSONArray?.toStringList(): List<String> {
@@ -102,7 +116,8 @@ data class LootSortRequest(
     val allPlugins: List<String>,
     val activePlugins: List<String>,
     val masterlistPath: String,
-    val userlistPath: String?
+    val userlistPath: String?,
+    val rulesUserlistPath: String? = null
 )
 
 data class LootSortResult(
@@ -114,7 +129,8 @@ data class LootSortResult(
     val sortedAll: List<String>,
     val sortedActive: List<String>,
     val messages: List<LootMessage>,
-    val generalMessages: List<String>
+    val generalMessages: List<String>,
+    val masters: Map<String, List<String>> = emptyMap()
 )
 
 data class LootMessage(

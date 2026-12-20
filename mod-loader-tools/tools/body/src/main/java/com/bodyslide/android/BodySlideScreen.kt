@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.skyrimsuite.ui.SuiteAlertDialog
@@ -44,6 +45,7 @@ import com.skyrimsuite.ui.SuitePermissionNotice
 import com.skyrimsuite.ui.SuitePrimaryButton
 import com.skyrimsuite.ui.SuiteReadyCard
 import com.skyrimsuite.ui.SuiteScreen
+import com.skyrimsuite.ui.SuiteSecondaryButton
 import com.skyrimsuite.ui.SuiteSectionHeader
 import com.skyrimsuite.ui.SuiteSettingsSheet
 import com.skyrimsuite.ui.SuiteTextField
@@ -76,6 +78,58 @@ data class ConfirmDialogUi(
 data class ConflictGroupUi(
     val outputKey: String,
     val members: List<String>
+)
+
+data class DiagnosticIssueUi(
+    val title: String,
+    val detail: String,
+    val severity: DiagnosticSeverity
+)
+
+data class BodyDiagnosticsUi(
+    val summary: String,
+    val examinedSets: Int,
+    val examinedPresets: Int,
+    val examinedGroups: Int,
+    val parsedSets: Int,
+    val zapSliders: Int,
+    val zapDefaulted: Int,
+    val conflictsCount: Int,
+    val shapeDataPresent: Boolean,
+    val shapeDataPath: String?,
+    val issues: List<DiagnosticIssueUi>,
+    val conflicts: List<ConflictGroupUi>
+)
+
+data class InspectedShapeUi(
+    val name: String,
+    val detail: String
+)
+
+data class MeshInspectionUi(
+    val ok: Boolean,
+    val path: String,
+    val sizeText: String,
+    val source: String,
+    val error: String?,
+    val shapeCount: Int,
+    val shapes: List<InspectedShapeUi>,
+    val bones: List<String>,
+    val meshes: List<String>
+)
+
+data class OutfitSetSummaryUi(
+    val name: String,
+    val source: String,
+    val sliderCount: Int,
+    val hiddenSliderCount: Int,
+    val zapSliderCount: Int,
+    val zapDefaultedCount: Int,
+    val shapeCount: Int,
+    val shapeNames: List<String>,
+    val outputKey: String?,
+    val ok: Boolean,
+    val error: String?
 )
 
 @Composable
@@ -138,7 +192,25 @@ fun BodySlideScreen(
     onConflictContinue: () -> Unit,
     onConflictCancel: () -> Unit,
     header: (@Composable () -> Unit)? = null,
-    appTitle: String? = null
+    appTitle: String? = null,
+    diagnostics: BodyDiagnosticsUi? = null,
+    diagnosticsBusy: Boolean = false,
+    diagnosticsDialogVisible: Boolean = false,
+    conflictReportVisible: Boolean = false,
+    onRunDiagnostics: () -> Unit = {},
+    onOpenDiagnostics: () -> Unit = {},
+    onDismissDiagnostics: () -> Unit = {},
+    onOpenConflictReport: () -> Unit = {},
+    onDismissConflictReport: () -> Unit = {},
+    outfitSummary: OutfitSetSummaryUi? = null,
+    meshFiles: List<MeshFileInfo> = emptyList(),
+    meshFilesBusy: Boolean = false,
+    selectedMeshIndex: Int = 0,
+    onMeshSelect: (Int) -> Unit = {},
+    onRefreshMeshes: () -> Unit = {},
+    onInspectMesh: () -> Unit = {},
+    meshInspectionBusy: Boolean = false,
+    meshInspection: MeshInspectionUi? = null
 ) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
 
@@ -263,6 +335,30 @@ fun BodySlideScreen(
             }
         }
 
+        DiagnosticsCard(
+            diagnostics = diagnostics,
+            busy = diagnosticsBusy,
+            actionsEnabled = !busy,
+            onRun = onRunDiagnostics,
+            onOpen = onOpenDiagnostics,
+            onOpenConflicts = onOpenConflictReport
+        )
+
+        OutfitStudioCard(
+            outputPath = outputPath,
+            diagnostics = diagnostics,
+            outfitSummary = outfitSummary,
+            meshFiles = meshFiles,
+            meshFilesBusy = meshFilesBusy,
+            selectedMeshIndex = selectedMeshIndex,
+            inspectionBusy = meshInspectionBusy,
+            inspection = meshInspection,
+            actionsEnabled = !busy,
+            onMeshSelect = onMeshSelect,
+            onRefreshMeshes = onRefreshMeshes,
+            onInspectMesh = onInspectMesh
+        )
+
         SuiteCard {
             Text(
                 text = stringResource(R.string.label_mod_package),
@@ -379,6 +475,527 @@ fun BodySlideScreen(
             onCancel = onConflictCancel
         )
     }
+
+    if (diagnosticsDialogVisible) {
+        DiagnosticsDialog(
+            diagnostics = diagnostics,
+            busy = diagnosticsBusy,
+            onDismiss = onDismissDiagnostics
+        )
+    }
+
+    if (conflictReportVisible) {
+        ConflictReportDialog(
+            conflicts = diagnostics?.conflicts.orEmpty(),
+            onDismiss = onDismissConflictReport
+        )
+    }
+}
+
+@Composable
+private fun severityColor(severity: DiagnosticSeverity): Color = when (severity) {
+    DiagnosticSeverity.ERROR -> MaterialTheme.colorScheme.error
+    DiagnosticSeverity.WARNING -> MaterialTheme.colorScheme.tertiary
+    DiagnosticSeverity.INFO -> MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+@Composable
+private fun DiagnosticsCard(
+    diagnostics: BodyDiagnosticsUi?,
+    busy: Boolean,
+    actionsEnabled: Boolean,
+    onRun: () -> Unit,
+    onOpen: () -> Unit,
+    onOpenConflicts: () -> Unit
+) {
+    SuiteCard {
+        Text(
+            text = stringResource(R.string.diagnostics_title),
+            style = MaterialTheme.typography.titleMedium
+        )
+        when {
+            busy -> Text(
+                text = stringResource(R.string.diagnostics_running),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            diagnostics == null -> Text(
+                text = stringResource(R.string.diagnostics_not_run),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            else -> {
+                SuiteDetailRow(
+                    label = stringResource(R.string.diagnostics_summary_label),
+                    value = diagnostics.summary
+                )
+                SuiteDetailRow(
+                    label = stringResource(R.string.diagnostics_shape_data),
+                    value = if (diagnostics.shapeDataPresent) {
+                        stringResource(R.string.diagnostics_shape_data_present)
+                    } else {
+                        stringResource(R.string.diagnostics_shape_data_missing)
+                    }
+                )
+                SuiteDetailRow(
+                    label = stringResource(R.string.diagnostics_conflicts_label),
+                    value = diagnostics.conflictsCount.toString()
+                )
+                SuiteDetailRow(
+                    label = stringResource(R.string.diagnostics_parsed_sets),
+                    value = stringResource(
+                        R.string.diagnostics_parsed_sets_value,
+                        diagnostics.parsedSets,
+                        diagnostics.examinedSets
+                    )
+                )
+                if (diagnostics.issues.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.diagnostics_no_issues),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    diagnostics.issues.take(3).forEach { issue ->
+                        Text(
+                            text = issue.title,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = severityColor(issue.severity)
+                        )
+                    }
+                    if (diagnostics.issues.size > 3) {
+                        Text(
+                            text = stringResource(
+                                R.string.diagnostics_more_issues,
+                                diagnostics.issues.size - 3
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SuiteSecondaryButton(
+                stringResource(R.string.diagnostics_btn_run),
+                onRun,
+                Modifier.weight(1f),
+                actionsEnabled && !busy
+            )
+            SuiteSecondaryButton(
+                stringResource(R.string.diagnostics_btn_view),
+                onOpen,
+                Modifier.weight(1f),
+                diagnostics != null
+            )
+        }
+        SuiteSecondaryButton(
+            stringResource(R.string.conflicts_btn_report),
+            onOpenConflicts,
+            Modifier.fillMaxWidth(),
+            !diagnostics?.conflicts.isNullOrEmpty()
+        )
+    }
+}
+
+@Composable
+private fun OutfitStudioCard(
+    outputPath: String?,
+    diagnostics: BodyDiagnosticsUi?,
+    outfitSummary: OutfitSetSummaryUi?,
+    meshFiles: List<MeshFileInfo>,
+    meshFilesBusy: Boolean,
+    selectedMeshIndex: Int,
+    inspectionBusy: Boolean,
+    inspection: MeshInspectionUi?,
+    actionsEnabled: Boolean,
+    onMeshSelect: (Int) -> Unit,
+    onRefreshMeshes: () -> Unit,
+    onInspectMesh: () -> Unit
+) {
+    SuiteCard {
+        Text(
+            text = stringResource(R.string.outfit_studio_title),
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(
+            text = stringResource(R.string.outfit_studio_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        SuiteDetailRow(
+            label = stringResource(R.string.diagnostics_shape_data),
+            value = when {
+                diagnostics == null -> stringResource(R.string.outfit_studio_unknown)
+                diagnostics.shapeDataPresent -> stringResource(R.string.diagnostics_shape_data_present)
+                else -> stringResource(R.string.diagnostics_shape_data_missing)
+            }
+        )
+        diagnostics?.shapeDataPath?.takeIf { it.isNotBlank() }?.let { path ->
+            Text(
+                text = path,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (outfitSummary != null) {
+            SuiteDetailRow(
+                label = stringResource(R.string.outfit_studio_set),
+                value = outfitSummary.name
+            )
+            SuiteDetailRow(
+                label = stringResource(R.string.outfit_studio_sliders),
+                value = stringResource(
+                    R.string.outfit_studio_slider_summary,
+                    outfitSummary.sliderCount,
+                    outfitSummary.zapSliderCount,
+                    outfitSummary.zapDefaultedCount
+                )
+            )
+            val shapeText = if (outfitSummary.shapeCount > 0) {
+                buildString {
+                    append(stringResource(R.string.outfit_studio_shape_summary, outfitSummary.shapeCount))
+                    if (outfitSummary.shapeNames.isNotEmpty()) {
+                        append(": ")
+                        append(outfitSummary.shapeNames.take(6).joinToString(", "))
+                    }
+                }
+            } else {
+                stringResource(R.string.outfit_studio_no_shapes)
+            }
+            SuiteDetailRow(
+                label = stringResource(R.string.outfit_studio_shapes),
+                value = shapeText
+            )
+            outfitSummary.outputKey?.let { key ->
+                SuiteDetailRow(
+                    label = stringResource(R.string.outfit_studio_output_key),
+                    value = key
+                )
+            }
+            SuiteDetailRow(
+                label = stringResource(R.string.mesh_source),
+                value = outfitSummary.source
+            )
+            if (!outfitSummary.ok && !outfitSummary.error.isNullOrBlank()) {
+                Text(
+                    text = stringResource(R.string.mesh_inspect_error, outfitSummary.error),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        } else {
+            Text(
+                text = stringResource(R.string.outfit_studio_no_set),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        when {
+            meshFilesBusy -> Text(
+                text = stringResource(R.string.mesh_scanning),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            meshFiles.isEmpty() -> SuiteEmptyState(
+                title = stringResource(R.string.mesh_empty_title),
+                body = if (outputPath.isNullOrBlank()) {
+                    stringResource(R.string.mesh_empty_no_output)
+                } else {
+                    stringResource(R.string.mesh_empty_body)
+                }
+            )
+            else -> {
+                SuiteDropdown(
+                    title = stringResource(R.string.mesh_list_label),
+                    options = meshFiles.map {
+                        "${it.relativePath} · ${OutfitInspector.formatSize(it.sizeBytes)}"
+                    },
+                    selectedIndex = selectedMeshIndex,
+                    onSelect = onMeshSelect,
+                    enabled = actionsEnabled && !meshFilesBusy
+                )
+                SuiteSecondaryButton(
+                    stringResource(R.string.mesh_btn_inspect),
+                    onInspectMesh,
+                    Modifier.fillMaxWidth(),
+                    actionsEnabled && !inspectionBusy && meshFiles.isNotEmpty()
+                )
+            }
+        }
+        if (inspectionBusy) {
+            Text(
+                text = stringResource(R.string.mesh_inspecting),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        inspection?.let { insp ->
+            SuiteDetailRow(label = stringResource(R.string.mesh_path), value = insp.path)
+            SuiteDetailRow(label = stringResource(R.string.mesh_size), value = insp.sizeText)
+            SuiteDetailRow(label = stringResource(R.string.mesh_source), value = insp.source)
+            if (insp.ok) {
+                SuiteDetailRow(
+                    label = stringResource(R.string.mesh_shapes_count),
+                    value = insp.shapeCount.toString()
+                )
+                insp.shapes.take(12).forEach { shape ->
+                    SuiteDetailRow(
+                        label = shape.name.ifBlank { stringResource(R.string.mesh_unnamed_shape) },
+                        value = shape.detail.ifBlank { stringResource(R.string.mesh_shape_no_geometry) }
+                    )
+                }
+                if (insp.shapes.size > 12) {
+                    Text(
+                        text = stringResource(R.string.mesh_more_shapes, insp.shapes.size - 12),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (insp.bones.isNotEmpty()) {
+                    SuiteDetailRow(
+                        label = stringResource(R.string.mesh_bones_count),
+                        value = insp.bones.size.toString()
+                    )
+                    Text(
+                        text = insp.bones.take(12).joinToString(", "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (insp.meshes.isNotEmpty()) {
+                    SuiteDetailRow(
+                        label = stringResource(R.string.mesh_meshes_count),
+                        value = insp.meshes.size.toString()
+                    )
+                    Text(
+                        text = insp.meshes.take(12).joinToString(", "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                Text(
+                    text = stringResource(
+                        R.string.mesh_inspect_error,
+                        insp.error ?: stringResource(R.string.mesh_unknown_error)
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+        SuiteSecondaryButton(
+            stringResource(R.string.mesh_btn_refresh),
+            onRefreshMeshes,
+            Modifier.fillMaxWidth(),
+            actionsEnabled && !meshFilesBusy && !outputPath.isNullOrBlank()
+        )
+    }
+}
+
+@Composable
+private fun DiagnosticsDialog(
+    diagnostics: BodyDiagnosticsUi?,
+    busy: Boolean,
+    onDismiss: () -> Unit
+) {
+    SuiteScaledAlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.large,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = {
+            Text(
+                text = stringResource(R.string.diagnostics_dialog_title),
+                style = MaterialTheme.typography.headlineSmall
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                when {
+                    diagnostics == null && busy -> Text(
+                        text = stringResource(R.string.diagnostics_dialog_busy),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    diagnostics == null -> Text(
+                        text = stringResource(R.string.diagnostics_not_run),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    else -> {
+                        SuiteDetailRow(
+                            label = stringResource(R.string.diagnostics_summary_label),
+                            value = diagnostics.summary
+                        )
+                        SuiteDetailRow(
+                            label = stringResource(R.string.diagnostics_sets_label),
+                            value = stringResource(
+                                R.string.diagnostics_sets_value,
+                                diagnostics.examinedSets,
+                                diagnostics.examinedPresets,
+                                diagnostics.examinedGroups
+                            )
+                        )
+                        SuiteDetailRow(
+                            label = stringResource(R.string.diagnostics_parsed_sets),
+                            value = stringResource(
+                                R.string.diagnostics_parsed_sets_value,
+                                diagnostics.parsedSets,
+                                diagnostics.examinedSets
+                            )
+                        )
+                        SuiteDetailRow(
+                            label = stringResource(R.string.diagnostics_zap_label),
+                            value = stringResource(
+                                R.string.diagnostics_zap_value,
+                                diagnostics.zapSliders,
+                                diagnostics.zapDefaulted
+                            )
+                        )
+                        SuiteDetailRow(
+                            label = stringResource(R.string.diagnostics_shape_data),
+                            value = if (diagnostics.shapeDataPresent) {
+                                val path = diagnostics.shapeDataPath
+                                if (path.isNullOrBlank()) {
+                                    stringResource(R.string.diagnostics_shape_data_present)
+                                } else {
+                                    stringResource(R.string.diagnostics_shape_data_present_path, path)
+                                }
+                            } else {
+                                stringResource(R.string.diagnostics_shape_data_missing)
+                            }
+                        )
+                        SuiteDetailRow(
+                            label = stringResource(R.string.diagnostics_conflicts_label),
+                            value = diagnostics.conflictsCount.toString()
+                        )
+                        if (diagnostics.issues.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.diagnostics_no_issues),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(
+                                    R.string.diagnostics_issues_heading,
+                                    diagnostics.issues.size
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.padding(top = 6.dp)
+                            )
+                            diagnostics.issues.forEach { issue ->
+                                Text(
+                                    text = issue.title,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = severityColor(issue.severity)
+                                )
+                                if (issue.detail.isNotBlank()) {
+                                    Text(
+                                        text = issue.detail,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                        if (diagnostics.conflicts.isNotEmpty()) {
+                            Text(
+                                text = stringResource(
+                                    R.string.conflicts_heading,
+                                    diagnostics.conflicts.size
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                            diagnostics.conflicts.forEach { group ->
+                                Text(
+                                    text = group.outputKey,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Text(
+                                    text = group.members.joinToString(", "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.dialog_close))
+            }
+        }
+    )
+}
+
+@Composable
+private fun ConflictReportDialog(
+    conflicts: List<ConflictGroupUi>,
+    onDismiss: () -> Unit
+) {
+    SuiteScaledAlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.large,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = {
+            Text(
+                text = stringResource(R.string.conflict_report_title),
+                style = MaterialTheme.typography.headlineSmall
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 400.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (conflicts.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.conflict_report_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.conflict_report_message),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    conflicts.forEach { group ->
+                        Text(
+                            text = group.outputKey,
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                        Text(
+                            text = group.members.joinToString(", "),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.dialog_close))
+            }
+        }
+    )
 }
 
 @Composable

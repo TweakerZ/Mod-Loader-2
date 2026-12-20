@@ -1,5 +1,7 @@
 package com.modloader.xtools
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -7,9 +9,13 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,24 +28,43 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.modloader.xtools.core.AnimationMod
+import com.modloader.xtools.core.AnimationTool
+import com.modloader.xtools.core.AnimationToolKind
 import com.modloader.xtools.core.AppSettings
+import com.modloader.xtools.core.DependencyCheck
+import com.modloader.xtools.core.DependencyChecker
+import com.modloader.xtools.core.DependencyInput
+import com.modloader.xtools.core.DependencyPurpose
+import com.modloader.xtools.core.DependencyStatus
+import com.modloader.xtools.core.DiagnosticReport
+import com.modloader.xtools.core.DiagnosticStage
+import com.modloader.xtools.core.Diagnostics
 import com.modloader.xtools.core.EngineInstaller
+import com.modloader.xtools.core.MergePlan
+import com.modloader.xtools.core.MergeResult
+import com.modloader.xtools.core.MergeSource
 import com.modloader.xtools.core.ModRoots
+import com.modloader.xtools.core.OutputMerger
 import com.modloader.xtools.core.PrefixCompact
 import com.modloader.xtools.core.ToolLocator
 import com.modloader.xtools.core.ToolSettings
 import com.skyrimsuite.ui.SuiteAlertDialog
 import com.skyrimsuite.ui.SuiteBarAction
 import com.skyrimsuite.ui.SuiteCard
+import com.skyrimsuite.ui.SuiteCheckRow
 import com.skyrimsuite.ui.SuiteChip
 import com.skyrimsuite.ui.SuiteChipTone
 import com.skyrimsuite.ui.SuiteDangerButton
 import com.skyrimsuite.ui.SuiteDetailRow
+import com.skyrimsuite.ui.SuiteDropdown
 import com.skyrimsuite.ui.SuiteLogDialog
 import com.skyrimsuite.ui.SuitePathRow
 import com.skyrimsuite.ui.SuitePermissionNotice
@@ -47,6 +72,7 @@ import com.skyrimsuite.ui.SuiteScreen
 import com.skyrimsuite.ui.SuiteSecondaryButton
 import com.skyrimsuite.ui.SuiteSectionHeader
 import com.skyrimsuite.ui.SuiteSettingsSheet
+import com.skyrimsuite.ui.SuiteStatusChip
 import com.skyrimsuite.ui.SuiteToggleRow
 import com.winlator.container.Container
 import com.winlator.core.FileUtils
@@ -61,8 +87,10 @@ private const val GAME_NAME = "Skyrim Legendary Edition"
 /** Everything one detection pass reads on a worker thread. */
 private data class Detection(
     val gameRoot: File?,
-    val nemesis: File?,
-    val modFolders: Int
+    val tools: List<AnimationTool>,
+    val animationMods: List<AnimationMod>,
+    val modFolders: Int,
+    val mergeSources: List<MergeSource>
 )
 
 @Composable
@@ -78,7 +106,9 @@ fun ToolsScreen(
     var gameRoot by remember { mutableStateOf<File?>(null) }
     var gameSource by remember { mutableStateOf("") }
     var modLoaderDir by remember { mutableStateOf(ModRoots.defaultModLoader) }
-    var nemesis by remember { mutableStateOf<File?>(null) }
+    var tools by remember { mutableStateOf<List<AnimationTool>>(emptyList()) }
+    var animationMods by remember { mutableStateOf<List<AnimationMod>>(emptyList()) }
+    var selectedTool by remember { mutableStateOf<AnimationTool?>(null) }
     var busy by remember { mutableStateOf(false) }
     var installPercent by remember { mutableStateOf<Int?>(null) }
     var storageGranted by remember { mutableStateOf(hasStorageAccess(context)) }
@@ -89,45 +119,168 @@ fun ToolsScreen(
     var clearAfterRun by remember { mutableStateOf(AppSettings.clearEngineAfterRun(context)) }
     var deleteOpen by remember { mutableStateOf(false) }
 
+    var launchChecks by remember { mutableStateOf<List<DependencyCheck>>(emptyList()) }
+    var mergeChecks by remember { mutableStateOf<List<DependencyCheck>>(emptyList()) }
+    var latestDiagnostic by remember { mutableStateOf<DiagnosticReport?>(null) }
+    var diagnosticOpen by remember { mutableStateOf(false) }
+    var mergeSources by remember { mutableStateOf<List<MergeSource>>(emptyList()) }
+    var selectedMergePaths by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var mergePreview by remember { mutableStateOf<MergePlan?>(null) }
+    var mergeResult by remember { mutableStateOf<MergeResult?>(null) }
+    var mergeConfirmOpen by remember { mutableStateOf(false) }
+
     fun say(line: String) {
         log.add(line)
         if (log.size > 400) log.removeAt(0)
         appendToFile(context, line)
     }
 
+    fun selectedMergeSourceFiles(): List<File> =
+        mergeSources.filter { selectedMergePaths.contains(it.root.absolutePath) }.map { it.root }
+
+    fun currentDependencyInput(): DependencyInput = DependencyInput(
+        gameRoot = gameRoot,
+        dataDir = gameRoot?.let { File(it, "Data") },
+        rootfsDir = EngineInstaller.rootfsDir(context),
+        engineReady = engineReady,
+        selectedExe = selectedTool?.exe,
+        selectedToolName = selectedTool?.kind?.label,
+        animationModCount = animationMods.size,
+        outputSources = selectedMergeSourceFiles(),
+        storageGranted = storageGranted
+    )
+
+    fun refreshChecks() {
+        val input = currentDependencyInput()
+        launchChecks = DependencyChecker.evaluate(input, DependencyPurpose.LAUNCH).checks
+        mergeChecks = DependencyChecker.evaluate(input, DependencyPurpose.MERGE).checks
+    }
+
+    suspend fun captureFailure(
+        stage: DiagnosticStage,
+        cause: String,
+        paths: List<String> = emptyList(),
+        extraHints: List<String> = emptyList()
+    ): DiagnosticReport {
+        val recent = log.toList().takeLast(30)
+        val report = withContext(Dispatchers.IO) {
+            Diagnostics.create(
+                stage = stage,
+                cause = cause,
+                paths = paths,
+                hints = extraHints,
+                crashLogTail = CrashLog.peek(context),
+                guestLogTail = CrashLog.tail(File(context.filesDir, "rootfs/tmp/guest.log"), 40),
+                recentLog = recent
+            )
+        }
+        latestDiagnostic = report
+        diagnosticOpen = true
+        say("FAILED [${stage.label}]: ${report.cause}")
+        return report
+    }
+
+    fun reportFailure(
+        stage: DiagnosticStage,
+        cause: String,
+        paths: List<String> = emptyList(),
+        extraHints: List<String> = emptyList()
+    ) {
+        scope.launch { captureFailure(stage, cause, paths, extraHints) }
+    }
+
+    suspend fun captureBlocked(checks: List<DependencyCheck>, paths: List<String>) {
+        val blocked = checks.filter { it.status == DependencyStatus.BLOCK }
+        if (blocked.isEmpty()) return
+        val cause = blocked.joinToString("; ") { "${it.title}: ${it.detail}" }
+        val hints = blocked.flatMap {
+            listOfNotNull(it.hint, "Resolve '${it.title}' in the Diagnostics card before continuing")
+        }
+        captureFailure(DiagnosticStage.DEPENDENCY, cause, paths, hints)
+    }
+
     fun detect() {
         scope.launch {
-            val found = withContext(Dispatchers.IO) {
-                val root = ModRoots.gameRoot(context)
-                val mods = ModRoots.mods(context)
-                Detection(
-                    gameRoot = root,
-                    nemesis = ToolLocator.findNemesis(mods, root),
-                    modFolders = mods.size,
+            try {
+                val found = withContext(Dispatchers.IO) {
+                    val root = ModRoots.gameRoot(context)
+                    val mods = ModRoots.mods(context)
+                    val detectedTools = ToolLocator.findTools(mods, root)
+                    val detectedMods = ToolLocator.findAnimationMods(mods)
+                    val data = root?.let { File(it, "Data") }
+                    val candidates = mods + ModRoots.overwriteFolders(context)
+                    Detection(
+                        gameRoot = root,
+                        tools = detectedTools,
+                        animationMods = detectedMods,
+                        modFolders = mods.size,
+                        mergeSources = OutputMerger.findSources(candidates, data)
+                    )
+                }
+                gameRoot = found.gameRoot
+                tools = found.tools
+                animationMods = found.animationMods
+                mergeSources = found.mergeSources
+                selectedMergePaths = found.mergeSources.map { it.root.absolutePath }.toSet()
+                val previous = selectedTool?.exe?.absolutePath
+                selectedTool = found.tools.firstOrNull { it.exe.absolutePath == previous }
+                    ?: found.tools.firstOrNull { it.kind == AnimationToolKind.NEMESIS }
+                    ?: found.tools.firstOrNull()
+                mergePreview = null
+                modLoaderDir = ModRoots.modLoader(context)
+                engineReady = EngineInstaller.isRootfsReady(context)
+                gameSource = if (AppSettings.gameRoot(context) != null)
+                    context.getString(R.string.xt_source_settings)
+                else context.getString(R.string.xt_source_ml2)
+
+                say(
+                    if (found.tools.isEmpty()) {
+                        "No animation tool executable found in ${found.modFolders} mod folders"
+                    } else {
+                        "Animation tools: " + found.tools.joinToString { "${it.kind.label} (${it.exe.name})" }
+                    }
+                )
+                say(
+                    if (found.animationMods.isEmpty()) {
+                        "Animation mods: 0 found in ${found.modFolders} mod folders"
+                    } else {
+                        "Animation mods: ${found.animationMods.size} detected"
+                    }
+                )
+                found.animationMods.take(12).forEach { mod ->
+                    say("  ${mod.name}: ${mod.signals.joinToString(", ")}")
+                }
+                if (found.animationMods.size > 12) {
+                    say("  ...and ${found.animationMods.size - 12} more")
+                }
+                if (found.mergeSources.isNotEmpty()) {
+                    say("Animation output folders: " + found.mergeSources.joinToString { it.root.absolutePath })
+                }
+                found.gameRoot?.let { say("Game folder: ${it.absolutePath}") }
+                refreshChecks()
+            } catch (t: Throwable) {
+                captureFailure(
+                    DiagnosticStage.DETECT,
+                    t.message ?: t.javaClass.simpleName,
+                    listOfNotNull(gameRoot?.absolutePath, modLoaderDir.absolutePath)
                 )
             }
-            gameRoot = found.gameRoot
-            nemesis = found.nemesis
-            modLoaderDir = ModRoots.modLoader(context)
-            engineReady = EngineInstaller.isRootfsReady(context)
-            gameSource = if (AppSettings.gameRoot(context) != null)
-                context.getString(R.string.xt_source_settings)
-            else context.getString(R.string.xt_source_ml2)
-
-            say(
-                when {
-                    found.nemesis != null -> "Found ${found.nemesis.name}"
-                    else -> "Nemesis not found in ${found.modFolders} mod folders"
-                }
-            )
-            found.gameRoot?.let { say("Game folder: ${it.absolutePath}") }
         }
     }
 
     /** Installs the engine on first use and returns the container to launch. */
     suspend fun ensureEngine(): Container? {
         // A previous run may have asked for the engine to be removed.
-        withContext(Dispatchers.IO) { EngineInstaller.applyPendingClear(activity) }
+        try {
+            withContext(Dispatchers.IO) { EngineInstaller.applyPendingClear(activity) }
+        } catch (t: Throwable) {
+            captureFailure(
+                DiagnosticStage.ENGINE_INSTALL,
+                "Could not apply pending engine clear: ${t.message ?: t.javaClass.simpleName}",
+                listOf(EngineInstaller.rootfsDir(context).absolutePath)
+            )
+            return null
+        }
 
         if (!EngineInstaller.isRootfsReady(activity)) {
             // Unpacking and rewriting the tree takes minutes; do not let the
@@ -141,29 +294,71 @@ fun ToolsScreen(
                 }
                 installPercent = null
                 say("Engine files installed")
-            }
-            finally {
+            } catch (t: Throwable) {
+                installPercent = null
+                captureFailure(
+                    DiagnosticStage.ENGINE_INSTALL,
+                    t.message ?: t.javaClass.simpleName,
+                    listOf(EngineInstaller.rootfsDir(context).absolutePath)
+                )
+                return null
+            } finally {
+                installPercent = null
                 activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
         }
 
         engineReady = EngineInstaller.isRootfsReady(activity)
         engineBytes = withContext(Dispatchers.IO) { EngineInstaller.rootfsSize(activity) }
-        return EngineInstaller.ensureContainer(activity)
+        val container = try {
+            EngineInstaller.ensureContainer(activity)
+        } catch (t: Throwable) {
+            captureFailure(
+                DiagnosticStage.ENGINE_CONTAINER,
+                t.message ?: t.javaClass.simpleName,
+                listOf(EngineInstaller.winePrefixDir(context).absolutePath)
+            )
+            return null
+        }
+        if (container == null) {
+            captureFailure(
+                DiagnosticStage.ENGINE_CONTAINER,
+                "Could not create the engine container",
+                listOf(EngineInstaller.winePrefixDir(context).absolutePath)
+            )
+        }
+        return container
     }
 
-    fun runNemesis() {
-        val exe = nemesis ?: return
+    fun runTool() {
+        val tool = selectedTool
+        val checkResult = DependencyChecker.evaluate(currentDependencyInput(), DependencyPurpose.LAUNCH)
+        launchChecks = checkResult.checks
+        if (!checkResult.canProceed) {
+            val paths = listOfNotNull(
+                tool?.exe?.absolutePath,
+                gameRoot?.let { File(it, "Data").absolutePath }
+            )
+            scope.launch { captureBlocked(checkResult.checks, paths) }
+            return
+        }
+        checkResult.warnings.forEach { say("Check warning: ${it.title}: ${it.detail}") }
+        if (tool == null) return
+
+        val exe = tool.exe
         scope.launch {
             busy = true
             try {
-                val container = ensureEngine()
-                if (container == null) {
-                    say("Could not create the engine container")
+                val container = ensureEngine() ?: return@launch
+                val engineDir = exe.parentFile
+                if (engineDir == null) {
+                    captureFailure(
+                        DiagnosticStage.LAUNCH,
+                        "Tool executable has no parent folder",
+                        listOf(exe.absolutePath)
+                    )
                     return@launch
                 }
-
-                val engineDir = exe.parentFile ?: return@launch
 
                 withContext(Dispatchers.IO) {
                     // Nemesis keeps its window geometry in its own ini. The
@@ -175,11 +370,13 @@ fun ToolsScreen(
 
                 say("Starting ${exe.name}")
                 EngineInstaller.launchTool(context, container.id, exe)
-            }
-            catch (t: Throwable) {
-                say("Could not start: ${t.message}")
-            }
-            finally {
+            } catch (t: Throwable) {
+                captureFailure(
+                    DiagnosticStage.LAUNCH,
+                    t.message ?: t.javaClass.simpleName,
+                    listOfNotNull(exe.absolutePath, gameRoot?.let { File(it, "Data").absolutePath })
+                )
+            } finally {
                 busy = false
             }
         }
@@ -189,18 +386,16 @@ fun ToolsScreen(
         scope.launch {
             busy = true
             try {
-                val container = ensureEngine()
-                if (container == null) {
-                    say("Could not create the engine container")
-                    return@launch
-                }
+                val container = ensureEngine() ?: return@launch
                 say("Opening the desktop")
                 EngineInstaller.launchDesktop(context, container.id)
-            }
-            catch (t: Throwable) {
-                say("Could not open the desktop: ${t.message}")
-            }
-            finally {
+            } catch (t: Throwable) {
+                captureFailure(
+                    DiagnosticStage.LAUNCH,
+                    t.message ?: t.javaClass.simpleName,
+                    listOfNotNull(gameRoot?.absolutePath)
+                )
+            } finally {
                 busy = false
             }
         }
@@ -212,17 +407,24 @@ fun ToolsScreen(
             busy = true
             val before = engineBytes
             try {
-                val ok = withContext(Dispatchers.IO) {
-                    runCatching { EngineInstaller.removeRootfs(activity) }.getOrDefault(false)
+                val attempt = withContext(Dispatchers.IO) {
+                    runCatching { EngineInstaller.removeRootfs(activity) }
                 }
+                val ok = attempt.getOrDefault(false)
                 engineReady = EngineInstaller.isRootfsReady(activity)
                 engineBytes = withContext(Dispatchers.IO) { EngineInstaller.rootfsSize(activity) }
                 say(
                     if (ok) "Engine files deleted, ${formatBytes(context, before)} freed"
                     else "Could not delete the engine files"
                 )
-            }
-            finally {
+                if (!ok) {
+                    captureFailure(
+                        DiagnosticStage.ENGINE_INSTALL,
+                        attempt.exceptionOrNull()?.message ?: "Could not delete the engine files",
+                        listOf(EngineInstaller.rootfsDir(context).absolutePath)
+                    )
+                }
+            } finally {
                 busy = false
             }
         }
@@ -260,6 +462,128 @@ fun ToolsScreen(
             AppSettings.setModLoaderRoot(context, dir)
             say("MOD Loader 2 folder set to ${dir.absolutePath}")
             detect()
+        }
+    }
+
+    fun toggleMergeSource(source: MergeSource, checked: Boolean) {
+        selectedMergePaths = if (checked) {
+            selectedMergePaths + source.root.absolutePath
+        } else {
+            selectedMergePaths - source.root.absolutePath
+        }
+        mergePreview = null
+    }
+
+    fun previewMerge() {
+        val checkResult = DependencyChecker.evaluate(currentDependencyInput(), DependencyPurpose.MERGE)
+        mergeChecks = checkResult.checks
+        val dataDir = gameRoot?.let { File(it, "Data") }
+        val sources = selectedMergeSourceFiles()
+        val paths = listOfNotNull(dataDir?.absolutePath) + sources.map { it.absolutePath }
+        if (!checkResult.canProceed || dataDir == null) {
+            scope.launch { captureBlocked(checkResult.checks, paths) }
+            return
+        }
+        scope.launch {
+            val plan = withContext(Dispatchers.IO) {
+                OutputMerger.plan(sources, dataDir)
+            }
+            mergePreview = plan
+            plan.warnings.forEach { say("Merge warning: $it") }
+            if (plan.entries.isEmpty()) {
+                say("Merge preview: no animation output files to merge")
+            } else {
+                say(
+                    "Merge preview: ${plan.newFiles.size} new, ${plan.collisions.size} existing " +
+                        "targets, ${plan.identicalFiles.size} unchanged"
+                )
+            }
+        }
+    }
+
+    fun confirmMerge() {
+        mergeConfirmOpen = false
+        val plan = mergePreview ?: return
+        val checkResult = DependencyChecker.evaluate(currentDependencyInput(), DependencyPurpose.MERGE)
+        mergeChecks = checkResult.checks
+        val paths = listOf(plan.targetData.absolutePath) + plan.entries.take(20).map { it.target.absolutePath }
+        if (!checkResult.canProceed) {
+            scope.launch { captureBlocked(checkResult.checks, paths) }
+            return
+        }
+        scope.launch {
+            busy = true
+            try {
+                val backupDir = File(
+                    context.filesDir,
+                    "xtools-backups/merge-" + System.currentTimeMillis()
+                )
+                val result = try {
+                    withContext(Dispatchers.IO) { OutputMerger.execute(plan, backupDir) }
+                } catch (t: Throwable) {
+                    captureFailure(
+                        DiagnosticStage.MERGE,
+                        t.message ?: t.javaClass.simpleName,
+                        paths
+                    )
+                    return@launch
+                }
+                mergeResult = result
+                say(result.summary())
+                if (result.failures.isNotEmpty()) {
+                    val details = result.failures.joinToString("; ") {
+                        "${it.relativePath}: ${it.reason}"
+                    }
+                    captureFailure(
+                        DiagnosticStage.MERGE,
+                        "${result.failures.size} file(s) failed to merge: $details",
+                        listOf(
+                            plan.targetData.absolutePath,
+                            result.backupDir.absolutePath,
+                            result.reportFile.absolutePath
+                        ),
+                        listOf("Check free storage space and write access to the game Data folder")
+                    )
+                } else {
+                    say("Merge report: ${result.reportFile.absolutePath}")
+                }
+                mergePreview = null
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun copyDiagnostic(report: DiagnosticReport) {
+        val text = report.render()
+        val ok = runCatching {
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("X-Tools diagnostic", text))
+        }.isSuccess
+        val message = if (ok) {
+            context.getString(R.string.xt_diag_copied)
+        } else {
+            "Could not copy diagnostic report"
+        }
+        say(message)
+        runCatching { Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
+    }
+
+    fun saveDiagnostic(report: DiagnosticReport) {
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                runCatching {
+                    val dir = File(context.filesDir, "xtools-diagnostics").apply { mkdirs() }
+                    val file = File(dir, "diagnostic-" + System.currentTimeMillis() + ".txt")
+                    file.writeText(report.render())
+                    file
+                }.getOrNull()
+            }
+            if (saved != null) {
+                say(context.getString(R.string.xt_diag_saved, saved.absolutePath))
+            } else {
+                say("Could not save diagnostic report")
+            }
         }
     }
 
@@ -310,6 +634,19 @@ fun ToolsScreen(
         onDispose { activity.lifecycle.removeObserver(observer) }
     }
 
+    LaunchedEffect(
+        gameRoot,
+        selectedTool,
+        engineReady,
+        storageGranted,
+        animationMods,
+        mergeSources,
+        selectedMergePaths,
+        engineBytes
+    ) {
+        refreshChecks()
+    }
+
     val busyText = when {
         installPercent == null -> if (busy) stringResource(R.string.xt_busy_working) else ""
         installPercent!! < 0 -> stringResource(R.string.xt_busy_preparing)
@@ -318,15 +655,15 @@ fun ToolsScreen(
 
     val statusTitle = when {
         !engineReady -> stringResource(R.string.xt_status_engine_missing)
-        nemesis == null -> stringResource(R.string.xt_status_nemesis_missing)
+        selectedTool == null -> stringResource(R.string.xt_status_tool_missing)
         gameRoot == null -> stringResource(R.string.xt_status_game_missing)
         else -> stringResource(R.string.xt_status_ready)
     }
 
     val statusBody = when {
         !engineReady -> stringResource(R.string.xt_status_engine_missing_body)
-        nemesis == null -> stringResource(
-            R.string.xt_status_nemesis_missing_body,
+        selectedTool == null -> stringResource(
+            R.string.xt_status_tool_missing_body,
             ToolLocator.NEMESIS_EXE,
             "${modLoaderDir.absolutePath}/profiles"
         )
@@ -354,18 +691,27 @@ fun ToolsScreen(
                 tone = if (engineReady) SuiteChipTone.Positive else SuiteChipTone.Warning
             ),
             SuiteChip(
-                label = stringResource(
-                    if (nemesis != null) R.string.xt_chip_nemesis_found
-                    else R.string.xt_status_nemesis_missing
-                ),
-                tone = if (nemesis != null) SuiteChipTone.Positive else SuiteChipTone.Warning
+                label = if (selectedTool != null) {
+                    stringResource(R.string.xt_chip_tool_found, selectedTool!!.kind.label)
+                } else {
+                    stringResource(R.string.xt_status_tool_missing)
+                },
+                tone = if (selectedTool != null) SuiteChipTone.Positive else SuiteChipTone.Warning
+            ),
+            SuiteChip(
+                label = stringResource(R.string.xt_chip_animation_mods, animationMods.size),
+                tone = if (animationMods.isNotEmpty()) SuiteChipTone.Positive else SuiteChipTone.Warning
             )
         ),
         onSettings = { settingsOpen = true },
         primaryAction = SuiteBarAction(
-            label = stringResource(R.string.xt_action_run),
-            onClick = { runNemesis() },
-            enabled = nemesis != null && !busy
+            label = if (selectedTool != null && selectedTool!!.kind != AnimationToolKind.NEMESIS) {
+                stringResource(R.string.xt_action_run_tool, selectedTool!!.kind.label)
+            } else {
+                stringResource(R.string.xt_action_run)
+            },
+            onClick = { runTool() },
+            enabled = selectedTool != null && !busy
         ),
         secondaryActions = listOf(
             SuiteBarAction(label = stringResource(R.string.xt_action_desktop), onClick = { openDesktop() }, enabled = !busy),
@@ -415,14 +761,228 @@ fun ToolsScreen(
             )
         }
 
-        if (nemesis != null) {
-            SuiteCard {
-                SuiteSectionHeader(title = stringResource(R.string.xt_section_tool), subtitle = nemesis!!.name)
-                SuiteDetailRow(stringResource(R.string.xt_row_folder), nemesis!!.parentFile?.absolutePath ?: "")
-                SuiteDetailRow(
-                    stringResource(R.string.xt_row_writes_to),
-                    gameRoot?.let { File(it, "Data").absolutePath }
-                        ?: nemesis!!.parentFile?.absolutePath ?: ""
+        SuiteCard {
+            SuiteSectionHeader(
+                title = stringResource(R.string.xt_section_tool),
+                subtitle = selectedTool?.exe?.name ?: stringResource(R.string.xt_not_found)
+            )
+            if (tools.isNotEmpty()) {
+                SuiteDropdown(
+                    title = stringResource(R.string.xt_select_tool),
+                    options = tools.map { "${it.kind.label} · ${it.exe.name}" },
+                    selectedIndex = tools.indexOfFirst {
+                        it.exe.absolutePath == selectedTool?.exe?.absolutePath
+                    }.takeIf { it >= 0 } ?: 0,
+                    onSelect = { index ->
+                        tools.getOrNull(index)?.let {
+                            selectedTool = it
+                            mergePreview = null
+                        }
+                    },
+                    enabled = !busy
+                )
+                selectedTool?.let { tool ->
+                    SuiteDetailRow(stringResource(R.string.xt_row_folder), tool.exe.parentFile?.absolutePath ?: "")
+                    SuiteDetailRow(
+                        stringResource(R.string.xt_row_writes_to),
+                        gameRoot?.let { File(it, "Data").absolutePath }
+                            ?: tool.exe.parentFile?.absolutePath ?: ""
+                    )
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.xt_tool_none),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        SuiteCard {
+            SuiteSectionHeader(
+                title = stringResource(R.string.xt_section_animation_mods),
+                subtitle = stringResource(R.string.xt_animation_mod_count, animationMods.size)
+            )
+            if (animationMods.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.xt_animation_mods_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                animationMods.take(12).forEach { mod ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(mod.name, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            text = mod.signals.joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                if (animationMods.size > 12) {
+                    Text(
+                        text = stringResource(
+                            R.string.xt_animation_mods_more,
+                            animationMods.size - 12
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        SuiteCard {
+            SuiteSectionHeader(
+                title = stringResource(R.string.xt_diag_title),
+                subtitle = stringResource(R.string.xt_diag_subtitle)
+            )
+            if (launchChecks.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.xt_diag_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                launchChecks.forEach { check -> DependencyRow(check) }
+            }
+            latestDiagnostic?.let { report ->
+                Text(
+                    text = stringResource(R.string.xt_diag_last_failure, report.stage.label),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    text = report.cause,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                SuiteSecondaryButton(
+                    text = stringResource(R.string.xt_diag_copy),
+                    onClick = { copyDiagnostic(report) },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                SuiteSecondaryButton(
+                    text = stringResource(R.string.xt_diag_save),
+                    onClick = { saveDiagnostic(report) },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                SuiteSecondaryButton(
+                    text = stringResource(R.string.xt_diag_view),
+                    onClick = { diagnosticOpen = true },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        val mergeBlockers = mergeChecks.filter { it.status == DependencyStatus.BLOCK }
+        SuiteCard {
+            SuiteSectionHeader(
+                title = stringResource(R.string.xt_merge_title),
+                subtitle = stringResource(R.string.xt_merge_subtitle)
+            )
+            SuiteDetailRow(
+                stringResource(R.string.xt_merge_target),
+                gameRoot?.let { File(it, "Data").absolutePath } ?: stringResource(R.string.xt_not_found)
+            )
+            if (mergeSources.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.xt_merge_no_sources),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                mergeSources.forEach { source ->
+                    SuiteCheckRow(
+                        title = source.label,
+                        subtitle = source.root.absolutePath,
+                        checked = selectedMergePaths.contains(source.root.absolutePath),
+                        onCheckedChange = { checked -> toggleMergeSource(source, checked) },
+                        enabled = !busy
+                    )
+                }
+                if (mergeBlockers.isNotEmpty()) {
+                    Text(
+                        text = stringResource(
+                            R.string.xt_merge_blocked,
+                            mergeBlockers.joinToString { it.title }
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                SuiteSecondaryButton(
+                    text = stringResource(R.string.xt_merge_preview),
+                    onClick = { previewMerge() },
+                    enabled = !busy && selectedMergePaths.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                mergePreview?.let { plan ->
+                    SuiteDetailRow(stringResource(R.string.xt_merge_new), plan.newFiles.size.toString())
+                    SuiteDetailRow(
+                        stringResource(R.string.xt_merge_collisions),
+                        plan.collisions.size.toString()
+                    )
+                    SuiteDetailRow(
+                        stringResource(R.string.xt_merge_identical),
+                        plan.identicalFiles.size.toString()
+                    )
+                    SuiteDetailRow(
+                        stringResource(R.string.xt_merge_size),
+                        formatBytes(context, plan.totalBytes)
+                    )
+                    if (plan.entries.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.xt_merge_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    plan.collisions.take(8).forEach { entry ->
+                        Text(
+                            text = stringResource(R.string.xt_merge_collision_line, entry.relativePath),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (plan.collisions.size > 8) {
+                        Text(
+                            text = stringResource(
+                                R.string.xt_merge_more_collisions,
+                                plan.collisions.size - 8
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    SuiteSecondaryButton(
+                        text = stringResource(R.string.xt_merge_apply),
+                        onClick = { mergeConfirmOpen = true },
+                        enabled = !busy && plan.hasChanges,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+            mergeResult?.let { result ->
+                Text(
+                    text = stringResource(R.string.xt_merge_last_result),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    text = result.summary(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = stringResource(
+                        R.string.xt_merge_report_path,
+                        result.reportFile.absolutePath
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -495,6 +1055,39 @@ fun ToolsScreen(
             )
         }
 
+        if (mergeConfirmOpen) {
+            val plan = mergePreview
+            if (plan != null) {
+                val backupHint = File(context.filesDir, "xtools-backups").absolutePath
+                SuiteAlertDialog(
+                    title = stringResource(R.string.xt_merge_confirm_title),
+                    body = stringResource(
+                        R.string.xt_merge_confirm_body,
+                        plan.newFiles.size,
+                        plan.collisions.size,
+                        formatBytes(context, plan.totalBytes),
+                        backupHint
+                    ),
+                    confirmLabel = stringResource(R.string.xt_merge_confirm_action),
+                    onConfirm = { confirmMerge() },
+                    onDismiss = { mergeConfirmOpen = false },
+                    dismissLabel = stringResource(R.string.xt_cancel),
+                    destructive = plan.collisions.isNotEmpty()
+                )
+            }
+        }
+
+        if (diagnosticOpen) {
+            latestDiagnostic?.let { report ->
+                SuiteLogDialog(
+                    title = stringResource(R.string.xt_diag_dialog_title),
+                    log = report.render(),
+                    closeLabel = stringResource(R.string.xt_close),
+                    onDismiss = { diagnosticOpen = false }
+                )
+            }
+        }
+
         if (logOpen) {
             SuiteLogDialog(
                 title = stringResource(R.string.xt_log),
@@ -502,6 +1095,45 @@ fun ToolsScreen(
                 closeLabel = stringResource(R.string.xt_close),
                 onDismiss = { logOpen = false }
             )
+        }
+    }
+}
+
+@Composable
+private fun DependencyRow(check: DependencyCheck) {
+    val tone = when (check.status) {
+        DependencyStatus.PASS -> SuiteChipTone.Positive
+        DependencyStatus.WARN -> SuiteChipTone.Warning
+        DependencyStatus.BLOCK -> SuiteChipTone.Error
+    }
+    val label = when (check.status) {
+        DependencyStatus.PASS -> stringResource(R.string.xt_diag_pass)
+        DependencyStatus.WARN -> stringResource(R.string.xt_diag_warn)
+        DependencyStatus.BLOCK -> stringResource(R.string.xt_diag_block)
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        SuiteStatusChip(SuiteChip(label = label, tone = tone))
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(check.title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = check.detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            check.hint?.let { hint ->
+                Text(
+                    text = hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

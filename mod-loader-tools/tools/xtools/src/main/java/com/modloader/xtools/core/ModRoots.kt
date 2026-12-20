@@ -29,6 +29,15 @@ object ModRoots {
             }
     }
 
+    /** Per-profile overwrite folders where some tools and managers stage output. */
+    fun overwriteFolders(context: Context): List<File> {
+        val profiles = File(modLoader(context), "profiles")
+        if (!profiles.isDirectory) return emptyList()
+        return profiles.listFiles().orEmpty()
+            .filter { it.isDirectory }
+            .mapNotNull { profile -> File(profile, "overwrite").takeIf { it.isDirectory } }
+    }
+
     /**
      * The game folder MOD Loader 2 deploys to, or the folder set in the
      * advanced settings. Detection reads MOD Loader 2's own profile state, so

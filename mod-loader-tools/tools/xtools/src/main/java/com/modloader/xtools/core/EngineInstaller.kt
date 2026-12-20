@@ -53,6 +53,10 @@ object EngineInstaller {
         return rootFS.isValid && rootFS.version >= RootFSInstaller.LATEST_VERSION.toInt()
     }
 
+    fun rootfsDir(context: Context): File = RootFS.find(context).rootDir
+
+    fun winePrefixDir(context: Context): File = File(rootfsDir(context), RootFS.WINEPREFIX)
+
     /**
      * Marks the engine for removal after the current run.
      *

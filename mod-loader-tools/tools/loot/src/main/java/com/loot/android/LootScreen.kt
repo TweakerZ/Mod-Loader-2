@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.skyrimsuite.ui.SuiteAlertDialog
 import com.skyrimsuite.ui.SuiteBarAction
 import com.skyrimsuite.ui.SuiteCard
+import com.skyrimsuite.ui.SuiteCheckRow
 import com.skyrimsuite.ui.SuiteChip
 import com.skyrimsuite.ui.SuiteChipTone
 import com.skyrimsuite.ui.SuiteDetailRow
@@ -27,8 +28,10 @@ import com.skyrimsuite.ui.SuitePathRow
 import com.skyrimsuite.ui.SuitePermissionNotice
 import com.skyrimsuite.ui.SuitePrimaryButton
 import com.skyrimsuite.ui.SuiteReadyCard
+import com.skyrimsuite.ui.SuiteSecondaryButton
 import com.skyrimsuite.ui.SuiteScreen
 import com.skyrimsuite.ui.SuiteSettingsSheet
+import com.skyrimsuite.ui.SuiteTextField
 import com.skyrimsuite.ui.SuiteTextInputDialog
 
 /**
@@ -73,6 +76,25 @@ fun LootScreen(
     onSelectGame: (Int) -> Unit,
     storagePromptVisible: Boolean,
     onDismissStoragePrompt: () -> Unit,
+    sortWarnings: List<String> = emptyList(),
+    canUndo: Boolean = false,
+    onUndo: () -> Unit = {},
+    onViewReport: () -> Unit = {},
+    canApplyToMl2: Boolean = false,
+    onApplyToMl2: () -> Unit = {},
+    metadataPlugins: List<String> = emptyList(),
+    metadataPlugin: String? = null,
+    metadataLoadAfter: String = "",
+    metadataGroup: String = "",
+    metadataPriority: String = "",
+    metadataDirty: Boolean = false,
+    onSelectMetadataPlugin: (String) -> Unit = {},
+    onMetadataLoadAfterChange: (String) -> Unit = {},
+    onMetadataGroupChange: (String) -> Unit = {},
+    onMetadataPriorityChange: (String) -> Unit = {},
+    onMetadataDirtyChange: (Boolean) -> Unit = {},
+    onSaveMetadata: () -> Unit = {},
+    logDialogTitle: String? = null,
     header: (@Composable () -> Unit)? = null,
     appTitle: String? = null
 ) {
@@ -101,6 +123,11 @@ fun LootScreen(
             enabled = !busy
         ),
         secondaryActions = listOf(
+            SuiteBarAction(
+                label = stringResource(R.string.btn_view_report),
+                onClick = onViewReport,
+                enabled = !busy
+            ),
             SuiteBarAction(
                 label = stringResource(R.string.btn_view_logs),
                 onClick = onViewLogs,
@@ -143,6 +170,28 @@ fun LootScreen(
             )
         )
 
+        if (sortWarnings.isNotEmpty()) {
+            SuiteCard(containerColor = MaterialTheme.colorScheme.tertiaryContainer) {
+                Text(
+                    text = stringResource(R.string.label_sort_warnings, sortWarnings.size),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+                Text(
+                    text = stringResource(R.string.label_sort_warnings_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+                sortWarnings.forEach { warning ->
+                    Text(
+                        text = "• $warning",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                }
+            }
+        }
+
         if (configured) {
             SuiteCard {
                 Text(
@@ -161,6 +210,90 @@ fun LootScreen(
                     SuiteDetailRow(
                         label = stringResource(R.string.label_loadorder_count),
                         value = loadorderCount.toString()
+                    )
+                }
+            }
+
+            SuiteCard {
+                Text(
+                    text = stringResource(R.string.label_sort_actions),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                SuiteSecondaryButton(
+                    text = stringResource(R.string.btn_undo_sort),
+                    onClick = onUndo,
+                    enabled = canUndo && !busy
+                )
+                if (canApplyToMl2) {
+                    SuitePrimaryButton(
+                        text = stringResource(R.string.btn_apply_ml2),
+                        onClick = onApplyToMl2,
+                        enabled = !busy
+                    )
+                    Text(
+                        text = stringResource(R.string.label_ml2_apply_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            SuiteCard {
+                Text(
+                    text = stringResource(R.string.metadata_title),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = stringResource(R.string.metadata_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (metadataPlugins.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.metadata_no_plugins),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    val selectedIndex = metadataPlugins
+                        .indexOfFirst { it.equals(metadataPlugin, ignoreCase = true) }
+                        .coerceAtLeast(0)
+                    SuiteDropdown(
+                        title = stringResource(R.string.metadata_plugin),
+                        options = metadataPlugins,
+                        selectedIndex = selectedIndex,
+                        onSelect = { index -> onSelectMetadataPlugin(metadataPlugins[index]) }
+                    )
+                    SuiteTextField(
+                        value = metadataLoadAfter,
+                        onValueChange = onMetadataLoadAfterChange,
+                        label = stringResource(R.string.metadata_load_after)
+                    )
+                    SuiteTextField(
+                        value = metadataGroup,
+                        onValueChange = onMetadataGroupChange,
+                        label = stringResource(R.string.metadata_group)
+                    )
+                    Text(
+                        text = stringResource(R.string.metadata_group_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    SuiteTextField(
+                        value = metadataPriority,
+                        onValueChange = onMetadataPriorityChange,
+                        label = stringResource(R.string.metadata_priority)
+                    )
+                    SuiteCheckRow(
+                        title = stringResource(R.string.metadata_dirty),
+                        checked = metadataDirty,
+                        onCheckedChange = onMetadataDirtyChange,
+                        subtitle = stringResource(R.string.metadata_dirty_hint)
+                    )
+                    SuiteSecondaryButton(
+                        text = stringResource(R.string.btn_save_metadata),
+                        onClick = onSaveMetadata,
+                        enabled = !busy && metadataPlugin != null
                     )
                 }
             }
@@ -249,7 +382,7 @@ fun LootScreen(
 
     logDialogText?.let { log ->
         SuiteLogDialog(
-            title = stringResource(R.string.dialog_logs_title),
+            title = logDialogTitle ?: stringResource(R.string.dialog_logs_title),
             log = log,
             closeLabel = stringResource(R.string.dialog_close),
             onDismiss = onLogDialogDismiss,

@@ -8,6 +8,7 @@ import resaver.ess.ChangeFormFLST
 import resaver.ProgressModel
 import resaver.ess.papyrus.Script
 import java.io.File
+import java.io.IOException
 import java.util.Optional
 
 /**
@@ -273,8 +274,22 @@ class SaveFile(val file: File, val ess: ESS) {
         )
     }
 
+    /** Header probe enriched with form/compression details from the parsed ESS. */
+    fun formatInfo(): SaveVersionInfo =
+        SaveFormatAnalyzer.analyze(file).copy(
+            formVersion = ess.formVersion.toInt() and 0xFF,
+            versionString = ess.versionString,
+            compression = ess.header.compression.name
+        )
+
     /** Writes the save back to disk; ESS creates a timestamped backup first. */
-    fun write(): ESS.Result = ESS.writeESS(ess, file.toPath(), false)
+    fun write(): ESS.Result {
+        val info = formatInfo()
+        if (!info.canClean) {
+            throw IOException("Unsupported save format: ${info.reason}")
+        }
+        return ESS.writeESS(ess, file.toPath(), false)
+    }
 
     companion object {
         fun load(path: File): SaveFile {

@@ -57,6 +57,7 @@
     <string name="msg_not_selected">Not selected</string>
 
     <!-- Actions -->
+    <string name="label_sort_actions">Sort actions</string>
     <string name="btn_sort_loot">LOOT Sort</string>
     <string name="btn_view_logs">LOOT Logs</string>
     <string name="label_loot_logs">Last sort</string>
@@ -80,5 +81,46 @@
     <string name="dialog_cancel">Cancel</string>
     <string name="dialog_logs_title">LOOT log</string>
     <string name="dialog_logs_empty">No log is available yet.</string>
+    <string name="dialog_report_title">LOOT sort report</string>
+    <string name="dialog_report_empty">No sort report is available yet.</string>
     <string name="dialog_close">Close</string>
+
+    <!-- Sort warnings -->
+    <string name="label_sort_warnings">Plugin warnings (%1$d)</string>
+    <string name="label_sort_warnings_hint">Review these before launching the game.</string>
+    <string name="btn_view_report">Sort report</string>
+
+    <!-- Undo -->
+    <string name="btn_undo_sort">Undo last sort</string>
+    <string name="status_undoing">Undoing last sort…</string>
+    <string name="status_undone">Last sort undone.</string>
+    <string name="status_undo_failed">Undo failed.</string>
+    <string name="undo_success">Restored the plugin lists and timestamps from before the last sort.</string>
+    <string name="undo_failed">Undo failed: %1$s</string>
+    <string name="undo_unavailable">No undo is available for this game and folder.</string>
+
+    <!-- Local user metadata -->
+    <string name="metadata_title">Local user metadata</string>
+    <string name="metadata_hint">Local rules apply only in Loot on this device. Load-after accepts comma-separated plugin names.</string>
+    <string name="metadata_plugin">Plugin</string>
+    <string name="metadata_no_plugins">No plugins are available to edit yet.</string>
+    <string name="metadata_no_plugin">Select a plugin first.</string>
+    <string name="metadata_load_after">Load after (comma-separated)</string>
+    <string name="metadata_group">Group</string>
+    <string name="metadata_group_hint">Optional hint such as early, base, dlc, patches, or late.</string>
+    <string name="metadata_priority">Priority</string>
+    <string name="metadata_dirty">Mark as dirty</string>
+    <string name="metadata_dirty_hint">Show this plugin in the dirty-plugin warning summary.</string>
+    <string name="btn_save_metadata">Save metadata</string>
+    <string name="metadata_saved_for">Saved local metadata for %1$s.</string>
+    <string name="metadata_save_failed">Could not save metadata: %1$s</string>
+    <string name="metadata_invalid_priority">Priority must be a whole number.</string>
+
+    <!-- Direct apply to MOD Loader 2 -->
+    <string name="btn_apply_ml2">Apply sorted order to MOD Loader 2</string>
+    <string name="label_ml2_apply_hint">Writes the latest sorted order into MOD Loader 2\'s port folder.</string>
+    <string name="status_applying_ml2">Applying sorted order to MOD Loader 2…</string>
+    <string name="status_ml2_applied">Sorted order applied to MOD Loader 2.</string>
+    <string name="status_ml2_apply_failed">Applying to MOD Loader 2 failed.</string>
+    <string name="ml2_apply_unavailable">Sort the load order and select the same game and folder in MOD Loader 2 before applying.</string>
 </resources>

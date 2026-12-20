@@ -23,6 +23,7 @@ import java.io.StringWriter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -58,6 +59,11 @@ class BodyController(
     /** Parsed slider definitions and output key, keyed by file|set name. */
     private data class SetCacheEntry(val outputKey: String?, val defs: List<SliderDef>)
     private val setCache = mutableMapOf<String, SetCacheEntry>()
+    private val metadataCache = ConcurrentHashMap<String, SetMetadata>()
+
+    private var diagnosticsGeneration = 0
+    private var meshGeneration = 0
+    private var meshInspectionGeneration = 0
 
     /** Last thing the build was doing, written into a crash report if it dies. */
     @Volatile
@@ -107,6 +113,16 @@ class BodyController(
     private var pendingConfirm by mutableStateOf<(() -> Unit)?>(null)
     internal var conflictGroups by mutableStateOf<List<ConflictGroupUi>?>(null)
     private var conflictResolver by mutableStateOf<((Map<String, String>) -> Unit)?>(null)
+    internal var diagnosticsUi by mutableStateOf<BodyDiagnosticsUi?>(null)
+    internal var diagnosticsBusy by mutableStateOf(false)
+    internal var showDiagnosticsDialog by mutableStateOf(false)
+    internal var showConflictReportDialog by mutableStateOf(false)
+    internal var outfitSummaryUi by mutableStateOf<OutfitSetSummaryUi?>(null)
+    internal var meshFiles by mutableStateOf<List<MeshFileInfo>>(emptyList())
+    internal var meshFilesBusy by mutableStateOf(false)
+    internal var selectedMeshIndex by mutableStateOf(0)
+    internal var meshInspectionUi by mutableStateOf<MeshInspectionUi?>(null)
+    internal var meshInspectionBusy by mutableStateOf(false)
 
     fun start() {
         installCrashLogger()
@@ -138,6 +154,7 @@ class BodyController(
         log("App started. ${context.getString(R.string.app_subtitle)}")
         log("Core: ${NativeBridge.coreInfo()}")
         refreshSummary()
+        refreshMeshFiles()
 
         syncGameFromLoader()
         if (!storageGranted) {
@@ -260,6 +277,7 @@ class BodyController(
                 log("${labelFor(target)}: ${file.absolutePath}")
                 updatePathViews()
                 clearSetup()
+                refreshMeshFiles()
             }
         }
         refreshSummary()
@@ -564,6 +582,9 @@ class BodyController(
         if (!root.isDirectory) return
 
         statusText = context.getString(R.string.status_scanning)
+        diagnosticsGeneration++
+        diagnosticsUi = null
+        diagnosticsBusy = false
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 ScanResult(
@@ -574,6 +595,7 @@ class BodyController(
                 )
             }
             setCache.clear()
+            metadataCache.clear()
             sliderSets = result.sets
             presets = result.presets
             groups = result.groups
@@ -590,6 +612,8 @@ class BodyController(
             statusText = context.getString(R.string.status_ready)
             refreshSummary()
             populateOutfitList()
+            refreshMeshFiles()
+            refreshDiagnostics()
         }
     }
 
@@ -639,14 +663,18 @@ class BodyController(
         val outfit = selectedOutfitEntry()
         if (outfit == null) {
             currentDefs = emptyList()
+            outfitSummaryUi = null
             renderPresetValues()
             refreshSummary()
             return
         }
 
         scope.launch {
-            val defs = withContext(Dispatchers.IO) { parseDefs(outfit) }
+            val (defs, meta) = withContext(Dispatchers.IO) {
+                parseDefs(outfit) to resolveSetMetadata(outfit)
+            }
             currentDefs = defs
+            outfitSummaryUi = buildOutfitSummaryUi(OutfitInspector.summarizeSet(outfit, meta, defs))
             renderPresetValues()
             refreshSummary()
 
@@ -939,6 +967,304 @@ class BodyController(
     }
 
     // -----------------------------------------------------------------------
+    // Diagnostics, pre-build conflict report, and Outfit Studio-lite
+    // -----------------------------------------------------------------------
+
+    internal fun runDiagnostics() {
+        val root = projectPath?.let(::File)
+        if (root == null || !root.isDirectory) {
+            toast(context.getString(R.string.diag_no_project))
+            return
+        }
+        val setsSnapshot = sliderSets
+        val presetsSnapshot = presets
+        val groupsSnapshot = groups
+        val membersSnapshot = groupMembers
+        val generation = ++diagnosticsGeneration
+        diagnosticsBusy = true
+        scope.launch {
+            try {
+                val report = withContext(Dispatchers.IO) {
+                    BodyDiagnosticsAnalyzer.analyze(
+                        projectRoot = root,
+                        sets = setsSnapshot,
+                        presets = presetsSnapshot,
+                        groups = groupsSnapshot,
+                        groupMembers = membersSnapshot,
+                        metadataProvider = { entry -> resolveSetMetadata(entry) },
+                        presetValueCountProvider = { preset ->
+                            BodyDiagnosticsParser.parsePresetValueCount(preset.file, preset.name)
+                        }
+                    )
+                }
+                if (generation != diagnosticsGeneration) return@launch
+                diagnosticsUi = buildDiagnosticsUi(report)
+                log(
+                    context.getString(
+                        R.string.diagnostics_log_summary,
+                        report.errorCount,
+                        report.warningCount,
+                        report.conflicts.size
+                    )
+                )
+            } catch (t: Throwable) {
+                if (generation == diagnosticsGeneration) {
+                    log("Diagnostics FAILED: ${t.message}")
+                }
+            } finally {
+                if (generation == diagnosticsGeneration) diagnosticsBusy = false
+            }
+        }
+    }
+
+    internal fun refreshDiagnostics() = runDiagnostics()
+
+    internal fun openDiagnosticsDialog() {
+        if (diagnosticsUi == null && !diagnosticsBusy && projectPath != null) runDiagnostics()
+        showDiagnosticsDialog = true
+    }
+
+    internal fun dismissDiagnosticsDialog() {
+        showDiagnosticsDialog = false
+    }
+
+    internal fun openConflictReport() {
+        if (diagnosticsUi == null && !diagnosticsBusy && projectPath != null) runDiagnostics()
+        showConflictReportDialog = true
+    }
+
+    internal fun dismissConflictReport() {
+        showConflictReportDialog = false
+    }
+
+    private fun buildDiagnosticsUi(report: BodyDiagnosticsReport): BodyDiagnosticsUi {
+        val issueRows = report.issues.map { issue ->
+            val title: String
+            val detail: String
+            when (issue.kind) {
+                DiagnosticKind.MISSING_SHAPE_DATA -> {
+                    title = context.getString(R.string.diag_issue_missing_shapedata_title)
+                    detail = context.getString(
+                        R.string.diag_issue_missing_shapedata_detail,
+                        issue.filePath.orEmpty()
+                    )
+                }
+                DiagnosticKind.EMPTY_SLIDER_SET -> {
+                    title = context.getString(R.string.diag_issue_empty_set_title, issue.setName.orEmpty())
+                    detail = context.getString(
+                        R.string.diag_issue_empty_set_detail,
+                        issue.filePath.orEmpty()
+                    )
+                }
+                DiagnosticKind.ZERO_PARSED_SLIDERS -> {
+                    title = context.getString(R.string.diag_issue_zero_parsed_title, issue.setName.orEmpty())
+                    detail = context.getString(
+                        R.string.diag_issue_zero_parsed_detail,
+                        issue.count,
+                        issue.filePath.orEmpty()
+                    )
+                }
+                DiagnosticKind.PARSE_FAILED -> {
+                    title = context.getString(R.string.diag_issue_parse_failed_title, issue.setName.orEmpty())
+                    detail = context.getString(
+                        R.string.diag_issue_parse_failed_detail,
+                        issue.detail.ifBlank { issue.filePath.orEmpty() }
+                    )
+                }
+                DiagnosticKind.DUPLICATE_OUTPUT -> {
+                    title = context.getString(
+                        R.string.diag_issue_duplicate_title,
+                        issue.outputKey.orEmpty()
+                    )
+                    detail = context.getString(
+                        R.string.diag_issue_duplicate_detail,
+                        issue.sets.joinToString(", ")
+                    )
+                }
+                DiagnosticKind.MISSING_GROUP_MEMBER -> {
+                    title = context.getString(
+                        R.string.diag_issue_missing_member_title,
+                        issue.setName.orEmpty()
+                    )
+                    detail = context.getString(
+                        R.string.diag_issue_missing_member_detail,
+                        issue.sets.joinToString(", ")
+                    )
+                }
+                DiagnosticKind.EMPTY_GROUP -> {
+                    title = context.getString(R.string.diag_issue_empty_group_title, issue.setName.orEmpty())
+                    detail = ""
+                }
+                DiagnosticKind.ZAP_DEFAULTS -> {
+                    title = context.getString(
+                        R.string.diag_issue_zap_title,
+                        issue.setName.orEmpty(),
+                        issue.count
+                    )
+                    detail = context.getString(
+                        R.string.diag_issue_zap_detail,
+                        issue.secondaryCount,
+                        issue.count
+                    )
+                }
+                DiagnosticKind.PRESET_EMPTY -> {
+                    title = context.getString(R.string.diag_issue_preset_empty_title, issue.setName.orEmpty())
+                    detail = context.getString(
+                        R.string.diag_issue_preset_empty_detail,
+                        issue.filePath.orEmpty()
+                    )
+                }
+                DiagnosticKind.PRESET_PARSE_FAILED -> {
+                    title = context.getString(R.string.diag_issue_preset_parse_title, issue.setName.orEmpty())
+                    detail = context.getString(
+                        R.string.diag_issue_preset_parse_detail,
+                        issue.filePath.orEmpty()
+                    )
+                }
+            }
+            DiagnosticIssueUi(title = title, detail = detail, severity = issue.severity)
+        }
+        val conflicts = report.conflicts.map { conflict ->
+            ConflictGroupUi(
+                outputKey = conflict.outputKey,
+                members = conflict.members.map { it.name }
+            )
+        }
+        return BodyDiagnosticsUi(
+            summary = context.getString(
+                R.string.diagnostics_summary,
+                report.errorCount,
+                report.warningCount,
+                report.infoCount
+            ),
+            examinedSets = report.examinedSets,
+            examinedPresets = report.examinedPresets,
+            examinedGroups = report.examinedGroups,
+            parsedSets = report.setSummaries.count { it.ok && it.sliderCount > 0 },
+            zapSliders = report.zapSummary.zapSliders,
+            zapDefaulted = report.zapSummary.zapDefaulted,
+            conflictsCount = report.conflicts.size,
+            shapeDataPresent = report.shapeDataPresent,
+            shapeDataPath = report.shapeDataDirectory,
+            issues = issueRows,
+            conflicts = conflicts
+        )
+    }
+
+    private fun buildOutfitSummaryUi(summary: OutfitSetSummary): OutfitSetSummaryUi =
+        OutfitSetSummaryUi(
+            name = summary.name,
+            source = context.getString(
+                if (summary.source == "native") R.string.diag_source_native
+                else R.string.diag_source_kotlin
+            ),
+            sliderCount = summary.sliderCount,
+            hiddenSliderCount = summary.hiddenSliderCount,
+            zapSliderCount = summary.zapSliderCount,
+            zapDefaultedCount = summary.zapDefaultedCount,
+            shapeCount = summary.shapeCount,
+            shapeNames = summary.shapeNames,
+            outputKey = summary.outputKey,
+            ok = summary.ok,
+            error = summary.error
+        )
+
+    private fun buildInspectionUi(inspection: MeshInspection): MeshInspectionUi {
+        val shapes = inspection.shapes.map { shape ->
+            val details = listOfNotNull(
+                shape.vertices?.let { context.getString(R.string.mesh_vertices, it) },
+                shape.triangles?.let { context.getString(R.string.mesh_triangles, it) }
+            ).joinToString(" · ")
+            InspectedShapeUi(name = shape.name, detail = details)
+        }
+        return MeshInspectionUi(
+            ok = inspection.ok,
+            path = inspection.path,
+            sizeText = OutfitInspector.formatSize(inspection.sizeBytes),
+            source = context.getString(
+                if (inspection.source == "native") R.string.mesh_source_native
+                else R.string.mesh_source_kotlin
+            ),
+            error = inspection.error,
+            shapeCount = inspection.shapeCount,
+            shapes = shapes,
+            bones = inspection.bones,
+            meshes = inspection.meshes
+        )
+    }
+
+    internal fun refreshMeshFiles() {
+        val out = outputPath
+        val generation = ++meshGeneration
+        meshInspectionGeneration++
+        meshInspectionBusy = false
+        meshInspectionUi = null
+        if (out.isNullOrBlank()) {
+            meshFiles = emptyList()
+            selectedMeshIndex = 0
+            meshFilesBusy = false
+            return
+        }
+        meshFilesBusy = true
+        scope.launch {
+            val files = withContext(Dispatchers.IO) {
+                OutfitInspector.listOutputNifs(File(out))
+            }
+            if (generation != meshGeneration) return@launch
+            meshFiles = files
+            meshFilesBusy = false
+            selectedMeshIndex = 0
+        }
+    }
+
+    internal fun setMeshIndex(index: Int) {
+        selectedMeshIndex = index.coerceAtLeast(0)
+        meshInspectionGeneration++
+        meshInspectionBusy = false
+        meshInspectionUi = null
+    }
+
+    internal fun inspectSelectedMesh() {
+        val entry = meshFiles.getOrNull(selectedMeshIndex)
+        if (entry == null) {
+            toast(context.getString(R.string.mesh_none_selected))
+            return
+        }
+        if (meshInspectionBusy) return
+        val generation = ++meshInspectionGeneration
+        meshInspectionBusy = true
+        meshInspectionUi = null
+        scope.launch {
+            val inspection = withContext(Dispatchers.IO) {
+                val file = File(entry.absolutePath)
+                val raw = runCatching {
+                    NativeBridge.inspectNif(entry.absolutePath)
+                }.getOrNull()
+                val parsed = raw?.let { NativeBodyParsers.parseMeshInspection(it, file) }
+                if (parsed != null && parsed.ok) {
+                    parsed
+                } else {
+                    val error = parsed?.error
+                        ?: if (raw == null) "Native inspect unavailable" else "Could not read inspect response"
+                    OutfitInspector.fallbackInspection(
+                        file = file,
+                        error = error,
+                        source = parsed?.source ?: "kotlin"
+                    )
+                }
+            }
+            if (generation != meshInspectionGeneration) return@launch
+            meshInspectionBusy = false
+            meshInspectionUi = buildInspectionUi(inspection)
+            log(
+                "Mesh inspection: ${entry.relativePath} -> " +
+                    if (inspection.ok) "${inspection.shapeCount} shape(s)"
+                    else inspection.error.orEmpty()
+            )
+        }
+    }
+
+    // -----------------------------------------------------------------------
     // Packaging
     // -----------------------------------------------------------------------
 
@@ -1131,13 +1457,35 @@ class BodyController(
      */
     private fun parseDefs(entry: SliderSetEntry): List<SliderDef> = cachedSet(entry).defs
 
+    private fun metadataKey(entry: SliderSetEntry): String =
+        entry.file.absolutePath + "|" + entry.name
+
+    /**
+     * Parses set metadata with the native parser when available, falling back to
+     * the pure Kotlin XML reader. Cached so diagnostics and conflict reports do
+     * not re-read the same set.
+     */
+    private fun resolveSetMetadata(entry: SliderSetEntry): SetMetadata {
+        val key = metadataKey(entry)
+        metadataCache[key]?.let { return it }
+        val nativeText = runCatching {
+            NativeBridge.parseSliderSet(entry.file.absolutePath, entry.name)
+        }.getOrNull()
+        val native = nativeText?.let { NativeBodyParsers.parseSetMetadata(it, entry) }
+        val meta = native ?: BodyDiagnosticsParser.parseSliderSet(entry.file, entry.name)
+        if (metadataCache.size > 1500) metadataCache.clear()
+        metadataCache[key] = meta
+        return meta
+    }
+
     private fun cachedSet(entry: SliderSetEntry): SetCacheEntry {
-        val key = entry.file.absolutePath + "|" + entry.name
+        val key = metadataKey(entry)
         setCache[key]?.let { return it }
 
-        val json = runCatching {
-            JSONObject(NativeBridge.parseSliderSet(entry.file.absolutePath, entry.name))
+        val jsonText = runCatching {
+            NativeBridge.parseSliderSet(entry.file.absolutePath, entry.name)
         }.getOrNull()
+        val json = jsonText?.let { runCatching { JSONObject(it) }.getOrNull() }
         val parsed = json?.optBoolean("ok") == true
 
         val defs = when {
@@ -1146,7 +1494,20 @@ class BodyController(
         }.ifEmpty {
             BodySlideParser.parseSlidersForSet(entry.file, entry.name)
         }
-        val outputKey = if (parsed) outputKeyFromJson(json!!, entry) else null
+
+        val nativeMeta = if (parsed) {
+            NativeBodyParsers.parseSetMetadata(jsonText!!, entry)
+        } else {
+            null
+        }
+        val fallbackMeta = nativeMeta ?: BodyDiagnosticsParser.parseSliderSet(entry.file, entry.name)
+        if (metadataCache[key] == null) metadataCache[key] = fallbackMeta
+
+        val outputKey = if (parsed) {
+            outputKeyFromJson(json!!, entry)
+        } else {
+            BodyConflicts.outputKeyFor(fallbackMeta)
+        }
 
         val cached = SetCacheEntry(outputKey, defs)
         if (setCache.size > 1500) setCache.clear()

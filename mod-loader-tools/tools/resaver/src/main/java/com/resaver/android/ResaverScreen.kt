@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,6 +51,8 @@ fun ResaverScreen(
     selectedSaveIndex: Int,
     summary: SaveSummary?,
     report: ScanReport?,
+    formatInfo: SaveVersionInfo?,
+    backupCount: Int,
     options: CleanOptions,
     selectedScripts: Set<String>,
     saveBroken: Boolean,
@@ -61,6 +64,7 @@ fun ResaverScreen(
     onSelectSave: (Int) -> Unit,
     onOptionsChange: (CleanOptions) -> Unit,
     onOpenScripts: () -> Unit,
+    onOpenBackups: () -> Unit,
     onOpenSettings: () -> Unit,
     onReload: () -> Unit,
     onCleanAndSave: () -> Unit,
@@ -68,6 +72,17 @@ fun ResaverScreen(
     appTitle: String? = null
 ) {
     var logExpanded by remember { mutableStateOf(false) }
+
+    val backupsChip = stringResource(R.string.chip_backups, backupCount)
+    val unavailable = stringResource(R.string.status_unavailable)
+    val compatibilitySupported = stringResource(R.string.compatibility_supported)
+    val compatibilityBlocked = stringResource(R.string.compatibility_blocked)
+    val formatLabel = stringResource(R.string.detail_save_format)
+    val versionLabel = stringResource(R.string.detail_save_version)
+    val formVersionLabel = stringResource(R.string.detail_form_version)
+    val compressionLabel = stringResource(R.string.detail_compression)
+    val compatibilityLabel = stringResource(R.string.detail_compatibility)
+    val blocksCleaning = formatInfo?.canClean == false
 
     val chips = buildList {
         if (summary != null) {
@@ -81,9 +96,46 @@ fun ResaverScreen(
                 add(SuiteChip("Clean", SuiteChipTone.Positive))
             }
         }
+        formatInfo?.let {
+            add(
+                SuiteChip(
+                    it.formatShortLabel,
+                    if (it.canClean) SuiteChipTone.Neutral else SuiteChipTone.Error
+                )
+            )
+        }
+        add(SuiteChip(backupsChip, if (backupCount > 0) SuiteChipTone.Positive else SuiteChipTone.Neutral))
         if (storageGranted) {
             add(SuiteChip("Files access", SuiteChipTone.Positive))
         }
+    }
+
+    val detailsRows = buildList {
+        if (summary != null) add(SuiteDetailEntry("Game", summary.game))
+        formatInfo?.let { info ->
+            add(SuiteDetailEntry(formatLabel, info.magic ?: unavailable))
+            add(SuiteDetailEntry(versionLabel, info.formatVersion?.toString() ?: unavailable))
+            add(SuiteDetailEntry(formVersionLabel, info.formVersion?.toString() ?: "—"))
+            add(
+                SuiteDetailEntry(
+                    compressionLabel,
+                    info.compression ?: summary?.compressed ?: "—"
+                )
+            )
+            add(
+                SuiteDetailEntry(
+                    compatibilityLabel,
+                    if (info.canClean) compatibilitySupported else compatibilityBlocked
+                )
+            )
+        }
+    }
+
+    val readyHint = when {
+        blocksCleaning -> stringResource(R.string.hint_format_blocked)
+        summary != null -> stringResource(R.string.hint_loaded)
+        savesFolderPath == null -> "Choose the folder that holds your .ess saves."
+        else -> "No saves found yet."
     }
 
     SuiteScreen(
@@ -94,13 +146,18 @@ fun ResaverScreen(
         primaryAction = SuiteBarAction(
             label = if (busy) "Working…" else "Clean and save",
             onClick = onCleanAndSave,
-            enabled = summary != null && report != null && !busy && !saveBroken
+            enabled = summary != null && report != null && !busy && !saveBroken && !blocksCleaning
         ),
         secondaryActions = listOf(
             SuiteBarAction(
                 label = "Scripts",
                 onClick = onOpenScripts,
                 enabled = report != null && !busy
+            ),
+            SuiteBarAction(
+                label = stringResource(R.string.action_backups),
+                onClick = onOpenBackups,
+                enabled = !busy
             ),
             SuiteBarAction(
                 label = "Reload",
@@ -122,19 +179,35 @@ fun ResaverScreen(
 
         SuiteGameDetailsCard(
             title = "Game selection",
-            rows = listOfNotNull(
-                summary?.let { SuiteDetailEntry("Game", it.game) }
-            )
+            rows = detailsRows
         )
 
         SuiteReadyCard(
             status = statusText,
-            hint = when {
-                summary != null -> "Toggle what to strip, then Clean and save."
-                savesFolderPath == null -> "Choose the folder that holds your .ess saves."
-                else -> "No saves found yet."
-            }
+            hint = readyHint
         )
+
+        if (formatInfo != null && !formatInfo.canClean) {
+            SuiteCard(containerColor = MaterialTheme.colorScheme.errorContainer) {
+                Text(
+                    text = stringResource(R.string.compatibility_blocked),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+                Text(
+                    text = formatInfo.reason,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+                formatInfo.limitations.forEach { limitation ->
+                    Text(
+                        text = "• $limitation",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
+            }
+        }
 
         if (savesFolderPath == null) {
             if (storageGranted) {
@@ -306,8 +379,10 @@ private fun CleanupCard(
 fun ResaverSheets(
     showSettings: Boolean,
     savesFolderPath: String?,
+    backupCount: Int,
     onChangeFolder: () -> Unit,
     onManualPath: () -> Unit,
+    onOpenBackups: () -> Unit,
     onDismiss: () -> Unit,
     onRescan: () -> Unit
 ) {
@@ -329,9 +404,19 @@ fun ResaverSheets(
         Spacer(Modifier.height(4.dp))
         SuiteSectionHeader(
             title = "Writing",
-            subtitle = "Cleaned saves are rewritten in place. A timestamped copy is created next to the original before every write."
+            subtitle = "Cleaned saves are rewritten in place. A timestamped copy is created next to the original before every write, and an app-private backup is made before every clean."
         )
-        SuiteDetailRow("Backup", "Automatic, next to the save")
+        SuiteDetailRow("Backup", stringResource(R.string.settings_backup_detail))
+        SuiteDetailRow("Backups", backupCount.toString())
+        Text(
+            text = stringResource(R.string.settings_backups_body, backupCount),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        SuiteSecondaryButton(
+            text = stringResource(R.string.settings_manage_backups),
+            onClick = onOpenBackups
+        )
         SuiteDetailRow("Batch clean", "Pick scripts in the browser")
         SuiteDetailRow("Port of", "ReSaver 6.0.643")
         SuiteDetailRow("Original author", "Mark Fairchild")

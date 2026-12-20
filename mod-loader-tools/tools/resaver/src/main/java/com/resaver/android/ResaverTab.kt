@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -91,6 +92,8 @@ fun ResaverTab(
         selectedSaveIndex = controller.selectedSaveIndex,
         summary = controller.summary,
         report = controller.report,
+        formatInfo = controller.formatInfo,
+        backupCount = controller.backups.size,
         options = controller.options,
         selectedScripts = controller.selectedScripts,
         saveBroken = controller.saveBroken,
@@ -102,6 +105,7 @@ fun ResaverTab(
         onSelectSave = { controller.setSelectedSave(it) },
         onOptionsChange = { controller.updateOptions(it) },
         onOpenScripts = { controller.updateShowScripts(true) },
+        onOpenBackups = { controller.openBackups() },
         onOpenSettings = { controller.updateShowSettings(true) },
         onReload = { controller.reloadSelected() },
         onCleanAndSave = { controller.confirmAndClean() },
@@ -112,6 +116,7 @@ fun ResaverTab(
     ResaverSheets(
         showSettings = controller.showSettings,
         savesFolderPath = controller.savesFolderPath,
+        backupCount = controller.backups.size,
         onChangeFolder = {
             controller.updateShowSettings(false)
             controller.requestChangeFolder()
@@ -120,12 +125,78 @@ fun ResaverTab(
             controller.updateShowSettings(false)
             controller.promptForManualPath()
         },
+        onOpenBackups = {
+            controller.updateShowSettings(false)
+            controller.openBackups()
+        },
         onDismiss = { controller.updateShowSettings(false) },
         onRescan = {
             controller.updateShowSettings(false)
             controller.scanSaves()
         }
     )
+
+    if (controller.showBackups) {
+        BackupsDialog(
+            backups = controller.backups,
+            onRestore = { controller.chooseBackupForRestore(it) },
+            onDismiss = { controller.dismissBackups() }
+        )
+    }
+
+    if (controller.cleanReport != null) {
+        PreCleanReportDialog(
+            body = controller.cleanReport!!.body,
+            onConfirm = { controller.confirmClean() },
+            onDismiss = { controller.dismissCleanReport() }
+        )
+    }
+
+    controller.restorePrompt?.let { record ->
+        SuiteAlertDialog(
+            title = stringResource(R.string.restore_backup_title),
+            body = stringResource(
+                R.string.restore_backup_body,
+                record.originalPath,
+                SaveBackupStore.formatTimestamp(record.timestampMillis),
+                SaveBackupStore.formatSize(record.sizeBytes)
+            ),
+            confirmLabel = stringResource(R.string.restore_overwrite_original),
+            neutralLabel = stringResource(R.string.restore_copy),
+            onNeutral = { controller.promptRestoreDestination() },
+            dismissLabel = stringResource(R.string.cancel),
+            destructive = true,
+            onConfirm = { controller.restoreOverwriteOriginal() },
+            onDismiss = { controller.dismissRestorePrompt() }
+        )
+    }
+
+    controller.restoreDestinationPrompt?.let {
+        SuiteTextInputDialog(
+            title = stringResource(R.string.restore_destination_title),
+            body = stringResource(R.string.restore_destination_body),
+            initialValue = controller.restoreDestinationSuggestion(),
+            confirmLabel = stringResource(R.string.restore_destination_confirm),
+            dismissLabel = stringResource(R.string.cancel),
+            onConfirm = { path -> controller.confirmRestoreDestination(path) },
+            onDismiss = { controller.dismissRestoreDestination() }
+        )
+    }
+
+    controller.restoreOverwritePrompt?.let { request ->
+        SuiteAlertDialog(
+            title = stringResource(R.string.restore_overwrite_dest_title),
+            body = stringResource(
+                R.string.restore_overwrite_dest_body,
+                request.destination.absolutePath
+            ),
+            confirmLabel = stringResource(R.string.restore_overwrite_dest_confirm),
+            dismissLabel = stringResource(R.string.cancel),
+            destructive = true,
+            onConfirm = { controller.confirmRestoreOverwritePrompt() },
+            onDismiss = { controller.dismissRestoreOverwritePrompt() }
+        )
+    }
 
     if (controller.manualPathDialog) {
         SuiteTextInputDialog(
@@ -140,18 +211,6 @@ fun ResaverTab(
                 if (path.isNotEmpty()) controller.applySavesFolder(path)
             },
             onDismiss = { controller.dismissManualPath() }
-        )
-    }
-
-    if (controller.cleanPromptSave != null) {
-        SuiteAlertDialog(
-            title = "Clean and save?",
-            body = controller.cleanPromptBody,
-            confirmLabel = "Clean and save",
-            dismissLabel = "Cancel",
-            destructive = true,
-            onConfirm = { controller.confirmClean() },
-            onDismiss = { controller.dismissCleanPrompt() }
         )
     }
 

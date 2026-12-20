@@ -103,33 +103,67 @@ def _collect_metadata_messages(database, plugin_names):
     messages = []
     seen = set()
 
-    def add(plugin, message):
-        text = _message_text(message).strip()
+    def add(plugin, kind, text):
+        text = str(text).strip()
         if not text:
             return
-        kind = _message_type(message)
         key = (plugin, kind, text)
         if key in seen:
             return
         seen.add(key)
         messages.append({"plugin": plugin, "type": kind, "text": text})
 
+    def add_message(plugin, message):
+        add(plugin, _message_type(message), _message_text(message))
+
+    def add_dirty_info(plugin, cleaning):
+        try:
+            itm = int(getattr(cleaning, "itm_count", 0))
+            deleted_refs = int(getattr(cleaning, "deleted_reference_count", 0))
+            deleted_nav = int(getattr(cleaning, "deleted_navmesh_count", 0))
+            utility = str(getattr(cleaning, "cleaning_utility", "")).strip()
+        except Exception:
+            return
+        if itm <= 0 and deleted_refs <= 0 and deleted_nav <= 0:
+            return
+        parts = []
+        if itm > 0:
+            parts.append("%d ITM" % itm)
+        if deleted_refs > 0:
+            parts.append("%d deleted reference(s)" % deleted_refs)
+        if deleted_nav > 0:
+            parts.append("%d deleted navmesh(es)" % deleted_nav)
+        text = "Dirty edits detected: " + ", ".join(parts)
+        if utility:
+            text += ". Clean with " + utility
+        add(plugin, "warn", text)
+
     for name in plugin_names:
         if len(messages) >= _MAX_MESSAGES:
             break
         try:
             metadata = database.plugin_metadata(name, True, True)
+            if metadata is None:
+                continue
             for message in metadata.messages:
-                add(name, message)
+                add_message(name, message)
                 if len(messages) >= _MAX_MESSAGES:
                     break
+            if len(messages) < _MAX_MESSAGES:
+                try:
+                    for cleaning in metadata.dirty_info:
+                        add_dirty_info(name, cleaning)
+                        if len(messages) >= _MAX_MESSAGES:
+                            break
+                except Exception:
+                    pass
         except Exception:
             # A plugin without metadata is normal.
             pass
 
     try:
         for message in database.general_messages(True, True):
-            add("", message)
+            add_message("", message)
             if len(messages) >= _MAX_MESSAGES:
                 break
     except Exception:
@@ -162,6 +196,7 @@ def sort_load_order_json(
     active_plugins,
     masterlist_path,
     userlist_path="",
+    rules_userlist_path="",
 ):
     _LOG_COLLECTOR.lines.clear()
 
@@ -191,18 +226,24 @@ def sort_load_order_json(
         database = game.database()
         database.load_masterlist(masterlist_path)
 
-        userlist_path = str(userlist_path or "").strip()
-        if userlist_path:
-            userlist_path = os.path.abspath(userlist_path)
-            if os.path.isfile(userlist_path):
-                database.load_userlist(userlist_path)
+        for raw_userlist_path in (userlist_path, rules_userlist_path):
+            raw_userlist_path = str(raw_userlist_path or "").strip()
+            if raw_userlist_path:
+                candidate = os.path.abspath(raw_userlist_path)
+                if os.path.isfile(candidate):
+                    database.load_userlist(candidate)
 
         plugin_paths = [os.path.join(data_dir, name) for name in all_plugins]
         game.load_plugin_headers(plugin_paths)
 
         loaded = {}
+        plugin_masters = {}
         for plugin in game.loaded_plugins():
             loaded[plugin.name().lower()] = plugin.name()
+            try:
+                plugin_masters[plugin.name()] = list(plugin.masters())
+            except Exception:
+                plugin_masters[plugin.name()] = []
 
         sortable = [loaded[name.lower()] for name in all_plugins if name.lower() in loaded]
         missing_headers = [name for name in all_plugins if name.lower() not in loaded]
@@ -242,6 +283,7 @@ def sort_load_order_json(
                 "sortedActive": sorted_active,
                 "messages": messages,
                 "generalMessages": general_messages,
+                "masters": plugin_masters,
             }
         )
     except Exception as failure:

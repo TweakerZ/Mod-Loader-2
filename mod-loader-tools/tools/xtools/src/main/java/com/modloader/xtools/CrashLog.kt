@@ -33,4 +33,11 @@ object CrashLog {
         file.delete()
         return text
     }
+
+    /** Returns the crash log tail without consuming the file, for diagnostics. */
+    fun peek(context: Context, maxLines: Int = 40): String? =
+        tail(File(context.filesDir, FILE_NAME), maxLines)
+
+    fun tail(file: File, maxLines: Int = 40): String? =
+        com.modloader.xtools.core.Diagnostics.tail(file, maxLines)
 }

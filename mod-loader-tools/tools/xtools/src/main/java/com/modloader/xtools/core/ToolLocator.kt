@@ -3,17 +3,24 @@ package com.modloader.xtools.core
 import java.io.File
 
 /**
- * Finds the Nemesis executable.
+ * Finds animation tool executables.
  *
- * It is shipped inside a mod folder, in a `Nemesis_Engine` directory next to its
- * runtime files, so the search starts with the folder shapes the download
- * actually uses and only then walks the staging tree.
+ * Tools ship inside mod folders, next to their runtime files, so the search
+ * walks the staging tree breadth-first and classifies Nemesis, FNIS, Next Gen
+ * and creature pack executables. [findNemesis] keeps the original Nemesis-only
+ * lookup for callers that only need that executable.
  */
 object ToolLocator {
 
     const val NEMESIS_EXE = "Nemesis Unlimited Behavior Engine.exe"
+    const val FNIS_EXE = "GenerateFNISforUsers.exe"
+    const val FNIS_CREATURE_EXE = "GenerateFNISforCreatures.exe"
 
     fun findNemesis(modRoots: List<File>, gameRoot: File?): File? {
+        findTools(modRoots, gameRoot)
+            .firstOrNull { it.kind == AnimationToolKind.NEMESIS }
+            ?.let { return it.exe }
+
         val candidates = buildList {
             // The installed copy in the game's Data folder comes first: that is
             // the one carrying the mod list and the settings the tool saves.
@@ -35,6 +42,12 @@ object ToolLocator {
             it.equals(NEMESIS_EXE, ignoreCase = true)
         }
     }
+
+    fun findTools(modRoots: List<File>, gameRoot: File?): List<AnimationTool> =
+        AnimationDetector.findTools(modRoots, gameRoot)
+
+    fun findAnimationMods(modRoots: List<File>): List<AnimationMod> =
+        AnimationDetector.detectMods(modRoots)
 
     /** Breadth-first, depth-limited search so a stray match cannot beat a shallow one. */
     private fun deepSearch(roots: List<File>, maxDepth: Int = 4, matches: (String) -> Boolean): File? {
