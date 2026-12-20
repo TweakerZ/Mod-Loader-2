@@ -74,6 +74,10 @@ private fun ModListSearchField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
+                    .background(
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                        shape
+                    )
                     .border(1.dp, Ml2Colors.BorderDim, shape)
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.CenterStart
