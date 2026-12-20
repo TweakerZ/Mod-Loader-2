@@ -670,6 +670,41 @@ fun CompactModRow(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    Text(
+                        text = mod.modType.toString(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    if (foreignGame != null) {
+                        Text(
+                            text = stringResource(R.string.foreign_game, foreignGame),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+
+                    if (contentIndex != null) {
+                        Text(
+                            text = stringResource(
+                                R.string.content_summary,
+                                contentIndex.dataFiles.size,
+                                contentIndex.gameRootFiles.size,
+                                contentIndex.plugins.size,
+                                contentIndex.optionalModules.size
+                            ),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+
+                        if (contentIndex.hasGameRootFiles) {
+                            Text(
+                                text = stringResource(R.string.contains_game_root_files),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -717,6 +752,18 @@ fun CompactModRow(
                         )
                     }
 
+                    ModFlagSummary(flags)
+
+                    DetailSection(stringResource(R.string.install_path)) {
+                        DetailValue(mod.installPath)
+                    }
+
+                    if (contentIndex != null) {
+                        ModContentSummary(contentIndex)
+                    }
+
+                    ModOverlapDetails(overlap)
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -746,53 +793,6 @@ fun CompactModRow(
                             horizontalPadding = 6.dp
                         )
                     }
-
-                    Text(
-                        text = mod.modType.toString(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    if (foreignGame != null) {
-                        Text(
-                            text = stringResource(R.string.foreign_game, foreignGame),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-
-                    if (contentIndex != null) {
-                        Text(
-                            text = stringResource(
-                                R.string.content_summary,
-                                contentIndex.dataFiles.size,
-                                contentIndex.gameRootFiles.size,
-                                contentIndex.plugins.size,
-                                contentIndex.optionalModules.size
-                            ),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-
-                        if (contentIndex.hasGameRootFiles) {
-                            Text(
-                                text = stringResource(R.string.contains_game_root_files),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                    }
-
-                    ModFlagSummary(flags)
-
-                    DetailSection(stringResource(R.string.install_path)) {
-                        DetailValue(mod.installPath)
-                    }
-
-                    if (contentIndex != null) {
-                        ModContentSummary(contentIndex)
-                    }
-
-                    ModOverlapDetails(overlap)
                 }
             }
         }
