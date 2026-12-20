@@ -3,12 +3,18 @@ package com.modloader.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,6 +35,8 @@ fun RecoveryToolsCard(
     onRequestUndoLastDeploy: () -> Unit = {},
     onCheckExternalDrift: () -> Unit = {}
 ) {
+    var showHelp by remember { mutableStateOf(false) }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = Ml2Defaults.panelCardColors(),
@@ -52,52 +60,76 @@ fun RecoveryToolsCard(
                 )
             }
 
-            Ml2Buttons.Secondary(
-                text = "Preview Deploy",
-                enabled = !operationInProgress,
-                onClick = onPreviewDeploy,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Ml2Buttons.Secondary(
+                    text = "Preview Deploy",
+                    enabled = !operationInProgress,
+                    onClick = onPreviewDeploy,
+                    modifier = Modifier.weight(1f)
+                )
+                Ml2Buttons.Secondary(
+                    text = "Check Drift",
+                    enabled = !operationInProgress,
+                    onClick = onCheckExternalDrift,
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
-            Ml2Buttons.Secondary(
-                text = "Retry Failed Deploy",
-                enabled = !operationInProgress,
-                onClick = onRequestRetryDeploy,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Ml2Buttons.Secondary(
+                    text = "Retry Deploy",
+                    enabled = !operationInProgress,
+                    onClick = onRequestRetryDeploy,
+                    modifier = Modifier.weight(1f)
+                )
+                Ml2Buttons.Secondary(
+                    text = "Undo Deploy",
+                    enabled = !operationInProgress,
+                    onClick = onRequestUndoLastDeploy,
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
-            Ml2Buttons.Secondary(
-                text = "Undo Last Deploy",
-                enabled = !operationInProgress,
-                onClick = onRequestUndoLastDeploy,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Ml2Buttons.Secondary(
+                    text = "Restore Folder",
+                    enabled = !operationInProgress && !deploymentBlockedByRecovery,
+                    onClick = onRequestRestoreGameFolder,
+                    modifier = Modifier.weight(1f)
+                )
+                Ml2Buttons.Danger(
+                    text = "Force Redeploy",
+                    enabled = !operationInProgress && !deploymentBlockedByRecovery,
+                    onClick = onRequestForceFullRedeploy,
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
-            Ml2Buttons.Secondary(
-                text = "Check External Drift",
-                enabled = !operationInProgress,
-                onClick = onCheckExternalDrift,
+            TextButton(
+                onClick = { showHelp = !showHelp },
                 modifier = Modifier.fillMaxWidth()
-            )
+            ) {
+                Text(
+                    if (showHelp) "Hide recovery help" else "What do these tools do?"
+                )
+            }
 
-            Ml2Buttons.Secondary(
-                text = "Restore Game Folder",
-                enabled = !operationInProgress && !deploymentBlockedByRecovery,
-                onClick = onRequestRestoreGameFolder,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Ml2Buttons.Danger(
-                text = "Force Full Redeploy",
-                enabled = !operationInProgress && !deploymentBlockedByRecovery,
-                onClick = onRequestForceFullRedeploy,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Text(
-                text = "Restore Game Folder removes deployed mod files and restores anything that was there before deployment without changing your mod list. Force Full Redeploy rewrites files managed by the current mod list. Retry Failed Deploy archives the unfinished deploy journal and rewrites winning files after a failure. Undo Last Deploy restores the manifest state from before the most recent deploy-like operation. Check External Drift compares recorded deployment hashes against the target files without changing them. Recovery is blocked while earlier changes still need recovery or their records cannot be read.",
-                style = MaterialTheme.typography.bodySmall
-            )
+            if (showHelp) {
+                Text(
+                    text = "Preview Deploy and Check Drift are read-only. Retry Deploy archives the unfinished deploy journal and rewrites winning files after a failure. Undo Deploy restores the manifest state from before the most recent deploy-like operation. Restore Folder removes deployed mod files and restores anything that was there before deployment without changing your mod list. Force Redeploy rewrites files managed by the current mod list. Recovery is blocked while earlier changes still need recovery or their records cannot be read.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

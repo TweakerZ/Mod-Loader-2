@@ -70,6 +70,8 @@
     <!-- Mods card -->
     <string name="mods_title">Mods</string>
     <string name="btn_open_overwrite">Open Overwrite Folder</string>
+    <string name="btn_open_overwrite_short">Overwrite Folder</string>
+    <string name="btn_file_conflicts_short">Conflicts (%1$d)</string>
     <string name="btn_disable_all">Disable All</string>
     <string name="btn_enable_all">Enable All</string>
     <string name="btn_batch_select">Select Multiple</string>

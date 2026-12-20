@@ -154,7 +154,27 @@ fun ModsCard(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(stringResource(R.string.mods_title), fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(stringResource(R.string.mods_title), fontWeight = FontWeight.Bold)
+                TextButton(
+                    onClick = {
+                        batchMode = !batchMode
+                        if (!batchMode) selectedModIds = emptySet()
+                    },
+                    enabled = enabled && mods.isNotEmpty()
+                ) {
+                    Text(
+                        stringResource(
+                            if (batchMode) R.string.btn_batch_done
+                            else R.string.btn_batch_select
+                        )
+                    )
+                }
+            }
 
             ModListSearchField(
                 value = query,
@@ -184,18 +204,6 @@ fun ModsCard(
                     )
                 }
             }
-
-            Ml2Buttons.Secondary(
-                text = stringResource(
-                    if (batchMode) R.string.btn_batch_done else R.string.btn_batch_select
-                ),
-                onClick = {
-                    batchMode = !batchMode
-                    if (!batchMode) selectedModIds = emptySet()
-                },
-                enabled = enabled && mods.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth()
-            )
 
             if (batchMode) {
                 Text(
@@ -249,20 +257,24 @@ fun ModsCard(
                 }
             }
 
-            Ml2Buttons.Secondary(
-                text = stringResource(R.string.btn_open_overwrite),
-                onClick = onOpenOverwriteFolder,
-                enabled = enabled,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            if (fileConflictCount > 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Ml2Buttons.Secondary(
-                    text = stringResource(R.string.btn_view_file_conflicts, fileConflictCount),
-                    onClick = onOpenFileConflicts,
+                    text = stringResource(R.string.btn_open_overwrite_short),
+                    onClick = onOpenOverwriteFolder,
                     enabled = enabled,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = if (fileConflictCount > 0) Modifier.weight(1f) else Modifier.fillMaxWidth()
                 )
+                if (fileConflictCount > 0) {
+                    Ml2Buttons.Secondary(
+                        text = stringResource(R.string.btn_file_conflicts_short, fileConflictCount),
+                        onClick = onOpenFileConflicts,
+                        enabled = enabled,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             Row(
@@ -738,26 +750,31 @@ fun CompactModRow(
                         )
                     }
 
-                    Ml2Buttons.Secondary(
-                        text = stringResource(R.string.btn_update),
-                        onClick = { onUpdateMod(mod) },
-                        enabled = enabled,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Ml2Buttons.Secondary(
+                            text = stringResource(R.string.btn_update),
+                            onClick = { onUpdateMod(mod) },
+                            enabled = enabled,
+                            modifier = Modifier.weight(1f)
+                        )
 
-                    Ml2Buttons.Secondary(
-                        text = stringResource(R.string.btn_view_files),
-                        onClick = { onViewModFiles(mod.id) },
-                        enabled = enabled,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                        Ml2Buttons.Secondary(
+                            text = stringResource(R.string.btn_view_files),
+                            onClick = { onViewModFiles(mod.id) },
+                            enabled = enabled,
+                            modifier = Modifier.weight(1f)
+                        )
 
-                    Ml2Buttons.Danger(
-                        text = stringResource(R.string.btn_delete),
-                        onClick = { onDeleteMod(mod) },
-                        enabled = enabled,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                        Ml2Buttons.Danger(
+                            text = stringResource(R.string.btn_delete),
+                            onClick = { onDeleteMod(mod) },
+                            enabled = enabled,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
 
                     DetailSection(stringResource(R.string.install_path)) {
                         DetailValue(mod.installPath)
