@@ -1,6 +1,7 @@
 package com.modloader.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,7 +48,7 @@ import com.modloader.ui.theme.Ml2Defaults
  * Order" is tapped. Nothing is written to the port folder until then.
  *
  * A plugin whose TES4 masters are missing from the profile is drawn red with a
- * "Missing master" note; its "More" panel lists the masters it needs.
+ * "Missing master" note; tapping the card expands its details.
  */
 @Composable
 fun EspCard(
@@ -264,10 +265,13 @@ private fun CompactPluginRow(
     var expanded by remember { mutableStateOf(false) }
     val hasMissingMasters = missingMasters.isNotEmpty()
 
+    val canExpand = enabled && (!plugin.locked || hasMissingMasters)
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (plugin.locked) Modifier.alpha(0.45f) else Modifier),
+            .then(if (plugin.locked) Modifier.alpha(0.45f) else Modifier)
+            .clickable(enabled = canExpand) { expanded = !expanded },
         colors = if (hasMissingMasters) {
             CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -287,6 +291,53 @@ private fun CompactPluginRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = (position + 1).toString().padStart(3, '0'),
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = plugin.pluginName,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = if (expanded) Int.MAX_VALUE else 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (plugin.locked) {
+                                stringResource(R.string.plugin_locked, plugin.pluginType)
+                            } else {
+                                plugin.pluginType
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (hasMissingMasters) {
+                                MaterialTheme.colorScheme.onErrorContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                        if (hasMissingMasters) {
+                            Text(
+                                text = stringResource(
+                                    if (missingMasters.size == 1) R.string.missing_master_one
+                                    else R.string.missing_masters,
+                                    missingMasters.joinToString(", ")
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+
                 Checkbox(
                     checked = plugin.enabled,
                     onCheckedChange = {
@@ -294,66 +345,28 @@ private fun CompactPluginRow(
                     },
                     enabled = enabled && !plugin.locked
                 )
-
-                Text(
-                    text = (position + 1).toString().padStart(3, '0'),
-                    fontWeight = FontWeight.Bold
-                )
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = plugin.pluginName,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = if (expanded) Int.MAX_VALUE else 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = if (plugin.locked) {
-                            stringResource(R.string.plugin_locked, plugin.pluginType)
-                        } else {
-                            plugin.pluginType
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (hasMissingMasters) {
-                            MaterialTheme.colorScheme.onErrorContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
-                    if (hasMissingMasters) {
-                        Text(
-                            text = stringResource(
-                                if (missingMasters.size == 1) R.string.missing_master_one
-                                else R.string.missing_masters,
-                                missingMasters.joinToString(", ")
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-
-                TextButton(
-                    onClick = { expanded = !expanded },
-                    enabled = enabled && (!plugin.locked || hasMissingMasters)
-                ) {
-                    Text(stringResource(if (expanded) R.string.btn_less else R.string.btn_more))
-                }
             }
 
             if (expanded) {
                 if (!plugin.locked) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         Ml2Buttons.Secondary(
                             text = stringResource(R.string.btn_up),
                             onClick = { onMovePluginUp(plugin.normalizedPath) },
-                            enabled = enabled && canMoveUp
+                            enabled = enabled && canMoveUp,
+                            modifier = Modifier.weight(1f),
+                            horizontalPadding = 6.dp
                         )
 
                         Ml2Buttons.Secondary(
                             text = stringResource(R.string.btn_down),
                             onClick = { onMovePluginDown(plugin.normalizedPath) },
-                            enabled = enabled && canMoveDown
+                            enabled = enabled && canMoveDown,
+                            modifier = Modifier.weight(1f),
+                            horizontalPadding = 6.dp
                         )
                     }
                 }

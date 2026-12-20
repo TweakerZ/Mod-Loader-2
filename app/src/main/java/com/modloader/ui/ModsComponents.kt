@@ -655,7 +655,7 @@ fun CompactModRow(
                         Text(
                             text = mod.name,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1,
+                            maxLines = if (expanded) Int.MAX_VALUE else 1,
                             overflow = TextOverflow.Ellipsis
                         )
 
