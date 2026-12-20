@@ -638,24 +638,30 @@ fun CompactModRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = mod.priority.toString().padStart(3, '0'),
-                    fontWeight = FontWeight.Bold
-                )
-
-                Column(
+                Row(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = mod.name,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        text = mod.priority.toString().padStart(3, '0'),
+                        fontWeight = FontWeight.Bold
                     )
 
-                    if (!overlap.isEmpty) {
-                        ModOverlapBadges(overlap)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = mod.name,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        if (!overlap.isEmpty) {
+                            ModOverlapBadges(overlap)
+                        }
                     }
                 }
 
