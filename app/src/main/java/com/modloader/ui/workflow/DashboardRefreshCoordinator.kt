@@ -100,6 +100,7 @@ internal class DashboardRefreshCoordinator(
         state.visibleModContentIndexes = result.modContentIndexes
         state.visibleModFlags = result.modFlags
         state.visibleModOverlaps = result.modOverlaps
+        state.fileConflicts = result.fileConflicts
         state.summaryText = result.summaryText
         state.pluginMasters = result.pluginMasters
         state.pluginMissingMasters = result.pluginMissingMasters

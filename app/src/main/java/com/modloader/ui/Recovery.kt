@@ -20,6 +20,7 @@ import com.modloader.ui.theme.Ml2Defaults
 fun RecoveryToolsCard(
     operationInProgress: Boolean,
     deploymentBlockedByRecovery: Boolean,
+    onPreviewDeploy: () -> Unit = {},
     onRequestRestoreGameFolder: () -> Unit = {},
     onRequestForceFullRedeploy: () -> Unit,
 ) {
@@ -35,6 +36,13 @@ fun RecoveryToolsCard(
             Text(
                 text = "Recovery Tools",
                 fontWeight = FontWeight.Bold
+            )
+
+            Ml2Buttons.Secondary(
+                text = "Preview Deploy",
+                enabled = !operationInProgress,
+                onClick = onPreviewDeploy,
+                modifier = Modifier.fillMaxWidth()
             )
 
             Ml2Buttons.Secondary(

@@ -52,6 +52,8 @@ fun ModsCard(
     modContentIndexes: Map<String, ModContentIndex>,
     modFlags: Map<String, Set<ModFlag>>,
     modOverlaps: Map<String, ModOverlapSummary>,
+    fileConflictCount: Int = 0,
+    onOpenFileConflicts: () -> Unit = {},
     onToggleMod: (String) -> Unit,
     onMoveModUp: (String) -> Unit,
     onMoveModDown: (String) -> Unit,
@@ -82,6 +84,15 @@ fun ModsCard(
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            if (fileConflictCount > 0) {
+                Ml2Buttons.Secondary(
+                    text = stringResource(R.string.btn_view_file_conflicts, fileConflictCount),
+                    onClick = onOpenFileConflicts,
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

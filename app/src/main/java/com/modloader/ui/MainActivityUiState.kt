@@ -19,6 +19,7 @@ import com.modloader.engine.deploy.health.DeploymentRecoveryCapabilities
 import com.modloader.engine.deploy.health.DeploymentTargetHealth
 import com.modloader.engine.deploy.health.TargetReadiness
 import com.modloader.engine.flags.ModFlag
+import com.modloader.engine.index.FileConflict
 import com.modloader.engine.index.ModContentIndex
 import com.modloader.engine.index.ModFilePreview
 import com.modloader.engine.index.ModOverlapSummary
@@ -96,6 +97,8 @@ interface MainActivityUiState {
     var pluginMasters: Map<String, List<String>>
     var pluginMissingMasters: Map<String, List<String>>
     var modForeignGames: Map<String, String>
+    var fileConflicts: List<FileConflict>
+    var showFileConflictsDialog: Boolean
     var selectedModFilePreview: ModFilePreview?
     var showModFilePreviewDialog: Boolean
     var fullscreenPanel: FullscreenPanel
@@ -248,6 +251,8 @@ internal class MutableMainActivityUiState : MainActivityUiState {
     override var pluginMasters by mutableStateOf<Map<String, List<String>>>(emptyMap())
     override var pluginMissingMasters by mutableStateOf<Map<String, List<String>>>(emptyMap())
     override var modForeignGames by mutableStateOf<Map<String, String>>(emptyMap())
+    override var fileConflicts by mutableStateOf<List<FileConflict>>(emptyList())
+    override var showFileConflictsDialog by mutableStateOf(false)
     override var selectedModFilePreview by mutableStateOf<ModFilePreview?>(null)
     override var showModFilePreviewDialog by mutableStateOf(false)
     override var fullscreenPanel by mutableStateOf(FullscreenPanel.NONE)
@@ -364,6 +369,8 @@ internal class MutableMainActivityUiState : MainActivityUiState {
             pluginMasters = pluginMasters,
             pluginMissingMasters = pluginMissingMasters,
             modForeignGames = modForeignGames,
+            fileConflicts = fileConflicts,
+            showFileConflictsDialog = showFileConflictsDialog,
             pendingArchiveInstall = pendingArchiveInstall,
             selectedInstallerOptionIds = pendingInstallerSelectedOptionIds,
             installerChoices = installerChoices,

@@ -213,6 +213,12 @@ internal class DashboardActionBindings(
             onCloseDeployPreview = {
                 state.showDeployPreviewDialog = false
             },
+            onOpenFileConflicts = {
+                state.showFileConflictsDialog = true
+            },
+            onCloseFileConflicts = {
+                state.showFileConflictsDialog = false
+            },
             onRequestRestoreGameFolder = {
                 state.showRestoreGameFolderConfirmDialog = true
             },

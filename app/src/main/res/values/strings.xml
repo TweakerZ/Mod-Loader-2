@@ -45,6 +45,12 @@
     <string name="btn_preview_deploy">Preview</string>
     <string name="deploy_preview_title">Deploy Preview</string>
     <string name="deploy_preview_empty">Nothing to deploy or remove.</string>
+    <string name="btn_view_file_conflicts">View file conflicts (%1$d)</string>
+    <string name="file_conflicts_title">File Conflicts</string>
+    <string name="file_conflicts_empty">No deployable files are shared by enabled mods.</string>
+    <string name="file_conflicts_winner">Winner</string>
+    <string name="file_conflicts_losers">Overwritten by</string>
+    <string name="file_conflicts_more">… and %1$d more</string>
 
     <!-- Restore game folder -->
     <string name="restore_game_folder_title">Restore Game Folder</string>

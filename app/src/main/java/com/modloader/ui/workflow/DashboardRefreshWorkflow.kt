@@ -2,6 +2,7 @@ package com.modloader.ui.workflow
 
 import com.modloader.engine.ModEngine
 import com.modloader.engine.flags.ModFlag
+import com.modloader.engine.index.FileConflict
 import com.modloader.engine.index.ModContentIndex
 import com.modloader.engine.index.ModOverlapAnalyzer
 import com.modloader.engine.index.ModOverlapSummary
@@ -47,6 +48,7 @@ internal data class DashboardRefreshResult(
     val modFlags: Map<String, Set<ModFlag>>,
     val summaryText: String,
     val modOverlaps: Map<String, ModOverlapSummary> = emptyMap(),
+    val fileConflicts: List<FileConflict> = emptyList(),
     val deploymentHealth: DeploymentHealth? = null,
     /** normalizedPath -> master filenames declared in the plugin's TES4 header. */
     val pluginMasters: Map<String, List<String>> = emptyMap(),
@@ -107,6 +109,7 @@ internal class DashboardRefreshWorkflow {
         }
 
         val modOverlaps = ModOverlapAnalyzer.analyze(mods, contentIndexes)
+        val fileConflicts = ModOverlapAnalyzer.analyzeConflicts(mods, contentIndexes)
 
         val knownPluginNames = plugins.flatMap {
             listOf(it.pluginName.lowercase(), it.normalizedPath.substringAfterLast('/').lowercase())
@@ -137,6 +140,7 @@ internal class DashboardRefreshWorkflow {
             modContentIndexes = contentIndexes,
             modFlags = modFlags,
             modOverlaps = modOverlaps,
+            fileConflicts = fileConflicts,
             summaryText = summary,
             deploymentHealth = engine.buildDeploymentHealth(profileId, selectedGameId, contentIndexes),
             pluginMasters = pluginMasters,

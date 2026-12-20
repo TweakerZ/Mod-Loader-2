@@ -88,6 +88,27 @@ class ModOverlapAnalyzerTest {
     }
 
     @Test
+    fun `conflict report lists each shared path with its winner and losers`() {
+        val low = mod("low", priority = 1)
+        val middle = mod("middle", priority = 2)
+        val high = mod("high", priority = 3)
+
+        val conflicts = ModOverlapAnalyzer.analyzeConflicts(
+            mods = listOf(low, middle, high),
+            contentIndexes = mapOf(
+                low.id to index(low, "meshes/shared.nif", "textures/low-only.dds"),
+                middle.id to index(middle, "meshes/shared.nif"),
+                high.id to index(high, "meshes/shared.nif")
+            )
+        )
+
+        val conflict = conflicts.single()
+        assertEquals("meshes/shared.nif", conflict.normalizedPath)
+        assertEquals(high.id, conflict.winnerModId)
+        assertEquals(listOf(low.id, middle.id), conflict.losers.map { it.modId })
+    }
+
+    @Test
     fun `third mod loses to the highest priority provider`() {
         val low = mod("low", priority = 1)
         val middle = mod("middle", priority = 2)

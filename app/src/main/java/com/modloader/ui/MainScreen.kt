@@ -39,6 +39,7 @@ import com.modloader.attention.AppAttentionId
 import com.modloader.engine.deploy.health.DeploymentHealth
 import com.modloader.engine.deploy.health.DeploymentRecoveryFact
 import com.modloader.engine.flags.ModFlag
+import com.modloader.engine.index.FileConflict
 import com.modloader.engine.index.ModContentIndex
 import com.modloader.engine.index.ModFilePreview
 import com.modloader.engine.index.ModOverlapSummary
@@ -107,6 +108,8 @@ data class DashboardUiState(
     val pluginMasters: Map<String, List<String>> = emptyMap(),
     val pluginMissingMasters: Map<String, List<String>> = emptyMap(),
     val modForeignGames: Map<String, String> = emptyMap(),
+    val fileConflicts: List<FileConflict> = emptyList(),
+    val showFileConflictsDialog: Boolean = false,
     val pendingArchiveInstall: PreparedArchiveInstall?,
     val selectedInstallerOptionIds: Set<String>,
     val showInstallerDialog: Boolean,
@@ -233,6 +236,8 @@ data class DashboardActions(
 
     val onPreviewDeploy: () -> Unit = {},
     val onCloseDeployPreview: () -> Unit = {},
+    val onOpenFileConflicts: () -> Unit = {},
+    val onCloseFileConflicts: () -> Unit = {},
     val onRequestRestoreGameFolder: () -> Unit = {},
     val onConfirmRestoreGameFolder: () -> Unit = {},
     val onCancelRestoreGameFolder: () -> Unit = {},
@@ -316,11 +321,6 @@ private fun MainDashboardScreen(
                 enabled = !state.operationInProgress && !state.archiveImportInProgress
             ),
             SuiteBarAction(
-                label = stringResource(R.string.btn_preview_deploy),
-                onClick = actions.onPreviewDeploy,
-                enabled = uiEnabled
-            ),
-            SuiteBarAction(
                 label = stringResource(R.string.btn_view_logs),
                 onClick = { logsVisible = true },
                 enabled = uiEnabled
@@ -360,6 +360,8 @@ private fun MainDashboardScreen(
                 modContentIndexes = state.modContentIndexes,
                 modFlags = state.modFlags,
                 modOverlaps = state.modOverlaps,
+                fileConflictCount = state.fileConflicts.size,
+                onOpenFileConflicts = actions.onOpenFileConflicts,
                 onToggleMod = actions.onToggleMod,
                 onMoveModUp = actions.onMoveModUp,
                 onMoveModDown = actions.onMoveModDown,
@@ -408,6 +410,7 @@ private fun MainDashboardScreen(
                 deploymentBlockedByRecovery = state.deploymentHealth?.let {
                     it.installRecoveryRequired || it.recovery != DeploymentRecoveryFact.NONE
                 } ?: true,
+                onPreviewDeploy = actions.onPreviewDeploy,
                 onRequestRestoreGameFolder = actions.onRequestRestoreGameFolder,
                 onRequestForceFullRedeploy = actions.onRequestForceFullRedeploy
             )
@@ -561,7 +564,8 @@ fun ModLoader2Screen(
             state.showDeployRecoveryDialog ||
             state.showRestoreGameFolderConfirmDialog ||
             state.showForceFullRedeployConfirmDialog ||
-            state.showDeployPreviewDialog
+            state.showDeployPreviewDialog ||
+            state.showFileConflictsDialog
 
     if (!blockingDialogVisible) {
         state.appAttention
@@ -655,6 +659,13 @@ fun ModLoader2Screen(
             onClose = actions.onCloseOverwriteFolder,
             onDeleteEntry = actions.onDeleteOverwriteEntry,
             onDeleteAll = actions.onDeleteAllOverwrite
+        )
+    }
+
+    if (state.showFileConflictsDialog) {
+        FileConflictsDialog(
+            conflicts = state.fileConflicts,
+            onClose = actions.onCloseFileConflicts
         )
     }
 
