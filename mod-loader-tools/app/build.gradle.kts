@@ -18,8 +18,8 @@ android {
         // 28, matching Winlator/Alliance. The rest of the tools do not need the
         // newer target behaviour.
         targetSdk = 28
-        versionCode = 7
-        versionName = "0.1.6"
+        versionCode = 8
+        versionName = "0.1.7"
         ndk {
             abiFilters += listOf("arm64-v8a")
         }
