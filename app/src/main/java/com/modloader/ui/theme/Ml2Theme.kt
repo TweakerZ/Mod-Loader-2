@@ -20,6 +20,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.skyrimsuite.ui.theme.SkyrimSuiteTheme
 
@@ -251,7 +252,8 @@ object Ml2Buttons {
         text: String,
         onClick: () -> Unit,
         modifier: Modifier = Modifier,
-        enabled: Boolean = true
+        enabled: Boolean = true,
+        horizontalPadding: Dp = 20.dp
     ) {
         Button(
             onClick = onClick,
@@ -264,7 +266,7 @@ object Ml2Buttons {
                 disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
             ),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
+            contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 14.dp)
         ) {
             Text(text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
         }
@@ -275,12 +277,13 @@ object Ml2Buttons {
         text: String,
         onClick: () -> Unit,
         modifier: Modifier = Modifier,
-        enabled: Boolean = true
+        enabled: Boolean = true,
+        horizontalPadding: Dp = 26.dp
     ) {
         Button(
             onClick = onClick,
             enabled = enabled,
-            modifier = modifier.heightIn(min = 56.dp),
+            modifier = modifier.heightIn(min = 52.dp),
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -288,7 +291,7 @@ object Ml2Buttons {
                 disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
             ),
-            contentPadding = PaddingValues(horizontal = 26.dp, vertical = 16.dp)
+            contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 14.dp)
         ) {
             Text(text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
         }

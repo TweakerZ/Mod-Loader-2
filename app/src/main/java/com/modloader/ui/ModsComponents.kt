@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
@@ -549,7 +548,7 @@ private fun ModPositionField(
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.height(48.dp),
+        modifier = modifier.height(52.dp),
         textStyle = MaterialTheme.typography.bodyMedium.copy(
             color = MaterialTheme.colorScheme.onSurface
         ),
@@ -560,7 +559,7 @@ private fun ModPositionField(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(52.dp)
                     .border(1.dp, Ml2Colors.BorderDim, shape)
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.CenterStart
@@ -605,13 +604,18 @@ fun CompactModRow(
         modifier = Modifier
             .fillMaxWidth()
             .then(
-                if (batchSelection) {
-                    Modifier.clickable(enabled = enabled) { onSelectionChange(!selected) }
+                if (enabled) {
+                    Modifier.clickable {
+                        if (batchSelection) {
+                            onSelectionChange(!selected)
+                        } else {
+                            expanded = !expanded
+                        }
+                    }
                 } else {
                     Modifier
                 }
             ),
-        shape = RoundedCornerShape(24.dp),
         colors = if (selected) {
             androidx.compose.material3.CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -626,63 +630,24 @@ fun CompactModRow(
         )
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = mod.name,
-                        style = MaterialTheme.typography.titleLarge,
+                        text = "${mod.priority.toString().padStart(3, '0')} - ${mod.name}",
                         fontWeight = FontWeight.Bold,
-                        maxLines = if (expanded) Int.MAX_VALUE else 2,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-
-                    Text(
-                        text = mod.modType.toString(),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-
-                    if (foreignGame != null) {
-                        Text(
-                            text = stringResource(R.string.foreign_game, foreignGame),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-
-                    if (contentIndex != null) {
-                        Text(
-                            text = stringResource(
-                                R.string.content_summary,
-                                contentIndex.dataFiles.size,
-                                contentIndex.gameRootFiles.size,
-                                contentIndex.plugins.size,
-                                contentIndex.optionalModules.size
-                            ),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-
-                        if (contentIndex.hasGameRootFiles) {
-                            Text(
-                                text = stringResource(R.string.contains_game_root_files),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                    }
-
-                    ModFlagSummary(flags)
 
                     if (!overlap.isEmpty) {
                         ModOverlapBadges(overlap)
@@ -690,17 +655,7 @@ fun CompactModRow(
                 }
 
                 if (batchSelection) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        ModSelectionIndicator(selected = selected)
-                        Text(
-                            text = if (selected) "Selected" else "Select",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    ModSelectionIndicator(selected = selected)
                 } else {
                     ModEnabledToggle(
                         checked = mod.enabled,
@@ -710,44 +665,30 @@ fun CompactModRow(
                 }
             }
 
-            if (!batchSelection) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(onClick = { expanded = !expanded }, enabled = enabled) {
-                        Text(stringResource(if (expanded) R.string.btn_less else R.string.btn_more))
-                    }
-                }
-            }
-
             if (expanded) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = "Priority ${mod.priority}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Ml2Buttons.Secondary(
                             text = stringResource(R.string.btn_up),
                             onClick = { onMoveModUp(mod.id) },
-                            enabled = enabled
+                            enabled = enabled,
+                            modifier = Modifier.weight(1f),
+                            horizontalPadding = 6.dp
                         )
 
                         Ml2Buttons.Secondary(
                             text = stringResource(R.string.btn_down),
                             onClick = { onMoveModDown(mod.id) },
-                            enabled = enabled
+                            enabled = enabled,
+                            modifier = Modifier.weight(1f),
+                            horizontalPadding = 6.dp
                         )
 
                         ModPositionField(
@@ -770,35 +711,78 @@ fun CompactModRow(
                                     positionText = ""
                                 }
                             },
-                            enabled = enabled && positionText.toIntOrNull()?.let { it in 1..maxPosition } == true
+                            enabled = enabled && positionText.toIntOrNull()?.let { it in 1..maxPosition } == true,
+                            modifier = Modifier.weight(1f),
+                            horizontalPadding = 6.dp
                         )
                     }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Ml2Buttons.Secondary(
-                            text = stringResource(R.string.btn_update),
-                            onClick = { onUpdateMod(mod) },
-                            enabled = enabled,
-                            modifier = Modifier.weight(1f)
-                        )
-
                         Ml2Buttons.Secondary(
                             text = stringResource(R.string.btn_view_files),
                             onClick = { onViewModFiles(mod.id) },
                             enabled = enabled,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            horizontalPadding = 6.dp
+                        )
+
+                        Ml2Buttons.Secondary(
+                            text = stringResource(R.string.btn_update),
+                            onClick = { onUpdateMod(mod) },
+                            enabled = enabled,
+                            modifier = Modifier.weight(1f),
+                            horizontalPadding = 6.dp
                         )
 
                         Ml2Buttons.Danger(
                             text = stringResource(R.string.btn_delete),
                             onClick = { onDeleteMod(mod) },
                             enabled = enabled,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            horizontalPadding = 6.dp
                         )
                     }
+
+                    Text(
+                        text = mod.modType.toString(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    if (foreignGame != null) {
+                        Text(
+                            text = stringResource(R.string.foreign_game, foreignGame),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+
+                    if (contentIndex != null) {
+                        Text(
+                            text = stringResource(
+                                R.string.content_summary,
+                                contentIndex.dataFiles.size,
+                                contentIndex.gameRootFiles.size,
+                                contentIndex.plugins.size,
+                                contentIndex.optionalModules.size
+                            ),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+
+                        if (contentIndex.hasGameRootFiles) {
+                            Text(
+                                text = stringResource(R.string.contains_game_root_files),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+
+                    ModFlagSummary(flags)
 
                     DetailSection(stringResource(R.string.install_path)) {
                         DetailValue(mod.installPath)
@@ -869,7 +853,7 @@ private fun ModEnabledToggle(
 private fun ModSelectionIndicator(selected: Boolean) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(34.dp)
             .clip(CircleShape)
             .background(
                 if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
@@ -888,7 +872,7 @@ private fun ModSelectionIndicator(selected: Boolean) {
             Text(
                 text = "✓",
                 color = MaterialTheme.colorScheme.onPrimary,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )
         }
