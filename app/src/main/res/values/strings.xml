@@ -51,6 +51,11 @@
     <string name="file_conflicts_winner">Winner</string>
     <string name="file_conflicts_losers">Overwritten by</string>
     <string name="file_conflicts_more">… and %1$d more</string>
+    <string name="mod_search_hint">Search mods</string>
+    <string name="filter_all">All</string>
+    <string name="filter_enabled">Enabled</string>
+    <string name="filter_conflicts">Conflicts</string>
+    <string name="no_matching_mods">No mods match the search or filter.</string>
 
     <!-- Restore game folder -->
     <string name="restore_game_folder_title">Restore Game Folder</string>

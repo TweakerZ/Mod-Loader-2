@@ -20,14 +20,14 @@ item ships in one release.
 | Missing/wrong-size deployed file repair | Implemented | Ordinary deploy detects missing or truncated target files and rewrites them instead of trusting the manifest. |
 | Restore game folder | Implemented | Recovery Tools can remove ML2-managed files, restore pre-existing/manual files, and leave the mod list enabled. |
 | Profile loading animation | Implemented | Profile switching and creation use the startup loading screen without the app logo. |
-| File-level conflict tree | Planned | Per-mod file trees with winner/overwritten-by columns, conflict-only filtering and per-file explanations. |
-| Whole-profile conflict report | Planned | A single view of every shared path, winner and loser, independent of what the next deploy changes. |
+| File-level conflict tree | Partial | Conflict-only filtering and per-mod overlap badges exist. Per-mod file trees with winner/overwritten-by columns are still planned. |
+| Whole-profile conflict report | Implemented | A single dialog lists every shared deployable path with its winning mod and overwritten mods. |
 | Plugin dependency intelligence | Partial | Missing-master warnings and locked official order exist. Load-after rules, cycle detection and one-click LOOT sorting are still planned. |
 | Deploy undo and retry | Planned | Restore repairs the current game folder, but there is no “undo last deploy” snapshot or safe retry from the journal yet. |
 | Deployment cancellation and progress | Planned | Long deploys need per-file progress and a safe cancellation boundary. |
 | External target drift detection | Partial | Missing targets and deploy-time repair exist. Detecting content changed outside ML2 still needs an integrity pass. |
 | Archive/installer parity | Partial | ZIP, 7z, limited RAR5 and FOMOD are supported. Encrypted/multipart RAR, more 7z variants, BSA/BA2 extraction and BAIN are planned. |
-| Mod metadata and search | Planned | Version, author, source URL, category, notes, search, filters and favorites. |
+| Mod metadata and search | Partial | Name/id search plus all/enabled/conflicts filters exist. Version, author, source URL, categories, notes and favorites are planned. |
 | Profile export/import | Planned | Share or back up mod list, order, plugin order and settings together. |
 | Large-list performance | Partial | Parallel scanning and cached hashes exist. Large-list progress, queued operations and batch actions are still planned. |
 

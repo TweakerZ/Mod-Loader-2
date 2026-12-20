@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +48,49 @@ import com.modloader.ui.theme.Ml2Buttons
 import com.modloader.ui.theme.Ml2Colors
 import com.modloader.ui.theme.Ml2Defaults
 
+private enum class ModListFilter {
+    ALL,
+    ENABLED,
+    CONFLICTS
+}
+
+@Composable
+private fun ModListSearchField(
+    value: String,
+    onValueChange: (String) -> Unit
+) {
+    val shape = MaterialTheme.shapes.small
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth().height(48.dp),
+        textStyle = MaterialTheme.typography.bodyMedium.copy(
+            color = MaterialTheme.colorScheme.onSurface
+        ),
+        singleLine = true,
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        decorationBox = { innerTextField ->
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .border(1.dp, Ml2Colors.BorderDim, shape)
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (value.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.mod_search_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                innerTextField()
+            }
+        }
+    )
+}
+
 @Composable
 fun ModsCard(
     mods: List<Mod>,
@@ -67,6 +112,22 @@ fun ModsCard(
     foreignGames: Map<String, String> = emptyMap(),
     enabled: Boolean = true
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(ModListFilter.ALL) }
+
+    val orderedMods = mods.sortedBy { it.priority }
+    val shownMods = orderedMods.filter { mod ->
+        val matchesQuery = query.isBlank() ||
+            mod.name.contains(query, ignoreCase = true) ||
+            mod.id.contains(query, ignoreCase = true)
+        val matchesFilter = when (filter) {
+            ModListFilter.ALL -> true
+            ModListFilter.ENABLED -> mod.enabled
+            ModListFilter.CONFLICTS -> modOverlaps[mod.id]?.isEmpty == false
+        }
+        matchesQuery && matchesFilter
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = Ml2Defaults.panelCardColors(),
@@ -77,6 +138,35 @@ fun ModsCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(stringResource(R.string.mods_title), fontWeight = FontWeight.Bold)
+
+            ModListSearchField(
+                value = query,
+                onValueChange = { query = it }
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ModListFilter.entries.forEach { option ->
+                    FilterChip(
+                        selected = filter == option,
+                        onClick = { filter = option },
+                        label = {
+                            Text(
+                                stringResource(
+                                    when (option) {
+                                        ModListFilter.ALL -> R.string.filter_all
+                                        ModListFilter.ENABLED -> R.string.filter_enabled
+                                        ModListFilter.CONFLICTS -> R.string.filter_conflicts
+                                    }
+                                )
+                            )
+                        },
+                        enabled = enabled
+                    )
+                }
+            }
 
             Ml2Buttons.Secondary(
                 text = stringResource(R.string.btn_open_overwrite),
@@ -114,9 +204,10 @@ fun ModsCard(
 
             if (mods.isEmpty()) {
                 Text(stringResource(R.string.no_mods))
+            } else if (shownMods.isEmpty()) {
+                Text(stringResource(R.string.no_matching_mods))
             } else {
-                val orderedMods = mods.sortedBy { it.priority }
-                orderedMods.forEach { mod ->
+                shownMods.forEach { mod ->
                     CompactModRow(
                         mod = mod,
                         contentIndex = modContentIndexes[mod.id],
