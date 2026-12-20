@@ -170,28 +170,6 @@ fun LootScreen(
             )
         )
 
-        if (sortWarnings.isNotEmpty()) {
-            SuiteCard(containerColor = MaterialTheme.colorScheme.tertiaryContainer) {
-                Text(
-                    text = stringResource(R.string.label_sort_warnings, sortWarnings.size),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                )
-                Text(
-                    text = stringResource(R.string.label_sort_warnings_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                )
-                sortWarnings.forEach { warning ->
-                    Text(
-                        text = "• $warning",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
-                }
-            }
-        }
-
         if (configured) {
             SuiteCard {
                 Text(
@@ -211,6 +189,28 @@ fun LootScreen(
                         label = stringResource(R.string.label_loadorder_count),
                         value = loadorderCount.toString()
                     )
+                }
+            }
+
+            if (sortWarnings.isNotEmpty()) {
+                SuiteCard(containerColor = MaterialTheme.colorScheme.tertiaryContainer) {
+                    Text(
+                        text = stringResource(R.string.label_sort_warnings, sortWarnings.size),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                    Text(
+                        text = stringResource(R.string.label_sort_warnings_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                    sortWarnings.forEach { warning ->
+                        Text(
+                            text = "• $warning",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                    }
                 }
             }
 
