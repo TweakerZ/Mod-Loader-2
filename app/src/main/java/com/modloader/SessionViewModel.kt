@@ -1497,7 +1497,13 @@ internal class SessionViewModel @JvmOverloads constructor(
             appendError = { message, throwable -> operationReporter.appendError(message, throwable) },
             refreshDashboard = dashboardRefreshCoordinator::refresh,
             markDeployed = { profileManagementWorkflow.markActiveProfileDeployed() },
-            showToast = ::notifyToast
+            showToast = ::notifyToast,
+            showDeployPreview = { text ->
+                runOnUiThread {
+                    deployPreviewText = text
+                    showDeployPreviewDialog = true
+                }
+            }
         )
     }
     private val deploymentActionWorkflowController by lazy {
@@ -1506,6 +1512,7 @@ internal class SessionViewModel @JvmOverloads constructor(
             runDeploy = { deploymentExecutionWorkflow.deploy() },
             runForceFullRedeploy = { deploymentExecutionWorkflow.forceFullRedeploy() },
             runRestoreGameFolder = { deploymentExecutionWorkflow.restoreGameFolder() },
+            runPreviewDeploy = { deploymentExecutionWorkflow.previewDeploy() },
             buildDeploymentPlan = { developerDiagnosticsCoordinator.buildDeploymentPlanSummary() }
         )
     }

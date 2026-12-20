@@ -3,6 +3,7 @@ package com.modloader.ui.workflow
 import com.modloader.engine.ModEngine
 import com.modloader.engine.deploy.ScopedDeploymentResult
 import com.modloader.engine.deploy.plan.DeploymentPreflightException
+import com.modloader.engine.deploy.plan.ScopedDeploymentPlan
 import com.modloader.engine.model.GameDeploymentConfig
 
 internal interface DeploymentExecutionEngine {
@@ -11,6 +12,7 @@ internal interface DeploymentExecutionEngine {
     fun getCurrentRootWinningRecordCount(): Int
     fun validateTargetDataPath(path: String): Boolean
     fun deployForGame(gameId: String): ScopedDeploymentResult
+    fun buildDeploymentPlanForGame(gameId: String): ScopedDeploymentPlan
     fun restoreGameFolderForGame(gameId: String): ScopedDeploymentResult
     fun forceFullRedeployForGame(gameId: String): ScopedDeploymentResult
     fun buildFullRedeployPlanDebugSummary(gameId: String): String
@@ -41,6 +43,9 @@ internal class DeploymentExecutionEngineAdapter(
     override fun deployForGame(gameId: String): ScopedDeploymentResult {
         return engine.deployForGame(gameId)
     }
+
+    override fun buildDeploymentPlanForGame(gameId: String): ScopedDeploymentPlan =
+        engine.buildDeploymentPlanForGame(gameId)
 
     override fun restoreGameFolderForGame(gameId: String): ScopedDeploymentResult {
         return engine.restoreGameFolderForGame(gameId)
@@ -75,7 +80,8 @@ internal class DeploymentExecutionWorkflow(
     private val appendError: (String, Throwable?) -> Unit,
     private val refreshDashboard: () -> Unit,
     private val markDeployed: () -> Unit = {},
-    private val showToast: (String) -> Unit = {}
+    private val showToast: (String) -> Unit = {},
+    private val showDeployPreview: (String) -> Unit = {}
 ) {
     fun deploy() {
         runDeploy(standalone = true)
@@ -204,6 +210,34 @@ internal class DeploymentExecutionWorkflow(
 
         refreshDashboard()
         appendLog("----- Deploy Workflow End -----")
+    }
+
+    fun previewDeploy() {
+        if (isOperationInProgress()) {
+            appendLog("Ignoring preview request: operation already in progress.")
+            return
+        }
+
+        try {
+            val engine = createEngine()
+                ?: throw IllegalStateException("Could not create engine for active profile.")
+            val gameId = selectedGameIdProvider()
+            val plan = engine.buildDeploymentPlanForGame(gameId)
+            val text = buildString {
+                appendLine("Deploy Preview")
+                appendLine("No files will be changed.")
+                appendLine()
+                appendLine("Data")
+                appendLine(plan.dataPlan.toDebugSummary(maxOperations = 100))
+                appendLine()
+                appendLine("Game Root")
+                appendLine(plan.rootPlan.toDebugSummary(maxOperations = 100))
+            }
+            showDeployPreview(text)
+        } catch (e: Exception) {
+            appendError("Deploy preview failed: ${e.message}", e)
+            showToast("Deploy preview failed.")
+        }
     }
 
     fun restoreGameFolder() {

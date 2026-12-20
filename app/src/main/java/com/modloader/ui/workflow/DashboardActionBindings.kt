@@ -207,6 +207,12 @@ internal class DashboardActionBindings(
                 state.suppressedAttentionPromptIds =
                     state.suppressedAttentionPromptIds + attentionId
             },
+            onPreviewDeploy = {
+                deploymentActionWorkflowController.previewDeploy()
+            },
+            onCloseDeployPreview = {
+                state.showDeployPreviewDialog = false
+            },
             onRequestRestoreGameFolder = {
                 state.showRestoreGameFolderConfirmDialog = true
             },

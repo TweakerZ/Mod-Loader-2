@@ -127,6 +127,8 @@ data class DashboardUiState(
     val showDeployRecoveryDialog: Boolean = false,
     val showRestoreGameFolderConfirmDialog: Boolean = false,
     val showForceFullRedeployConfirmDialog: Boolean = false,
+    val showDeployPreviewDialog: Boolean = false,
+    val deployPreviewText: String = "",
     val showArchiveFolderSetupDialog: Boolean = false,
     val archiveBrowserState: ArchiveBrowserUiState = ArchiveBrowserUiState(),
     val allFilesAccessRequired: Boolean = false,
@@ -229,6 +231,8 @@ data class DashboardActions(
     val onDismissAttentionForSession: (AppAttentionId) -> Unit = {},
     val onSuppressAttentionPromptForSession: (AppAttentionId) -> Unit = {},
 
+    val onPreviewDeploy: () -> Unit = {},
+    val onCloseDeployPreview: () -> Unit = {},
     val onRequestRestoreGameFolder: () -> Unit = {},
     val onConfirmRestoreGameFolder: () -> Unit = {},
     val onCancelRestoreGameFolder: () -> Unit = {},
@@ -310,6 +314,11 @@ private fun MainDashboardScreen(
                 ),
                 onClick = actions.onInstallMod,
                 enabled = !state.operationInProgress && !state.archiveImportInProgress
+            ),
+            SuiteBarAction(
+                label = stringResource(R.string.btn_preview_deploy),
+                onClick = actions.onPreviewDeploy,
+                enabled = uiEnabled
             ),
             SuiteBarAction(
                 label = stringResource(R.string.btn_view_logs),
@@ -551,7 +560,8 @@ fun ModLoader2Screen(
             state.showOverwriteDialog ||
             state.showDeployRecoveryDialog ||
             state.showRestoreGameFolderConfirmDialog ||
-            state.showForceFullRedeployConfirmDialog
+            state.showForceFullRedeployConfirmDialog ||
+            state.showDeployPreviewDialog
 
     if (!blockingDialogVisible) {
         state.appAttention
@@ -645,6 +655,16 @@ fun ModLoader2Screen(
             onClose = actions.onCloseOverwriteFolder,
             onDeleteEntry = actions.onDeleteOverwriteEntry,
             onDeleteAll = actions.onDeleteAllOverwrite
+        )
+    }
+
+    if (state.showDeployPreviewDialog) {
+        SuiteLogDialog(
+            title = stringResource(R.string.deploy_preview_title),
+            log = state.deployPreviewText,
+            closeLabel = stringResource(R.string.btn_close),
+            onDismiss = actions.onCloseDeployPreview,
+            emptyText = stringResource(R.string.deploy_preview_empty)
         )
     }
 

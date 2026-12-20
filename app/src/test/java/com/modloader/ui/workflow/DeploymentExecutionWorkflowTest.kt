@@ -2,10 +2,13 @@ package com.modloader.ui.workflow
 
 import com.modloader.engine.deploy.DeploymentResult
 import com.modloader.engine.deploy.ScopedDeploymentResult
+import com.modloader.engine.deploy.plan.DeploymentPlan
+import com.modloader.engine.deploy.plan.DeploymentPlanScope
 import com.modloader.engine.deploy.plan.DeploymentPreflightException
 import com.modloader.engine.deploy.plan.DeploymentPreflightIssue
 import com.modloader.engine.deploy.plan.DeploymentPreflightResult
 import com.modloader.engine.deploy.plan.DeploymentPreflightSeverity
+import com.modloader.engine.deploy.plan.ScopedDeploymentPlan
 import com.modloader.engine.model.GameDeploymentConfig
 import java.io.File
 import org.junit.Rule
@@ -36,6 +39,7 @@ class DeploymentExecutionWorkflowTest {
             runDeploy = harness.workflow::deploy,
             runForceFullRedeploy = harness.workflow::forceFullRedeploy,
             runRestoreGameFolder = harness.workflow::restoreGameFolder,
+            runPreviewDeploy = harness.workflow::previewDeploy,
             buildDeploymentPlan = {}
         )
         val changeProfile = { File(directory, "profile").writeText("changed") }
@@ -166,6 +170,36 @@ class DeploymentExecutionWorkflowTest {
     }
 
     @Test
+    fun previewDeployShowsPlanWithoutChangingFiles() {
+        val engine = FakeDeploymentExecutionEngine(config = config())
+        val harness = Harness(engine = engine)
+
+        harness.workflow.previewDeploy()
+
+        assertTrue(harness.begunOperations.isEmpty())
+        assertTrue(harness.finishedOperations.isEmpty())
+        assertTrue(harness.failedOperations.isEmpty())
+        assertEquals(0, harness.saveProfileCount)
+        assertEquals(0, harness.saveConfigCount)
+        assertEquals(0, harness.refreshCount)
+        assertTrue(harness.previewText.contains("Deploy Preview"))
+        assertTrue(harness.previewText.contains("No files will be changed."))
+        assertTrue(harness.previewText.contains("Data"))
+        assertTrue(harness.previewText.contains("Game Root"))
+    }
+
+    @Test
+    fun previewDeployReportsUnavailableEngineWithoutOpeningPreview() {
+        val harness = Harness(engine = null)
+
+        harness.workflow.previewDeploy()
+
+        assertTrue(harness.previewText.isBlank())
+        assertEquals(1, harness.errors.size)
+        assertTrue(harness.errors.single().first.contains("Deploy preview failed"))
+    }
+
+    @Test
     fun restoreGameFolderLogsResultsSyncsPluginsAndFinishes() {
         val engine = FakeDeploymentExecutionEngine(
             config = config(),
@@ -290,6 +324,7 @@ class DeploymentExecutionWorkflowTest {
         harness.workflow.deploy()
         harness.workflow.forceFullRedeploy()
         harness.workflow.restoreGameFolder()
+        harness.workflow.previewDeploy()
 
         assertEquals(0, harness.saveProfileCount)
         assertEquals(0, harness.saveConfigCount)
@@ -301,7 +336,8 @@ class DeploymentExecutionWorkflowTest {
             listOf(
                 "Ignoring deploy request: operation already in progress.",
                 "Ignoring full redeploy request: operation already in progress.",
-                "Ignoring restore request: operation already in progress."
+                "Ignoring restore request: operation already in progress.",
+                "Ignoring preview request: operation already in progress."
             ),
             harness.logs
         )
@@ -336,6 +372,7 @@ class DeploymentExecutionWorkflowTest {
         val failedOperations = attempts.failures
         val logs = mutableListOf<String>()
         val errors = mutableListOf<Pair<String, Throwable?>>()
+        var previewText = ""
 
         val workflow = DeploymentExecutionWorkflow(
             isOperationInProgress = { operationInProgress },
@@ -349,7 +386,8 @@ class DeploymentExecutionWorkflowTest {
             appendError = { message, throwable ->
                 errors += message to throwable
             },
-            refreshDashboard = { refreshCount++ }
+            refreshDashboard = { refreshCount++ },
+            showDeployPreview = { previewText = it }
         )
     }
 
@@ -393,6 +431,13 @@ class DeploymentExecutionWorkflowTest {
             deployThrowable?.let { throw it }
             deployedGameId = gameId
             return deployResult
+        }
+
+        override fun buildDeploymentPlanForGame(gameId: String): ScopedDeploymentPlan {
+            return ScopedDeploymentPlan(
+                dataPlan = DeploymentPlan(DeploymentPlanScope.DATA, emptyList()),
+                rootPlan = DeploymentPlan(DeploymentPlanScope.GAME_ROOT, emptyList())
+            )
         }
 
         override fun restoreGameFolderForGame(gameId: String): ScopedDeploymentResult {

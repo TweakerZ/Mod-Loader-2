@@ -42,6 +42,9 @@
     <string name="force_redeploy_title">Force Full Redeploy</string>
     <string name="force_redeploy_body">This will rewrite every currently managed file for this profile, including restoring each file\'s original folder and file case.\n\nIt will not intentionally delete unmanaged (hand-installed) files, but it can replace files already managed by Mod Loader 2.\n\nThis is not a repair for an interrupted operation. ML2 blocks it while an earlier deployment or installation still needs recovery.</string>
     <string name="btn_run_full_redeploy">Run Full Redeploy</string>
+    <string name="btn_preview_deploy">Preview</string>
+    <string name="deploy_preview_title">Deploy Preview</string>
+    <string name="deploy_preview_empty">Nothing to deploy or remove.</string>
 
     <!-- Restore game folder -->
     <string name="restore_game_folder_title">Restore Game Folder</string>

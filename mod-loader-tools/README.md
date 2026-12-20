@@ -5,14 +5,17 @@ single app with a pill switcher at the top:
 
 | Tab | Tool |
 | --- | --- |
-| Loot | LOOT load-order sorting with libloot (Skyrim LE, Oblivion) |
+| Loot | LOOT load-order sorting with libloot (Skyrim LE, Oblivion, Fallout 3, Fallout: New Vegas) |
 | Body | BodySlide preset mesh builder |
-| Anim | FNIS behavior generation |
-| ReSaver | Skyrim save cleaner |
+| ReSaver | Save cleaner |
+| X-Tools | Winlator engine wrapper for tools such as Nemesis |
 
 Each tool is also shipped as a standalone companion app; this app is the
 combined entry point. It shares the Material You design system vendored at
 `../skyrim-suite-ui`.
+
+Remaining parity work against the original tools is tracked in
+[`docs/parity-roadmap.md`](../docs/parity-roadmap.md).
 
 ## Game selection
 

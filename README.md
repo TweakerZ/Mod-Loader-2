@@ -47,6 +47,11 @@ of the same game.
 - Stores mods, profiles and deployment data in one chosen folder. Choosing a folder that already has ML2 profiles restores them and shows each profile's last deployment.
 - Publishes the current game and folder for Mod Loader Tools to access
 
+## Parity roadmap
+
+The remaining gaps against the original desktop tools, and what this branch has
+already covered, are tracked in [docs/parity-roadmap.md](docs/parity-roadmap.md).
+
 ## Requirements
 
 - Android 11 (API 30) or newer.

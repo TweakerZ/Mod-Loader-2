@@ -5,6 +5,7 @@ internal class DeploymentActionWorkflowController(
     private val runDeploy: () -> Unit,
     private val runForceFullRedeploy: () -> Unit,
     private val runRestoreGameFolder: () -> Unit,
+    private val runPreviewDeploy: () -> Unit,
     private val buildDeploymentPlan: () -> Unit
 ) {
 
@@ -23,6 +24,12 @@ internal class DeploymentActionWorkflowController(
     fun restoreGameFolder() {
         runInBackground {
             runRestoreGameFolder()
+        }
+    }
+
+    fun previewDeploy() {
+        runInBackground {
+            runPreviewDeploy()
         }
     }
 
