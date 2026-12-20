@@ -638,12 +638,17 @@ fun CompactModRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Text(
+                    text = mod.priority.toString().padStart(3, '0'),
+                    fontWeight = FontWeight.Bold
+                )
+
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "${mod.priority.toString().padStart(3, '0')} - ${mod.name}",
+                        text = mod.name,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
