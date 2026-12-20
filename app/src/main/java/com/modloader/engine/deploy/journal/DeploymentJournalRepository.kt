@@ -38,6 +38,45 @@ class DeploymentJournalRepository internal constructor(
         save(record)
     }
 
+    /**
+     * Starts a new journal while preserving any unfinished evidence in
+     * [archiveDir]. Used only by explicit recovery actions (safe retry and
+     * undo); the archived journal is never deleted.
+     */
+    fun saveStartedArchivingUnfinished(
+        record: DeploymentJournalRecord,
+        archiveDir: File,
+        reason: String
+    ): File? {
+        check(record.status == DeploymentJournalStatus.STARTED) { "Expected STARTED journal" }
+        val existing = load()
+        check(existing == null || (existing.profileId == record.profileId && existing.gameId == record.gameId)) {
+            "Refusing to replace deployment journal evidence belonging to another profile/game."
+        }
+        var archived: File? = null
+        if (existing != null && existing.status != DeploymentJournalStatus.COMPLETED) {
+            val existingText = metadataFile.read()
+                ?: throw IllegalStateException("Existing deployment journal could not be read for archival.")
+            check(archiveDir.isDirectory || archiveDir.mkdirs()) {
+                "Could not create deployment journal archive directory: ${archiveDir.absolutePath}"
+            }
+            val safeReason = reason.lowercase()
+                .map { if (it.isLetterOrDigit() || it == '_' || it == '-') it else '_' }
+                .joinToString("")
+                .ifBlank { "recovery" }
+            val base = "deployment_journal_${existing.operationId}_${existing.status.name.lowercase()}_$safeReason"
+            var archiveFile = File(archiveDir, "$base.json")
+            var suffix = 1
+            while (archiveFile.exists()) {
+                archiveFile = File(archiveDir, "${base}_${suffix++}.json")
+            }
+            archiveFile.writeText(existingText)
+            archived = archiveFile
+        }
+        save(record)
+        return archived
+    }
+
     fun markCompleted(
         record: DeploymentJournalRecord,
         resultSummary: DeploymentJournalResultSummary

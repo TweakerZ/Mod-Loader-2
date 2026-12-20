@@ -221,6 +221,44 @@ class ModManagementWorkflowTest {
         assertEquals(listOf("All mods are already disabled."), harness.logs)
     }
 
+    @Test
+    fun setModsEnabledAppliesOnlySelectedIdsAndKeepsOrder() {
+        val engine = FakeModManagementEngine(
+            listOf(
+                mod("first", priority = 3, enabled = false),
+                mod("second", priority = 1, enabled = true),
+                mod("third", priority = 2, enabled = false)
+            )
+        )
+        val harness = WorkflowHarness(engine)
+
+        harness.workflow.setModsEnabled(listOf("first", "third"), true)
+
+        assertEquals(listOf("second", "third", "first"), engine.savedMods.map { it.id })
+        assertEquals(listOf(1, 2, 3), engine.savedMods.map { it.priority })
+        assertTrue(engine.savedMods.first { it.id == "first" }.enabled)
+        assertTrue(engine.savedMods.first { it.id == "second" }.enabled)
+        assertTrue(engine.savedMods.first { it.id == "third" }.enabled)
+        assertEquals(1, engine.syncCount)
+        assertEquals(1, harness.refreshCount)
+        assertTrue(harness.logs.contains("Enabled 2 selected mods."))
+    }
+
+    @Test
+    fun setModsEnabledIgnoresEmptyOrVanishedSelections() {
+        val engine = FakeModManagementEngine(listOf(mod("first", priority = 1)))
+        val harness = WorkflowHarness(engine)
+
+        harness.workflow.setModsEnabled(emptyList(), false)
+        harness.workflow.setModsEnabled(listOf("missing"), false)
+
+        assertTrue(engine.savedMods.isEmpty())
+        assertEquals(0, engine.syncCount)
+        assertEquals(0, harness.refreshCount)
+        assertTrue(harness.logs.contains("No mods were selected for a batch update."))
+        assertEquals("No selected mods are still installed.", harness.errors.single().first)
+    }
+
     private class WorkflowHarness(engine: FakeModManagementEngine) {
         val logs = mutableListOf<String>()
         val errors = mutableListOf<Pair<String, Throwable?>>()

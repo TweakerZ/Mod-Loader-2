@@ -6,7 +6,8 @@ internal class ProfileWorkflowController(
     private val prepareAdditionalProfile: () -> (() -> Unit),
     private val switchActiveProfile: (String) -> Unit,
     private val deleteProfileAction: (String) -> Unit,
-    private val saveDashboardSettings: () -> Unit
+    private val saveDashboardSettings: () -> Unit,
+    private val exportProfileAction: () -> Unit = {}
 ) {
 
     fun completeSetup() {
@@ -33,5 +34,9 @@ internal class ProfileWorkflowController(
         runInBackground {
             saveDashboardSettings()
         }
+    }
+
+    fun exportProfile() {
+        runInBackground { exportProfileAction() }
     }
 }

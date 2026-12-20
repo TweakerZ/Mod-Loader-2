@@ -13,9 +13,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -24,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.modloader.engine.index.ModFileFolderSummary
 import com.modloader.engine.index.ModFilePreview
+import com.modloader.engine.index.ModFilePreviewEntry
 import com.modloader.engine.index.ModFilePreviewStatus
 import com.modloader.ui.theme.Ml2Colors
 import com.skyrimsuite.ui.SuiteCard
@@ -35,6 +41,14 @@ fun ModFilePreviewDialog(
     preview: ModFilePreview,
     onClose: () -> Unit
 ) {
+    var showOnlyConflicts by rememberSaveable { mutableStateOf(false) }
+
+    val fileEntries = preview.entries.filter { entry ->
+        !showOnlyConflicts ||
+            entry.status == ModFilePreviewStatus.OVERWRITTEN ||
+            entry.overwrittenByModNames.isNotEmpty()
+    }
+
     ScaledDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -97,6 +111,45 @@ fun ModFilePreviewDialog(
                 }
 
                 SuiteSectionHeader(
+                    title = "File tree",
+                    subtitle = fileTreeSubtitle(preview, fileEntries.size, showOnlyConflicts)
+                )
+
+                FilterChip(
+                    selected = showOnlyConflicts,
+                    onClick = { showOnlyConflicts = !showOnlyConflicts },
+                    label = { Text("Conflicts only") }
+                )
+
+                if (fileEntries.isEmpty()) {
+                    Text(
+                        text = if (showOnlyConflicts) "No conflicting deployable files." else "No files found.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    fileEntries.groupBy { entry ->
+                        entry.normalizedPath.substringBefore("/").let { top ->
+                            if (entry.normalizedPath.contains("/")) "$top/" else top
+                        }
+                    }.forEach { (folder, entries) ->
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "$folder · ${entries.size}",
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            entries.forEach { entry ->
+                                FilePreviewRow(entry)
+                            }
+                        }
+                    }
+                }
+
+                SuiteSectionHeader(
                     title = "Folders",
                     subtitle = folderSubtitle(preview)
                 )
@@ -130,6 +183,64 @@ private fun folderSubtitle(preview: ModFilePreview): String {
     val folders = if (folderCount == 1) "1 folder" else "$folderCount folders"
     val files = if (fileCount == 1) "1 file" else "$fileCount files"
     return "$folders · $files"
+}
+
+private fun fileTreeSubtitle(
+    preview: ModFilePreview,
+    shown: Int,
+    conflictsOnly: Boolean
+): String {
+    val conflictCount = preview.entries.count { entry ->
+        entry.status == ModFilePreviewStatus.OVERWRITTEN || entry.overwrittenByModNames.isNotEmpty()
+    }
+    return if (conflictsOnly) {
+        "$shown conflicting file(s)"
+    } else {
+        "${preview.entries.size} files · $conflictCount conflict(s)"
+    }
+}
+
+@Composable
+private fun FilePreviewRow(entry: ModFilePreviewEntry) {
+    val detail = when {
+        entry.status == ModFilePreviewStatus.OVERWRITTEN ->
+            "Overwritten by ${entry.winningModName ?: "higher priority mod"}"
+
+        entry.overwrittenByModNames.isNotEmpty() ->
+            "Wins over ${entry.overwrittenByModNames.joinToString(", ")}"
+
+        entry.status == ModFilePreviewStatus.WINNING -> "Winner"
+
+        entry.status == ModFilePreviewStatus.NOT_DEPLOYED -> "Not deployed"
+
+        else -> entry.status.name.lowercase().replace('_', ' ')
+    }
+    val color = when (entry.status) {
+        ModFilePreviewStatus.OVERWRITTEN -> MaterialTheme.colorScheme.error
+        ModFilePreviewStatus.WINNING -> Ml2Colors.Green
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = entry.normalizedPath,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = detail,
+            style = MaterialTheme.typography.bodySmall,
+            color = color,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
 
 @Composable

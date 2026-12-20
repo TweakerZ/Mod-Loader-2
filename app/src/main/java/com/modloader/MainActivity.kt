@@ -36,6 +36,12 @@ class MainActivity : ComponentActivity() {
     /** Mod queued for an in-place update; consumed by [modUpdatePicker]. */
     private var pendingUpdateMod: Mod? = null
 
+    private val profileBundlePicker = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) session.importProfileBundle(uri)
+    }
+
     private val modUpdatePicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -58,7 +64,8 @@ class MainActivity : ComponentActivity() {
                     session::requestSupportReport,
                     ::requestAllFilesAccess,
                     ::openModArchivePicker,
-                    ::openModUpdatePicker
+                    ::openModUpdatePicker,
+                    ::openProfileBundlePicker
                 )
             }
             val state = session.dashboardState()
@@ -147,6 +154,10 @@ class MainActivity : ComponentActivity() {
     private fun openModUpdatePicker(mod: Mod) {
         pendingUpdateMod = mod
         modUpdatePicker.launch(archiveMimeTypes)
+    }
+
+    private fun openProfileBundlePicker() {
+        profileBundlePicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
     }
 
     private val archiveMimeTypes = arrayOf(

@@ -197,6 +197,35 @@ class PluginManagementServiceTest {
         assertEquals(listOf(true, true, true, false), shown.map { it.enabled })
     }
 
+    @Test
+    fun `load-after rules persist and auto-sort respects them`() {
+        val fixture = fixture("autosort")
+        fixture.service.savePlugins(
+            listOf(
+                plugin("early.esp", priority = 1),
+                plugin("late.esp", priority = 2),
+                plugin("base.esm", priority = 3, pluginType = "ESM")
+            )
+        )
+
+        fixture.service.setPluginLoadAfter("early.esp", listOf("late.esp"))
+        assertEquals(
+            listOf("late.esp"),
+            fixture.service.getPluginLoadAfter()["early.esp"]
+        )
+
+        val sorted = fixture.service.autoSortPlugins("unknown_game")
+        assertEquals(
+            listOf("late.esp", "early.esp", "base.esm"),
+            sorted.map { it.pluginName }
+        )
+        assertEquals(listOf(1, 2, 3), sorted.map { it.priority })
+        assertEquals(
+            sorted.map { it.normalizedPath },
+            fixture.service.loadPlugins().map { it.normalizedPath }
+        )
+    }
+
     private fun fixture(name: String): Fixture {
         val root = Files.createTempDirectory("ml2-plugin-service-$name").toFile()
         val stateDir = File(root, "state").apply { mkdirs() }

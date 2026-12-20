@@ -41,6 +41,7 @@ import com.modloader.ui.MainActivityUiState
 import com.modloader.ui.MutableMainActivityUiState
 import com.modloader.ui.updateInstallRecoveryAttention
 import com.modloader.ui.FullscreenPanel
+import com.modloader.engine.profile.ProfileBundleStateWriter
 import com.modloader.engine.profile.ProfileRepositoryFactory
 import com.modloader.engine.profile.StagingProfileScanner
 import java.io.File
@@ -993,6 +994,10 @@ internal class SessionViewModel @JvmOverloads constructor(
             },
             applyEspOrder = { orderedPluginPaths ->
                 pluginManagementWorkflow.applyPluginOrder(orderedPluginPaths)
+            },
+            autoSortPlugins = { pluginManagementWorkflow.autoSortPlugins() },
+            setPluginLoadAfter = { normalizedPath, targets ->
+                pluginManagementWorkflow.setPluginLoadAfter(normalizedPath, targets)
             }
         )
     }
@@ -1136,7 +1141,8 @@ internal class SessionViewModel @JvmOverloads constructor(
                 }
             },
             deleteProfileAction = { profileId -> profileManagementWorkflow.deleteProfile(profileId) },
-            saveDashboardSettings = { profileManagementWorkflow.saveDashboardSettings() }
+            saveDashboardSettings = { profileManagementWorkflow.saveDashboardSettings() },
+            exportProfileAction = { exportActiveProfile() }
         )
     }
     private fun captureFirstSetupInput(): FirstSetupInput = captureOnUiThread {
@@ -1333,6 +1339,16 @@ internal class SessionViewModel @JvmOverloads constructor(
                     profileStoragePaths.deleteProfileStorage(profileId, externalBaseDir)
                 }
             },
+            writeImportedProfileState = { profileId, bundle, sourceModsDir ->
+                val externalBaseDir = dataBaseDir()
+                    ?: throw IllegalStateException("External files directory is unavailable.")
+                ProfileBundleStateWriter(profileStoragePaths).write(
+                    externalBaseDir = externalBaseDir,
+                    profileId = profileId,
+                    bundle = bundle,
+                    sourceModsDir = sourceModsDir
+                )
+            },
             appendLog = { message -> operationReporter.appendLog(message) },
             appendError = { message -> operationReporter.appendError(message) },
             updateLastOperationStatus = { status -> lastOperationStatus = status }
@@ -1387,6 +1403,14 @@ internal class SessionViewModel @JvmOverloads constructor(
                     "Mods updated."
                 ) {
                     modManagementWorkflow.setAllModsEnabled(enabled)
+                }
+            },
+            onSetModsEnabled = { modIds, enabled ->
+                runTrackedOperation(
+                    if (enabled) "Enabling selected mods…" else "Disabling selected mods…",
+                    "Mods updated."
+                ) {
+                    modManagementWorkflow.setModsEnabled(modIds, enabled)
                 }
             },
             onRequestDeleteMod = { mod -> showDeleteConfirmDialog(mod) },
@@ -1509,7 +1533,21 @@ internal class SessionViewModel @JvmOverloads constructor(
                     deployPreviewLoading = false
                     deployPreviewStatusText = ""
                 }
-            }
+            },
+            updateDeploymentProgress = { text ->
+                runOnUiThread { deploymentProgressText = text }
+            },
+            updateDeploymentCanCancel = { canCancel ->
+                runOnUiThread { deploymentCanCancel = canCancel }
+            },
+            showDeploymentDrift = { text ->
+                runOnUiThread {
+                    deploymentDriftText = text
+                    showDeploymentDriftDialog = true
+                }
+            },
+            beginSimpleOperation = { message -> operationReporter.beginOperation(message) },
+            finishSimpleOperation = { message -> operationReporter.finishOperation(message) }
         )
     }
     private val deploymentActionWorkflowController by lazy {
@@ -1519,7 +1557,11 @@ internal class SessionViewModel @JvmOverloads constructor(
             runForceFullRedeploy = { deploymentExecutionWorkflow.forceFullRedeploy() },
             runRestoreGameFolder = { deploymentExecutionWorkflow.restoreGameFolder() },
             runPreviewDeploy = { deploymentExecutionWorkflow.previewDeploy() },
-            buildDeploymentPlan = { developerDiagnosticsCoordinator.buildDeploymentPlanSummary() }
+            buildDeploymentPlan = { developerDiagnosticsCoordinator.buildDeploymentPlanSummary() },
+            runRetryDeploy = { deploymentExecutionWorkflow.retryDeploy() },
+            runUndoLastDeployment = { deploymentExecutionWorkflow.undoLastDeployment() },
+            runCheckExternalDrift = { deploymentExecutionWorkflow.checkExternalDrift() },
+            cancelActiveDeployment = { deploymentExecutionWorkflow.cancelActiveDeployment() }
         )
     }
     private val deployRecoveryWorkflow by lazy {
@@ -2037,7 +2079,8 @@ internal class SessionViewModel @JvmOverloads constructor(
         shareLogs: () -> Unit,
         requestAllFilesAccess: () -> Unit,
         pickModArchives: () -> Unit = {},
-        onUpdateMod: (Mod) -> Unit = {}
+        onUpdateMod: (Mod) -> Unit = {},
+        pickProfileBundle: () -> Unit = {}
     ): DashboardActions =
         DashboardActionBindings(
             state = this,
@@ -2071,8 +2114,11 @@ internal class SessionViewModel @JvmOverloads constructor(
             onMovePendingPluginUp = { movePendingEspPluginUp(it) },
             onMovePendingPluginDown = { movePendingEspPluginDown(it) },
             onSaveEspOrder = { savePendingEspOrder() },
+            onAutoSortPlugins = pluginActionWorkflowController::autoSortPlugins,
+            onSetPluginLoadAfter = pluginActionWorkflowController::setPluginLoadAfter,
             dismissStagingFolderSetup = ::dismissStagingFolderSetup,
             onUpdateMod = onUpdateMod,
+            pickProfileBundle = pickProfileBundle,
         ).build(
             shareLogs = shareLogs,
             requestAllFilesAccess = requestAllFilesAccess,
@@ -2218,6 +2264,62 @@ internal class SessionViewModel @JvmOverloads constructor(
     }
 
     fun consumeSettingsRequest() { settingsRequested = false }
+
+    fun exportActiveProfile() {
+        var context: Pair<String?, GameConfigurationInput>? = null
+        runSessionOperation(
+            refreshArchives = false,
+            preserveHealthEvidence = true,
+            prepare = {
+                context = captureProfileContext()
+                true
+            }
+        ) {
+            runTrackedOperation("Exporting profile...", "Profile exported.") {
+                val text = profileManagementWorkflow.exportProfileBundle()
+                val directory = File(applicationContext.cacheDir, "support-reports")
+                check(directory.isDirectory || directory.mkdirs()) {
+                    "Could not create export cache directory."
+                }
+                val file = File.createTempFile("ml2-profile-", ".json", directory)
+                try {
+                    file.writeText(text)
+                    val published = captureOnUiThread {
+                        if (context == captureProfileContext()) {
+                            pendingSupportReportContext = context
+                            pendingSupportReportFile = file
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    if (!published) file.delete()
+                } catch (failure: Throwable) {
+                    file.delete()
+                    throw failure
+                }
+            }
+        }
+    }
+
+    fun importProfileBundle(uri: Uri) {
+        runSessionOperation(
+            requireNoPendingInstaller = true,
+            task = {
+                val text = applicationContext.contentResolver.openInputStream(uri)
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+                    ?: throw IllegalStateException("Could not read the selected profile bundle.")
+                val sourceModsDir = captureOnUiThread {
+                    File(profileStoragePaths.getProfileInternalDir(), "mods")
+                }
+                withProfileLoading("Importing profile...") {
+                    profileManagementWorkflow.importProfileBundle(text, sourceModsDir)
+                }
+            }
+        )
+    }
+
     fun requestSupportReport() {
         var context: Pair<String?, GameConfigurationInput>? = null
         runSessionOperation(

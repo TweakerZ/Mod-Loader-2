@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,9 @@ private enum class ModListFilter {
     ENABLED,
     CONFLICTS
 }
+
+/** Rows composed eagerly per page; later pages are added on demand. */
+private const val MOD_RENDER_PAGE = 60
 
 @Composable
 private fun ModListSearchField(
@@ -113,11 +117,19 @@ fun ModsCard(
     onOpenOverwriteFolder: () -> Unit,
     onDisableAllMods: () -> Unit,
     onEnableAllMods: () -> Unit,
+    onSetModsEnabled: (List<String>, Boolean) -> Unit = { _, _ -> },
     foreignGames: Map<String, String> = emptyMap(),
     enabled: Boolean = true
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(ModListFilter.ALL) }
+    var visibleLimit by rememberSaveable { mutableStateOf(MOD_RENDER_PAGE) }
+    var batchMode by rememberSaveable { mutableStateOf(false) }
+    var selectedModIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+
+    LaunchedEffect(query, filter) {
+        visibleLimit = MOD_RENDER_PAGE
+    }
 
     val orderedMods = mods.sortedBy { it.priority }
     val shownMods = orderedMods.filter { mod ->
@@ -131,6 +143,7 @@ fun ModsCard(
         }
         matchesQuery && matchesFilter
     }
+    val visibleMods = shownMods.take(visibleLimit)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -168,6 +181,70 @@ fun ModsCard(
                             )
                         },
                         enabled = enabled
+                    )
+                }
+            }
+
+            Ml2Buttons.Secondary(
+                text = stringResource(
+                    if (batchMode) R.string.btn_batch_done else R.string.btn_batch_select
+                ),
+                onClick = {
+                    batchMode = !batchMode
+                    if (!batchMode) selectedModIds = emptySet()
+                },
+                enabled = enabled && mods.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (batchMode) {
+                Text(
+                    text = stringResource(
+                        R.string.batch_selection_count,
+                        selectedModIds.size,
+                        shownMods.size
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Ml2Buttons.Secondary(
+                        text = stringResource(R.string.btn_select_shown),
+                        onClick = {
+                            selectedModIds = selectedModIds + shownMods.map { it.id }
+                        },
+                        enabled = enabled && shownMods.isNotEmpty(),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Ml2Buttons.Secondary(
+                        text = stringResource(R.string.btn_clear_selection),
+                        onClick = { selectedModIds = emptySet() },
+                        enabled = enabled && selectedModIds.isNotEmpty(),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Ml2Buttons.Secondary(
+                        text = stringResource(R.string.btn_disable_selected),
+                        onClick = {
+                            onSetModsEnabled(selectedModIds.toList(), false)
+                        },
+                        enabled = enabled && selectedModIds.isNotEmpty(),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Ml2Buttons.Secondary(
+                        text = stringResource(R.string.btn_enable_selected),
+                        onClick = {
+                            onSetModsEnabled(selectedModIds.toList(), true)
+                        },
+                        enabled = enabled && selectedModIds.isNotEmpty(),
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -211,7 +288,7 @@ fun ModsCard(
             } else if (shownMods.isEmpty()) {
                 Text(stringResource(R.string.no_matching_mods))
             } else {
-                shownMods.forEach { mod ->
+                visibleMods.forEach { mod ->
                     CompactModRow(
                         mod = mod,
                         contentIndex = modContentIndexes[mod.id],
@@ -219,6 +296,15 @@ fun ModsCard(
                         overlap = modOverlaps[mod.id] ?: ModOverlapSummary(),
                         maxPosition = orderedMods.size,
                         foreignGame = foreignGames[mod.id],
+                        batchSelection = batchMode,
+                        selected = mod.id in selectedModIds,
+                        onSelectionChange = { checked ->
+                            selectedModIds = if (checked) {
+                                selectedModIds + mod.id
+                            } else {
+                                selectedModIds - mod.id
+                            }
+                        },
                         onToggleMod = onToggleMod,
                         onMoveModUp = onMoveModUp,
                         onMoveModDown = onMoveModDown,
@@ -227,6 +313,24 @@ fun ModsCard(
                         onViewModFiles = onViewModFiles,
                         onUpdateMod = onUpdateMod,
                         enabled = enabled
+                    )
+                }
+
+                Text(
+                    text = stringResource(
+                        R.string.mods_showing_count,
+                        visibleMods.size,
+                        shownMods.size
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (visibleMods.size < shownMods.size) {
+                    Ml2Buttons.Secondary(
+                        text = stringResource(R.string.btn_show_more_mods),
+                        onClick = { visibleLimit += MOD_RENDER_PAGE },
+                        enabled = enabled,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -484,6 +588,9 @@ fun CompactModRow(
     overlap: ModOverlapSummary = ModOverlapSummary(),
     maxPosition: Int,
     foreignGame: String? = null,
+    batchSelection: Boolean = false,
+    selected: Boolean = false,
+    onSelectionChange: (Boolean) -> Unit = {},
     onToggleMod: (String) -> Unit,
     onMoveModUp: (String) -> Unit,
     onMoveModDown: (String) -> Unit,
@@ -512,6 +619,14 @@ fun CompactModRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (batchSelection) {
+                    Checkbox(
+                        checked = selected,
+                        onCheckedChange = onSelectionChange,
+                        enabled = enabled
+                    )
+                }
+
                 Checkbox(
                     checked = mod.enabled,
                     onCheckedChange = { onToggleMod(mod.id) },

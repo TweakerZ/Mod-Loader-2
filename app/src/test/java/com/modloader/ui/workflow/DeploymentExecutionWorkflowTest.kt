@@ -1,5 +1,9 @@
 package com.modloader.ui.workflow
 
+import com.modloader.engine.deploy.DeploymentCancelledException
+import com.modloader.engine.deploy.DeploymentDriftItem
+import com.modloader.engine.deploy.DeploymentDriftKind
+import com.modloader.engine.deploy.DeploymentDriftReport
 import com.modloader.engine.deploy.DeploymentResult
 import com.modloader.engine.deploy.ScopedDeploymentResult
 import com.modloader.engine.deploy.plan.DeploymentPlan
@@ -359,6 +363,96 @@ class DeploymentExecutionWorkflowTest {
         assertEquals(3, harness.attempts.records.count { it.outcome != null })
     }
 
+    @Test
+    fun retryDeployRunsThroughProgressAndRecoveryLogging() {
+        val engine = FakeDeploymentExecutionEngine(
+            config = config(),
+            retryResult = scopedResult()
+        )
+        val harness = Harness(engine = engine)
+
+        harness.workflow.retryDeploy()
+
+        assertEquals("skyrim_le", engine.retriedGameId)
+        assertEquals(listOf("Retrying deploy..."), harness.begunOperations)
+        assertEquals(listOf("Retry deploy succeeded."), harness.finishedOperations)
+        assertTrue(harness.failedOperations.isEmpty())
+        assertEquals(1, engine.syncPluginsCount)
+        assertEquals(1, harness.refreshCount)
+        assertTrue(harness.logs.contains("----- Safe Retry Deploy Start -----"))
+        assertTrue(harness.logs.contains("Combined retry result:"))
+        assertTrue(harness.logs.contains("RESULT: PASS"))
+        assertEquals("----- Safe Retry Deploy End -----", harness.logs.last())
+    }
+
+    @Test
+    fun undoLastDeploymentLogsRestoredState() {
+        val engine = FakeDeploymentExecutionEngine(
+            config = config(),
+            undoResult = scopedResult()
+        )
+        val harness = Harness(engine = engine)
+
+        harness.workflow.undoLastDeployment()
+
+        assertEquals("skyrim_le", engine.undoneGameId)
+        assertEquals(listOf("Undoing last deployment..."), harness.begunOperations)
+        assertEquals(listOf("Last deployment undone."), harness.finishedOperations)
+        assertTrue(harness.failedOperations.isEmpty())
+        assertEquals(1, engine.syncPluginsCount)
+        assertTrue(harness.logs.contains("----- Undo Last Deployment Start -----"))
+        assertTrue(harness.logs.contains("Combined undo result:"))
+        assertEquals("----- Undo Last Deployment End -----", harness.logs.last())
+    }
+
+    @Test
+    fun checkExternalDriftShowsReadOnlyReport() {
+        val engine = FakeDeploymentExecutionEngine(
+            config = config(),
+            driftReport = DeploymentDriftReport(
+                gameId = "skyrim_le",
+                checkedAtEpochMillis = 123L,
+                checkedCount = 1,
+                items = listOf(
+                    DeploymentDriftItem(
+                        targetLabel = "Data",
+                        normalizedPath = "a.txt",
+                        deployPath = "a.txt",
+                        kind = DeploymentDriftKind.MODIFIED,
+                        expectedHash = "a".repeat(64),
+                        actualHash = "b".repeat(64),
+                        message = "changed"
+                    )
+                )
+            )
+        )
+        val harness = Harness(engine = engine)
+
+        harness.workflow.checkExternalDrift()
+
+        assertEquals(listOf("Checking deployed files for drift..."), harness.simpleBegun)
+        assertTrue(harness.simpleFinished.single().contains("1 changed file"))
+        assertTrue(harness.driftText.contains("Drifted files: 1"))
+        assertTrue(harness.logs.contains("----- External Drift Check -----"))
+        assertTrue(harness.logs.any { it.contains("[MODIFIED] Data: a.txt") })
+    }
+
+    @Test
+    fun cancelledDeployMarksAttemptCancelledAndKeepsProgressClean() {
+        val engine = FakeDeploymentExecutionEngine(
+            config = config(),
+            deployThrowable = DeploymentCancelledException(1, 3)
+        )
+        val harness = Harness(engine = engine)
+
+        harness.workflow.deploy()
+
+        assertEquals(listOf("Deploy cancelled."), harness.cancelledOperations)
+        assertTrue(harness.failedOperations.isEmpty())
+        assertTrue(harness.logs.contains("Deploy cancelled after 1 of 3 operations."))
+        assertTrue(harness.logs.contains("RESULT: CANCELLED"))
+    }
+
     private class Harness(
         private val engine: DeploymentExecutionEngine?,
         private val operationInProgress: Boolean = false
@@ -370,8 +464,13 @@ class DeploymentExecutionWorkflowTest {
         val begunOperations = attempts.beginMessages
         val finishedOperations = attempts.finishMessages
         val failedOperations = attempts.failures
+        val cancelledOperations = attempts.cancelMessages
         val logs = mutableListOf<String>()
         val errors = mutableListOf<Pair<String, Throwable?>>()
+        val simpleBegun = mutableListOf<String>()
+        val simpleFinished = mutableListOf<String>()
+        val progressUpdates = mutableListOf<String>()
+        var driftText = ""
         var previewText = ""
 
         val workflow = DeploymentExecutionWorkflow(
@@ -387,7 +486,11 @@ class DeploymentExecutionWorkflowTest {
                 errors += message to throwable
             },
             refreshDashboard = { refreshCount++ },
-            showDeployPreview = { previewText = it }
+            showDeployPreview = { previewText = it },
+            updateDeploymentProgress = { progressUpdates += it },
+            showDeploymentDrift = { driftText = it },
+            beginSimpleOperation = { simpleBegun += it },
+            finishSimpleOperation = { simpleFinished += it }
         )
     }
 
@@ -403,9 +506,17 @@ class DeploymentExecutionWorkflowTest {
         private val fullRedeployThrowable: Throwable? = null,
         private val fullRedeployPlanSummary: String = "plan summary",
         private val journalSummary: String = "journal line one\njournal line two",
+        private val retryResult: ScopedDeploymentResult = scopedResult(),
+        private val undoResult: ScopedDeploymentResult = scopedResult(),
+        private val retryThrowable: Throwable? = null,
+        private val undoThrowable: Throwable? = null,
+        private val driftReport: DeploymentDriftReport =
+            DeploymentDriftReport("skyrim_le", 0L, 0, emptyList()),
         private val beforeDeploy: () -> Unit = {}
     ) : DeploymentExecutionEngine {
         var deployedGameId: String? = null
+        var retriedGameId: String? = null
+        var undoneGameId: String? = null
         var restoredGameId: String? = null
         var fullRedeployedGameId: String? = null
         var syncPluginsCount = 0
@@ -459,6 +570,29 @@ class DeploymentExecutionWorkflowTest {
         override fun getDeploymentJournalDebugSummary(gameId: String): String {
             return journalSummary
         }
+
+        override fun retryDeployForGame(
+            gameId: String,
+            cancellation: () -> Boolean,
+            onProgress: (com.modloader.engine.deploy.DeploymentProgress) -> Unit
+        ): ScopedDeploymentResult {
+            retryThrowable?.let { throw it }
+            retriedGameId = gameId
+            onProgress(com.modloader.engine.deploy.DeploymentProgress("Retrying", 1, 2, "a.txt"))
+            return retryResult
+        }
+
+        override fun undoLastDeploymentForGame(
+            gameId: String,
+            cancellation: () -> Boolean,
+            onProgress: (com.modloader.engine.deploy.DeploymentProgress) -> Unit
+        ): ScopedDeploymentResult {
+            undoThrowable?.let { throw it }
+            undoneGameId = gameId
+            return undoResult
+        }
+
+        override fun detectExternalDriftForGame(gameId: String): DeploymentDriftReport = driftReport
 
         override fun syncPlugins() {
             syncPluginsCount++

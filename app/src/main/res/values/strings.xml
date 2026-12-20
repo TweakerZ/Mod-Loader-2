@@ -72,6 +72,15 @@
     <string name="btn_open_overwrite">Open Overwrite Folder</string>
     <string name="btn_disable_all">Disable All</string>
     <string name="btn_enable_all">Enable All</string>
+    <string name="btn_batch_select">Select Multiple</string>
+    <string name="btn_batch_done">Done Selecting</string>
+    <string name="btn_select_shown">Select All Shown</string>
+    <string name="btn_clear_selection">Clear Selection</string>
+    <string name="btn_enable_selected">Enable Selected</string>
+    <string name="btn_disable_selected">Disable Selected</string>
+    <string name="batch_selection_count">%1$d selected of %2$d shown</string>
+    <string name="mods_showing_count">Showing %1$d of %2$d mods</string>
+    <string name="btn_show_more_mods">Show More Mods</string>
     <string name="no_mods">No installed mods found.</string>
     <string name="mod_contents">Mod Contents</string>
 
@@ -131,6 +140,17 @@
     <string name="missing_master_one">Missing master: %1$s</string>
     <string name="missing_masters">Missing masters: %1$s</string>
     <string name="masters">Masters</string>
+    <string name="load_after">Load after</string>
+    <string name="load_after_none">None</string>
+    <string name="btn_auto_sort_plugins">Auto-sort plugins</string>
+    <string name="btn_edit_load_after">Edit load-after</string>
+    <string name="plugin_dependency_issues">Plugin dependency issues</string>
+    <string name="plugin_dependency_ok">No plugin dependency issues detected.</string>
+    <string name="plugin_load_after_title">Load-after rules for %1$s</string>
+    <string name="plugin_load_after_hint">Comma-separated plugin filenames that this plugin must load after.</string>
+    <string name="plugin_load_after_label">Load after plugins</string>
+    <string name="dialog_save">Save</string>
+    <string name="dialog_cancel">Cancel</string>
     <string name="missing">Missing</string>
 
     <!-- Status cards -->
@@ -157,4 +177,14 @@
     <string name="startup_checking_recovery">Checking recovery…</string>
     <string name="startup_syncing_plugins">Syncing plugins…</string>
     <string name="startup_indexing_mods">Indexing mods…</string>
+
+    <!-- Deployment recovery: retry, undo, drift, cancellation -->
+    <string name="btn_retry_deploy">Retry Deploy</string>
+    <string name="btn_undo_last_deploy">Undo Last Deploy</string>
+    <string name="retry_deploy_title">Retry failed deploy</string>
+    <string name="retry_deploy_body">Retry archives the unfinished deploy journal, rewrites every file that is currently winning in your mod list, and completes a fresh deployment. Use this after a failed, interrupted, or cancelled deploy.</string>
+    <string name="undo_last_deploy_title">Undo last deploy</string>
+    <string name="undo_last_deploy_body">Undo reapplies the deployment state recorded before your most recent deploy-like operation. This can restore removed files or previous versions of updated files.</string>
+    <string name="drift_title">External deployment drift</string>
+    <string name="drift_empty">No external drift was checked.</string>
 </resources>

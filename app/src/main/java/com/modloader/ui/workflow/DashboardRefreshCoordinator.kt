@@ -85,6 +85,8 @@ internal class DashboardRefreshCoordinator(
         state.pluginMasters = result.pluginMasters
         state.pluginMissingMasters = result.pluginMissingMasters
         state.modForeignGames = result.modForeignGames
+        state.pluginLoadAfter = result.pluginLoadAfter
+        state.pluginDependencyReport = result.pluginDependencyReport
     }
 
     private fun publish(result: DashboardRefreshResult) {
@@ -105,6 +107,8 @@ internal class DashboardRefreshCoordinator(
         state.pluginMasters = result.pluginMasters
         state.pluginMissingMasters = result.pluginMissingMasters
         state.modForeignGames = result.modForeignGames
+        state.pluginLoadAfter = result.pluginLoadAfter
+        state.pluginDependencyReport = result.pluginDependencyReport
         appendLog("Dashboard refreshed.")
     }
 

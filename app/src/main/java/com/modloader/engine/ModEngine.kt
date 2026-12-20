@@ -15,6 +15,8 @@ import com.modloader.engine.deploy.health.DeploymentHealthProjector
 import com.modloader.engine.deploy.health.DeploymentIntegrityEvidence
 import com.modloader.engine.integrity.ManagedContentIntegrity
 import com.modloader.engine.integrity.ManagedIntegrityReport
+import com.modloader.engine.deploy.DeploymentDriftReport
+import com.modloader.engine.deploy.DeploymentProgress
 import com.modloader.engine.deploy.ScopedDeploymentResult
 import com.modloader.engine.deploy.plan.DeploymentPreflightResult
 import com.modloader.engine.deploy.plan.ScopedDeploymentPlan
@@ -229,17 +231,54 @@ class ModEngine(
         return collisions.toList()
     }
 
-    fun deployForGame(gameId: String): ScopedDeploymentResult {
+    fun deployForGame(
+        gameId: String,
+        cancellation: () -> Boolean = { false },
+        onProgress: (DeploymentProgress) -> Unit = {}
+    ): ScopedDeploymentResult {
         requireNoPendingInstallRecovery()
-        return deploymentService.deployForGame(gameId)
+        return deploymentService.deployForGame(gameId, cancellation, onProgress)
     }
-    fun restoreGameFolderForGame(gameId: String): ScopedDeploymentResult =
-        deploymentService.restoreGameFolderForGame(gameId)
 
-    fun forceFullRedeployForGame(gameId: String): ScopedDeploymentResult {
+    fun retryDeployForGame(
+        gameId: String,
+        cancellation: () -> Boolean = { false },
+        onProgress: (DeploymentProgress) -> Unit = {}
+    ): ScopedDeploymentResult {
         requireNoPendingInstallRecovery()
-        return deploymentService.forceFullRedeployForGame(gameId)
+        return deploymentService.retryDeployForGame(gameId, cancellation, onProgress)
     }
+
+    fun undoLastDeploymentForGame(
+        gameId: String,
+        cancellation: () -> Boolean = { false },
+        onProgress: (DeploymentProgress) -> Unit = {}
+    ): ScopedDeploymentResult {
+        requireNoPendingInstallRecovery()
+        return deploymentService.undoLastDeploymentForGame(gameId, cancellation, onProgress)
+    }
+
+    fun restoreGameFolderForGame(
+        gameId: String,
+        cancellation: () -> Boolean = { false },
+        onProgress: (DeploymentProgress) -> Unit = {}
+    ): ScopedDeploymentResult =
+        deploymentService.restoreGameFolderForGame(gameId, cancellation, onProgress)
+
+    fun forceFullRedeployForGame(
+        gameId: String,
+        cancellation: () -> Boolean = { false },
+        onProgress: (DeploymentProgress) -> Unit = {}
+    ): ScopedDeploymentResult {
+        requireNoPendingInstallRecovery()
+        return deploymentService.forceFullRedeployForGame(gameId, cancellation, onProgress)
+    }
+
+    fun detectExternalDriftForGame(gameId: String): DeploymentDriftReport =
+        deploymentService.detectExternalDriftForGame(gameId)
+
+    fun getDeploymentUndoDebugSummary(gameId: String): String =
+        deploymentService.getDeploymentUndoDebugSummary(gameId)
     private fun requireNoPendingInstallRecovery() {
         check(modLibraryService.inspectInstallRecovery().isEmpty()) {
             "Unresolved or unavailable install transaction evidence blocks deployment. Review is not repair."
@@ -380,6 +419,12 @@ class ModEngine(
         modLibraryService.applyModPriorityOrder(orderedModIds)
     fun applyPluginPriorityOrder(orderedPluginPaths: List<String>) =
         pluginManagementService.applyPluginPriorityOrder(orderedPluginPaths)
+    fun getPluginLoadAfter(): Map<String, List<String>> =
+        pluginManagementService.getPluginLoadAfter()
+    fun setPluginLoadAfter(normalizedPath: String, targets: List<String>): Map<String, List<String>> =
+        pluginManagementService.setPluginLoadAfter(normalizedPath, targets)
+    fun autoSortPlugins(gameId: String): List<PluginEntry> =
+        pluginManagementService.autoSortPlugins(gameId)
     fun scanOverwriteFiles(gameId: String): OverwriteScanResult =
         modInspectionService.scanOverwriteFiles(gameId)
     fun deleteOverwriteFiles(gameId: String, paths: Collection<String>): OverwriteDeleteResult =

@@ -6,7 +6,11 @@ internal class DeploymentActionWorkflowController(
     private val runForceFullRedeploy: () -> Unit,
     private val runRestoreGameFolder: () -> Unit,
     private val runPreviewDeploy: () -> Unit,
-    private val buildDeploymentPlan: () -> Unit
+    private val buildDeploymentPlan: () -> Unit,
+    private val runRetryDeploy: () -> Unit = {},
+    private val runUndoLastDeployment: () -> Unit = {},
+    private val runCheckExternalDrift: () -> Unit = {},
+    private val cancelActiveDeployment: () -> Unit = {}
 ) {
 
     fun deploy() {
@@ -37,5 +41,22 @@ internal class DeploymentActionWorkflowController(
         runInBackground {
             buildDeploymentPlan()
         }
+    }
+
+    fun retryDeploy() {
+        runInBackground { runRetryDeploy() }
+    }
+
+    fun undoLastDeployment() {
+        runInBackground { runUndoLastDeployment() }
+    }
+
+    fun checkExternalDrift() {
+        runInBackground { runCheckExternalDrift() }
+    }
+
+    /** Cancellation must be requested immediately, not queued behind the job. */
+    fun cancelDeployment() {
+        cancelActiveDeployment()
     }
 }

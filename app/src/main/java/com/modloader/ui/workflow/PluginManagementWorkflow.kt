@@ -12,6 +12,9 @@ internal interface PluginManagementEngine {
     fun saveCurrentPlugins(plugins: List<PluginEntry>)
     fun applyPluginPriorityOrder(orderedPluginPaths: List<String>)
     fun applySavedPluginConfiguration(gameId: String): PluginApplicationResult
+    fun getPluginLoadAfter(): Map<String, List<String>> = emptyMap()
+    fun setPluginLoadAfter(normalizedPath: String, targets: List<String>): Map<String, List<String>> = getPluginLoadAfter()
+    fun autoSortPlugins(gameId: String): List<PluginEntry> = getCurrentPlugins()
     fun syncPlugins()
 }
 
@@ -38,6 +41,15 @@ internal class PluginManagementEngineAdapter(
     override fun applySavedPluginConfiguration(gameId: String): PluginApplicationResult {
         return engine.applySavedPluginConfiguration(gameId)
     }
+
+    override fun getPluginLoadAfter(): Map<String, List<String>> = engine.getPluginLoadAfter()
+
+    override fun setPluginLoadAfter(
+        normalizedPath: String,
+        targets: List<String>
+    ): Map<String, List<String>> = engine.setPluginLoadAfter(normalizedPath, targets)
+
+    override fun autoSortPlugins(gameId: String): List<PluginEntry> = engine.autoSortPlugins(gameId)
 
     override fun syncPlugins() {
         syncPlugins.invoke()
@@ -128,6 +140,37 @@ internal class PluginManagementWorkflow(
             refreshDashboard()
         } catch (e: Exception) {
             appendError("Could not apply dragged plugin order: ${e.message}", e)
+        }
+    }
+
+    fun autoSortPlugins() {
+        val engine = createEngine() ?: return
+        try {
+            val gameId = selectedGameIdProvider()
+            val sorted = engine.autoSortPlugins(gameId)
+            appendLog("Auto-sorted ${sorted.size} plugins using masters and load-after rules.")
+            updateLastOperationStatus("Plugins auto-sorted.")
+            refreshDashboard()
+        } catch (e: Exception) {
+            appendError("Could not auto-sort plugins: ${e.message}", e)
+            updateLastOperationStatus("Plugin auto-sort failed.")
+        }
+    }
+
+    fun setPluginLoadAfter(normalizedPath: String, targets: List<String>) {
+        val engine = createEngine() ?: return
+        try {
+            val updated = engine.setPluginLoadAfter(normalizedPath, targets)
+            val values = updated[normalizedPath].orEmpty()
+            appendLog(
+                if (values.isEmpty()) "Cleared load-after rules for $normalizedPath."
+                else "Set load-after for $normalizedPath: ${values.joinToString(", ")}"
+            )
+            updateLastOperationStatus("Plugin load-after rules updated.")
+            refreshDashboard()
+        } catch (e: Exception) {
+            appendError("Could not save plugin load-after rules: ${e.message}", e)
+            updateLastOperationStatus("Plugin load-after update failed.")
         }
     }
 

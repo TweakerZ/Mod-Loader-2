@@ -26,6 +26,16 @@ enum class ArchiveFormat(
         expectedExtensions = setOf("rar"),
         metadataLabel = "rar",
         diagnosticLabel = "rar5"
+    ),
+    BSA(
+        expectedExtensions = setOf("bsa"),
+        metadataLabel = "bsa",
+        diagnosticLabel = "bsa"
+    ),
+    BA2(
+        expectedExtensions = setOf("ba2"),
+        metadataLabel = "ba2",
+        diagnosticLabel = "ba2"
     )
 }
 

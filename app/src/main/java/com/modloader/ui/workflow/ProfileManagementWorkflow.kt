@@ -6,7 +6,14 @@ import com.modloader.engine.model.AppSetupState
 import com.modloader.engine.model.GameProfile
 import com.modloader.engine.model.Mod
 import com.modloader.engine.model.PluginEntry
+import com.modloader.engine.profile.ProfileBundle
+import com.modloader.engine.profile.ProfileBundleCodec
+import com.modloader.engine.profile.ProfileBundleMod
+import com.modloader.engine.profile.ProfileBundlePlugin
+import com.modloader.engine.profile.ProfileBundleSettings
+import com.modloader.engine.profile.ProfileImportStateResult
 import com.modloader.engine.profile.ProfileRepository
+import java.io.File
 
 internal data class FirstSetupInput(
     val profileNameText: String,
@@ -39,6 +46,7 @@ internal interface ProfileSwitchEngine {
     fun saveCurrentPlugins(plugins: List<PluginEntry>)
     fun syncPlugins()
     fun deployForGame(gameId: String): ScopedDeploymentResult
+    fun getPluginLoadAfter(): Map<String, List<String>> = emptyMap()
 }
 
 internal class ProfileSwitchEngineAdapter(
@@ -64,6 +72,8 @@ internal class ProfileSwitchEngineAdapter(
     override fun deployForGame(gameId: String): ScopedDeploymentResult {
         return engine.deployForGame(gameId)
     }
+
+    override fun getPluginLoadAfter(): Map<String, List<String>> = engine.getPluginLoadAfter()
 }
 
 internal class ProfileManagementWorkflow(
@@ -92,6 +102,13 @@ internal class ProfileManagementWorkflow(
     private val failOperation: (String, Throwable?) -> Unit = { _, _ -> },
     private val closeProfileDialog: () -> Unit = {},
     private val deleteProfileStorage: (String) -> Boolean = { true },
+    private val writeImportedProfileState: (
+        profileId: String,
+        bundle: ProfileBundle,
+        sourceModsDir: File?
+    ) -> ProfileImportStateResult = { _, _, _ ->
+        ProfileImportStateResult(0, 0, 0, emptyList())
+    },
     private val appendLog: (String) -> Unit,
     private val appendError: (String) -> Unit,
     private val updateLastOperationStatus: (String) -> Unit
@@ -294,13 +311,14 @@ internal class ProfileManagementWorkflow(
             val outgoingProfile = previousProfile
             val sameGame = outgoingProfile != null && outgoingProfile.gameId == target.gameId
 
-            if (sameGame && outgoingProfile != null) {
-                val snapshot = captureProfileState(outgoingProfile)
+            if (sameGame) {
+                val outgoing = checkNotNull(outgoingProfile)
+                val snapshot = captureProfileState(outgoing)
 
                 try {
-                    clearDeployment(snapshot, outgoingProfile.gameId)
+                    clearDeployment(snapshot, outgoing.gameId)
                 } catch (failure: Exception) {
-                    restorePreviousProfile(outgoingProfile, snapshot)
+                    restorePreviousProfile(outgoing, snapshot)
                     failOperation(
                         "$operationLabel cancelled: the current deployment could not be cleared. " +
                             failure.message,
@@ -411,6 +429,154 @@ internal class ProfileManagementWorkflow(
         } catch (failure: Throwable) {
             failure
         }
+    }
+
+    /**
+     * Captures the active profile settings, mod order, plugin order and
+     * load-after rules as a portable JSON bundle.
+     */
+    fun exportProfileBundle(profileId: String? = activeProfileIdProvider()): String {
+        val repo = repositoryProvider()
+            ?: throw IllegalStateException("Profile storage is unavailable.")
+        val profile = repo.loadProfiles().firstOrNull { it.profileId == profileId }
+            ?: throw IllegalStateException("Active profile was not found.")
+        val engine = createSwitchEngine()
+            ?: throw IllegalStateException("Could not create an engine for the active profile.")
+
+        val bundle = ProfileBundle(
+            exportedAtEpochMillis = currentTimeMillis(),
+            profile = ProfileBundleSettings(
+                profileName = profile.profileName,
+                gameId = profile.gameId,
+                gameDisplayName = profile.gameDisplayName,
+                realDeployEnabled = profile.realDeployEnabled,
+                targetDataPath = profile.targetDataPath,
+                targetRootPath = profile.targetRootPath,
+                iniPresetId = profile.iniPresetId
+            ),
+            mods = engine.getCurrentMods()
+                .sortedBy { it.priority }
+                .map { mod ->
+                    ProfileBundleMod(
+                        id = mod.id,
+                        name = mod.name,
+                        enabled = mod.enabled,
+                        priority = mod.priority,
+                        modType = mod.modType.name
+                    )
+                },
+            plugins = engine.getCurrentPlugins()
+                .sortedBy { it.priority }
+                .map { plugin ->
+                    ProfileBundlePlugin(
+                        normalizedPath = plugin.normalizedPath,
+                        pluginName = plugin.pluginName,
+                        sourceModId = plugin.sourceModId,
+                        sourceModName = plugin.sourceModName,
+                        enabled = plugin.enabled,
+                        priority = plugin.priority,
+                        pluginType = plugin.pluginType,
+                        masters = plugin.masters
+                    )
+                },
+            pluginLoadAfter = engine.getPluginLoadAfter()
+        )
+        return ProfileBundleCodec.encode(bundle)
+    }
+
+    /**
+     * Creates a new profile from a bundle and activates it. Local mod folders
+     * with matching ids are copied from [sourceModsDir] when available.
+     */
+    fun importProfileBundle(bundleText: String, sourceModsDir: File?) {
+        val repo = repositoryProvider() ?: return
+        val bundle = try {
+            ProfileBundleCodec.decode(bundleText)
+        } catch (failure: Exception) {
+            appendError("Could not import profile bundle: ${failure.message}")
+            updateLastOperationStatus("Profile import failed: ${failure.message}")
+            return
+        }
+
+        val profiles = repo.loadProfiles()
+        val profileId = "${bundle.profile.gameId}_${currentTimeMillis()}"
+        val importedName = uniqueProfileName(
+            profiles = profiles,
+            requestedName = bundle.profile.profileName
+        )
+        val dataPathValid = bundle.profile.targetDataPath.isNotBlank() &&
+            File(bundle.profile.targetDataPath).isDirectory
+        val rootPathValid = bundle.profile.targetRootPath.isNotBlank() &&
+            File(bundle.profile.targetRootPath).isDirectory
+        val realDeployEnabled = bundle.profile.realDeployEnabled && dataPathValid && rootPathValid
+
+        val profile = GameProfile(
+            profileId = profileId,
+            profileName = importedName,
+            gameId = bundle.profile.gameId,
+            gameDisplayName = gameDisplayNameProvider(bundle.profile.gameId),
+            targetDataPath = bundle.profile.targetDataPath,
+            realDeployEnabled = realDeployEnabled,
+            targetRootPath = bundle.profile.targetRootPath,
+            dataPathReselectionRequired = !dataPathValid,
+            rootPathReselectionRequired = !rootPathValid,
+            iniPresetId = bundle.profile.iniPresetId
+        )
+        val previousProfile = profiles.firstOrNull {
+            it.profileId == activeProfileIdProvider()
+        }
+        var savedProfiles: List<GameProfile> = profiles
+
+        activateProfile(
+            repo = repo,
+            target = profile,
+            previousProfile = previousProfile,
+            operationLabel = "Profile import",
+            operationText = "Importing profile...",
+            prepareProfiles = {
+                savedProfiles = repo.loadProfiles() + profile
+                repo.saveProfiles(savedProfiles)
+                val summary = writeImportedProfileState(profileId, bundle, sourceModsDir)
+                appendLog(
+                    "Imported profile ${profile.profileName}: ${summary.modCount} mods, " +
+                        "${summary.pluginCount} plugins, ${summary.copiedMods} local mod folders copied."
+                )
+                if (summary.missingMods.isNotEmpty()) {
+                    appendLog(
+                        "Imported profile is missing ${summary.missingMods.size} mod folder(s): " +
+                            summary.missingMods.take(8).joinToString(", ") +
+                            if (summary.missingMods.size > 8) " and more" else ""
+                    )
+                }
+            },
+            applyActivatedUi = {
+                applyCreatedProfileUiState(savedProfiles, profile)
+            },
+            afterActivated = {
+                saveSelectedGameConfigFromUi()
+                recoverActiveProfile()
+                syncPluginsFromCurrentState()
+            },
+            successLog = "Imported and switched to profile: $profile",
+            successStatus = "Profile imported and selected: ${profile.profileName}",
+            successOperationText = "Imported profile: ${profile.profileName}",
+            deployFailureMessage =
+                "Profile ${profile.profileName} was imported and selected, but the deploy failed. " +
+                    "Tap Deploy to retry.",
+            deployFailureStatus = "Profile imported, but deploy failed: ${profile.profileName}"
+        )
+    }
+
+    private fun uniqueProfileName(
+        profiles: List<GameProfile>,
+        requestedName: String
+    ): String {
+        val base = requestedName.trim().ifBlank { "Imported Profile" }
+        val names = profiles.map { it.profileName.lowercase() }.toSet()
+        if (!names.contains(base.lowercase())) return base
+        var suffix = 2
+        while (names.contains("$base (Imported $suffix)".lowercase())) suffix++
+        return "$base (Imported $suffix)"
     }
 
     fun saveDashboardSettings() {

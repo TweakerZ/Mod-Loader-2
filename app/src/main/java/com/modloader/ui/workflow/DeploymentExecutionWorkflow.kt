@@ -1,6 +1,10 @@
 package com.modloader.ui.workflow
 
 import com.modloader.engine.ModEngine
+import com.modloader.engine.deploy.DeploymentCancellationController
+import com.modloader.engine.deploy.DeploymentCancelledException
+import com.modloader.engine.deploy.DeploymentDriftReport
+import com.modloader.engine.deploy.DeploymentProgress
 import com.modloader.engine.deploy.ScopedDeploymentResult
 import com.modloader.engine.deploy.plan.DeploymentPreflightException
 import com.modloader.engine.deploy.plan.ScopedDeploymentPlan
@@ -17,6 +21,33 @@ internal interface DeploymentExecutionEngine {
     fun forceFullRedeployForGame(gameId: String): ScopedDeploymentResult
     fun buildFullRedeployPlanDebugSummary(gameId: String): String
     fun getDeploymentJournalDebugSummary(gameId: String): String
+    fun deployForGame(
+        gameId: String,
+        cancellation: () -> Boolean,
+        onProgress: (DeploymentProgress) -> Unit
+    ): ScopedDeploymentResult = deployForGame(gameId)
+    fun retryDeployForGame(
+        gameId: String,
+        cancellation: () -> Boolean,
+        onProgress: (DeploymentProgress) -> Unit
+    ): ScopedDeploymentResult = deployForGame(gameId)
+    fun undoLastDeploymentForGame(
+        gameId: String,
+        cancellation: () -> Boolean,
+        onProgress: (DeploymentProgress) -> Unit
+    ): ScopedDeploymentResult = deployForGame(gameId)
+    fun restoreGameFolderForGame(
+        gameId: String,
+        cancellation: () -> Boolean,
+        onProgress: (DeploymentProgress) -> Unit
+    ): ScopedDeploymentResult = restoreGameFolderForGame(gameId)
+    fun forceFullRedeployForGame(
+        gameId: String,
+        cancellation: () -> Boolean,
+        onProgress: (DeploymentProgress) -> Unit
+    ): ScopedDeploymentResult = forceFullRedeployForGame(gameId)
+    fun detectExternalDriftForGame(gameId: String): DeploymentDriftReport =
+        DeploymentDriftReport(gameId, 0L, 0, emptyList())
     fun syncPlugins()
 }
 
@@ -44,6 +75,24 @@ internal class DeploymentExecutionEngineAdapter(
         return engine.deployForGame(gameId)
     }
 
+    override fun deployForGame(
+        gameId: String,
+        cancellation: () -> Boolean,
+        onProgress: (DeploymentProgress) -> Unit
+    ): ScopedDeploymentResult = engine.deployForGame(gameId, cancellation, onProgress)
+
+    override fun retryDeployForGame(
+        gameId: String,
+        cancellation: () -> Boolean,
+        onProgress: (DeploymentProgress) -> Unit
+    ): ScopedDeploymentResult = engine.retryDeployForGame(gameId, cancellation, onProgress)
+
+    override fun undoLastDeploymentForGame(
+        gameId: String,
+        cancellation: () -> Boolean,
+        onProgress: (DeploymentProgress) -> Unit
+    ): ScopedDeploymentResult = engine.undoLastDeploymentForGame(gameId, cancellation, onProgress)
+
     override fun buildDeploymentPlanForGame(gameId: String): ScopedDeploymentPlan =
         engine.buildDeploymentPlanForGame(gameId)
 
@@ -51,9 +100,24 @@ internal class DeploymentExecutionEngineAdapter(
         return engine.restoreGameFolderForGame(gameId)
     }
 
+    override fun restoreGameFolderForGame(
+        gameId: String,
+        cancellation: () -> Boolean,
+        onProgress: (DeploymentProgress) -> Unit
+    ): ScopedDeploymentResult = engine.restoreGameFolderForGame(gameId, cancellation, onProgress)
+
     override fun forceFullRedeployForGame(gameId: String): ScopedDeploymentResult {
         return engine.forceFullRedeployForGame(gameId)
     }
+
+    override fun forceFullRedeployForGame(
+        gameId: String,
+        cancellation: () -> Boolean,
+        onProgress: (DeploymentProgress) -> Unit
+    ): ScopedDeploymentResult = engine.forceFullRedeployForGame(gameId, cancellation, onProgress)
+
+    override fun detectExternalDriftForGame(gameId: String): DeploymentDriftReport =
+        engine.detectExternalDriftForGame(gameId)
 
     override fun buildFullRedeployPlanDebugSummary(gameId: String): String {
         return engine.buildFullRedeployPlanDebugSummary(gameId)
@@ -82,8 +146,36 @@ internal class DeploymentExecutionWorkflow(
     private val markDeployed: () -> Unit = {},
     private val showToast: (String) -> Unit = {},
     private val showDeployPreview: (String) -> Unit = {},
-    private val onDeployPreviewFinished: () -> Unit = {}
+    private val onDeployPreviewFinished: () -> Unit = {},
+    private val updateDeploymentProgress: (String) -> Unit = {},
+    private val updateDeploymentCanCancel: (Boolean) -> Unit = {},
+    private val showDeploymentDrift: (String) -> Unit = {},
+    private val beginSimpleOperation: (String) -> Unit = {},
+    private val finishSimpleOperation: (String) -> Unit = {}
 ) {
+    private val activeCancellation =
+        java.util.concurrent.atomic.AtomicReference<DeploymentCancellationController?>(null)
+
+    /** Requests cancellation at the next safe per-file boundary. */
+    fun cancelActiveDeployment() {
+        activeCancellation.get()?.cancel()
+    }
+
+    private fun beginDeployControl(): Pair<DeploymentCancellationController, (DeploymentProgress) -> Unit> {
+        val controller = DeploymentCancellationController()
+        activeCancellation.set(controller)
+        updateDeploymentCanCancel(true)
+        return controller to { progress ->
+            updateDeploymentProgress(progress.toStatusText())
+        }
+    }
+
+    private fun endDeployControl() {
+        activeCancellation.set(null)
+        updateDeploymentCanCancel(false)
+        updateDeploymentProgress("")
+    }
+
     fun deploy() {
         runDeploy(standalone = true)
     }
@@ -140,7 +232,12 @@ internal class DeploymentExecutionWorkflow(
                 )
             }
 
-            val result = engine.deployForGame(gameId)
+            val (control, onProgress) = beginDeployControl()
+            val result = try {
+                engine.deployForGame(gameId, control::isCancelled, onProgress)
+            } finally {
+                endDeployControl()
+            }
 
             val usingDirectPath =
                 config != null &&
@@ -202,6 +299,11 @@ internal class DeploymentExecutionWorkflow(
                 exception = e
             )
             showToast("Deploy blocked by readiness check.")
+        } catch (e: DeploymentCancelledException) {
+            appendLog("Deploy cancelled after ${e.completedOperations} of ${e.totalOperations} operations.")
+            appendLog("RESULT: CANCELLED")
+            operation?.cancel("Deploy cancelled.")
+            showToast("Deploy cancelled.")
         } catch (e: Exception) {
             appendError("Deploy workflow failed: ${e.message}", e)
             appendLog("RESULT: FAIL")
@@ -266,7 +368,12 @@ internal class DeploymentExecutionWorkflow(
             appendLog("Active config: $config")
             appendLog(engine.getDeploymentTargetDebugSummary(gameId))
 
-            val result = engine.restoreGameFolderForGame(gameId)
+            val (control, onProgress) = beginDeployControl()
+            val result = try {
+                engine.restoreGameFolderForGame(gameId, control::isCancelled, onProgress)
+            } finally {
+                endDeployControl()
+            }
 
             appendDeploymentResultBlock(
                 title = "Data restore result",
@@ -299,6 +406,11 @@ internal class DeploymentExecutionWorkflow(
                 exception = e
             )
             showToast("Restore blocked by readiness check.")
+        } catch (e: DeploymentCancelledException) {
+            appendLog("Restore cancelled after ${e.completedOperations} of ${e.totalOperations} operations.")
+            appendLog("RESULT: CANCELLED")
+            operation.cancel("Restore cancelled.")
+            showToast("Restore cancelled.")
         } catch (e: Exception) {
             appendError("Restore workflow failed: ${e.message}", e)
             appendLog("RESULT: FAIL")
@@ -338,7 +450,12 @@ internal class DeploymentExecutionWorkflow(
                 .forEach { line -> appendLog(line) }
             appendLog("----- Full Redeploy Plan Before Execution End -----")
 
-            val result = engine.forceFullRedeployForGame(gameId)
+            val (control, onProgress) = beginDeployControl()
+            val result = try {
+                engine.forceFullRedeployForGame(gameId, control::isCancelled, onProgress)
+            } finally {
+                endDeployControl()
+            }
 
             appendDeploymentResultBlock(
                 title = "Data full redeploy result",
@@ -371,6 +488,11 @@ internal class DeploymentExecutionWorkflow(
                 exception = e
             )
             showToast("Full redeploy blocked by readiness check.")
+        } catch (e: DeploymentCancelledException) {
+            appendLog("Full redeploy cancelled after ${e.completedOperations} of ${e.totalOperations} operations.")
+            appendLog("RESULT: CANCELLED")
+            operation.cancel("Full redeploy cancelled.")
+            showToast("Full redeploy cancelled.")
         } catch (e: Exception) {
             appendError("Full redeploy failed: ${e.message}", e)
             appendLog("RESULT: FAIL")
@@ -380,6 +502,163 @@ internal class DeploymentExecutionWorkflow(
 
         refreshDashboard()
         appendLog("----- Force Full Redeploy End -----")
+    }
+
+    fun retryDeploy() {
+        if (isOperationInProgress()) {
+            appendLog("Ignoring retry deploy request: operation already in progress.")
+            return
+        }
+
+        val operation = beginOperation(OperationKind.DEPLOYMENT, "Retrying deploy...")
+
+        try {
+            saveActiveProfile()
+            saveSelectedGameConfig()
+
+            val engine = createEngine()
+                ?: throw IllegalStateException("Could not create engine for active profile.")
+            val gameId = selectedGameIdProvider()
+
+            appendLog("----- Safe Retry Deploy Start -----")
+            appendLog("Selected game: $gameId")
+            appendLog(engine.getDeploymentTargetDebugSummary(gameId))
+
+            val (control, onProgress) = beginDeployControl()
+            val result = try {
+                engine.retryDeployForGame(gameId, control::isCancelled, onProgress)
+            } finally {
+                endDeployControl()
+            }
+
+            appendDeploymentResultBlock("Data retry result", result, useRootResult = false)
+            appendDeploymentResultBlock("Game Root retry result", result, useRootResult = true)
+            appendCombinedResult("Combined retry result:", result)
+            appendJournal(engine, gameId)
+            engine.syncPlugins()
+
+            appendLog("Previous failed journal archived; winning files rewritten.")
+            appendLog("RESULT: PASS")
+            operation.succeed("Retry deploy succeeded.")
+            markDeployed()
+            showToast("Mods deployed (retry).")
+        } catch (e: DeploymentPreflightException) {
+            appendPreflightFailure(
+                operation = operation,
+                heading = "Retry deploy",
+                failureMessage = "Retry deploy blocked by readiness check.",
+                exception = e
+            )
+            showToast("Retry deploy blocked by readiness check.")
+        } catch (e: DeploymentCancelledException) {
+            appendLog("Retry deploy cancelled after ${e.completedOperations} of ${e.totalOperations} operations.")
+            appendLog("RESULT: CANCELLED")
+            operation.cancel("Retry deploy cancelled.")
+            showToast("Retry deploy cancelled.")
+        } catch (e: Exception) {
+            appendError("Retry deploy failed: ${e.message}", e)
+            appendLog("RESULT: FAIL")
+            operation.fail("Retry deploy failed: ${e.message}", e)
+            showToast("Retry deploy failed.")
+        }
+
+        refreshDashboard()
+        appendLog("----- Safe Retry Deploy End -----")
+    }
+
+    fun undoLastDeployment() {
+        if (isOperationInProgress()) {
+            appendLog("Ignoring undo request: operation already in progress.")
+            return
+        }
+
+        val operation = beginOperation(OperationKind.DEPLOYMENT, "Undoing last deployment...")
+
+        try {
+            saveActiveProfile()
+            saveSelectedGameConfig()
+
+            val engine = createEngine()
+                ?: throw IllegalStateException("Could not create engine for active profile.")
+            val gameId = selectedGameIdProvider()
+
+            appendLog("----- Undo Last Deployment Start -----")
+            appendLog("Selected game: $gameId")
+            appendLog(engine.getDeploymentTargetDebugSummary(gameId))
+
+            val (control, onProgress) = beginDeployControl()
+            val result = try {
+                engine.undoLastDeploymentForGame(gameId, control::isCancelled, onProgress)
+            } finally {
+                endDeployControl()
+            }
+
+            appendDeploymentResultBlock("Data undo result", result, useRootResult = false)
+            appendDeploymentResultBlock("Game Root undo result", result, useRootResult = true)
+            appendCombinedResult("Combined undo result:", result)
+            appendJournal(engine, gameId)
+            engine.syncPlugins()
+
+            appendLog("Previous deployment state restored.")
+            appendLog("RESULT: PASS")
+            operation.succeed("Last deployment undone.")
+            showToast("Last deployment undone.")
+        } catch (e: DeploymentPreflightException) {
+            appendPreflightFailure(
+                operation = operation,
+                heading = "Undo deploy",
+                failureMessage = "Undo blocked by readiness check.",
+                exception = e
+            )
+            showToast("Undo blocked by readiness check.")
+        } catch (e: DeploymentCancelledException) {
+            appendLog("Undo cancelled after ${e.completedOperations} of ${e.totalOperations} operations.")
+            appendLog("RESULT: CANCELLED")
+            operation.cancel("Undo cancelled.")
+            showToast("Undo cancelled.")
+        } catch (e: Exception) {
+            appendError("Undo deploy failed: ${e.message}", e)
+            appendLog("RESULT: FAIL")
+            operation.fail("Undo deploy failed: ${e.message}", e)
+            showToast("Undo deploy failed.")
+        }
+
+        refreshDashboard()
+        appendLog("----- Undo Last Deployment End -----")
+    }
+
+    fun checkExternalDrift() {
+        if (isOperationInProgress()) {
+            appendLog("Ignoring drift check request: operation already in progress.")
+            return
+        }
+
+        beginSimpleOperation("Checking deployed files for drift...")
+        try {
+            val engine = createEngine()
+                ?: throw IllegalStateException("Could not create engine for active profile.")
+            val gameId = selectedGameIdProvider()
+            val report = engine.detectExternalDriftForGame(gameId)
+            val text = report.toSummary()
+
+            appendLog("----- External Drift Check -----")
+            text.lineSequence().forEach { line -> appendLog(line) }
+            appendLog("----- External Drift Check End -----")
+
+            showDeploymentDrift(text)
+            finishSimpleOperation(
+                if (report.hasDrift) {
+                    "External drift check found ${report.driftedCount} changed file(s)."
+                } else {
+                    "No external drift detected."
+                }
+            )
+            showToast(if (report.hasDrift) "External drift detected." else "No external drift detected.")
+        } catch (e: Exception) {
+            appendError("Drift check failed: ${e.message}", e)
+            finishSimpleOperation("Drift check failed.")
+            showToast("Drift check failed.")
+        }
     }
 
     private fun appendDeploymentResultBlock(

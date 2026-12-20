@@ -34,9 +34,11 @@ internal class DashboardActionBindings(
     private val onMovePendingPluginUp: (String) -> Unit = {},
     private val onMovePendingPluginDown: (String) -> Unit = {},
     private val onSaveEspOrder: () -> Unit = {},
+    private val onAutoSortPlugins: () -> Unit = {},
+    private val onSetPluginLoadAfter: (String, List<String>) -> Unit = { _, _ -> },
     private val dismissStagingFolderSetup: () -> Unit = {},
     private val onUpdateMod: (com.modloader.engine.model.Mod) -> Unit = {},
-
+    private val pickProfileBundle: () -> Unit = {}
 ) {
     // Do not store Activity callbacks on this binder: its background action
     // closures capture the binder and can outlive the originating Activity.
@@ -75,6 +77,7 @@ internal class DashboardActionBindings(
             onMoveModToPosition = modActionWorkflowController::moveModToPosition,
             onDisableAllMods = modActionWorkflowController::disableAllMods,
             onEnableAllMods = modActionWorkflowController::enableAllMods,
+            onSetModsEnabled = modActionWorkflowController::setModsEnabled,
             onDeleteMod = modActionWorkflowController::requestDeleteMod,
             onUpdateMod = onUpdateMod,
             onTogglePlugin = pluginActionWorkflowController::togglePlugin,
@@ -84,6 +87,8 @@ internal class DashboardActionBindings(
             onMovePendingPluginUp = onMovePendingPluginUp,
             onMovePendingPluginDown = onMovePendingPluginDown,
             onSaveEspOrder = onSaveEspOrder,
+            onAutoSortPlugins = onAutoSortPlugins,
+            onSetPluginLoadAfter = onSetPluginLoadAfter,
             onSelectGame = selectGame,
             onPickTargetFolder = {
                 directFolderSelectionCoordinator.open(
@@ -152,6 +157,8 @@ internal class DashboardActionBindings(
                 directFolderSelectionCoordinator.open(FolderPickMode.NewProfileGameFolder)
             },
             onDeleteProfile = profileWorkflowController::deleteProfile,
+            onExportProfile = { profileWorkflowController.exportProfile() },
+            onImportProfile = pickProfileBundle,
             onToggleInstallerOption = installerWorkflowController::toggleOption,
             onConfirmInstaller = installerWorkflowController::finalizeInstall,
             onCancelInstaller = installerWorkflowController::cancelInstall,
@@ -243,6 +250,31 @@ internal class DashboardActionBindings(
             },
             onCancelForceFullRedeploy = {
                 state.showForceFullRedeployConfirmDialog = false
+            },
+            onCheckExternalDrift = deploymentActionWorkflowController::checkExternalDrift,
+            onCancelDeployment = deploymentActionWorkflowController::cancelDeployment,
+            onRequestRetryDeploy = {
+                state.showRetryDeployConfirmDialog = true
+            },
+            onConfirmRetryDeploy = {
+                state.showRetryDeployConfirmDialog = false
+                deploymentActionWorkflowController.retryDeploy()
+            },
+            onCancelRetryDeploy = {
+                state.showRetryDeployConfirmDialog = false
+            },
+            onRequestUndoLastDeploy = {
+                state.showUndoLastDeployConfirmDialog = true
+            },
+            onConfirmUndoLastDeploy = {
+                state.showUndoLastDeployConfirmDialog = false
+                deploymentActionWorkflowController.undoLastDeployment()
+            },
+            onCancelUndoLastDeploy = {
+                state.showUndoLastDeployConfirmDialog = false
+            },
+            onCloseDeploymentDrift = {
+                state.showDeploymentDriftDialog = false
             },
             onRequestAllFilesAccess = requestAllFilesAccess,
             onOpenStagingFolderPicker = {

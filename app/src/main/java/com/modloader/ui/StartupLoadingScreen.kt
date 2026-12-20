@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -41,8 +42,8 @@ fun StartupLoadingScreen(
         ) {
             if (showIcon) {
                 Surface(
-                    modifier = Modifier.size(96.dp),
-                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier.size(104.dp),
+                    shape = RoundedCornerShape(26.dp),
                     color = colorResource(R.color.ml2_launcher_background)
                 ) {
                     Icon(
@@ -51,7 +52,14 @@ fun StartupLoadingScreen(
                         tint = Color.Unspecified,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(12.dp)
+                            // The adaptive launcher glyph keeps a large safe-zone
+                            // margin in its 108dp viewport. Scale it up here so
+                            // the speech-bubble mark fills the loading badge;
+                            // the Surface clips the overflow to the rounded shape.
+                            .graphicsLayer {
+                                scaleX = 2.2f
+                                scaleY = 2.2f
+                            }
                     )
                 }
                 Spacer(Modifier.height(28.dp))

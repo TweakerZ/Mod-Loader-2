@@ -27,6 +27,7 @@ import com.modloader.engine.install.PreparedArchiveInstall
 import com.modloader.engine.model.GameProfile
 import com.modloader.engine.model.Mod
 import com.modloader.engine.model.PluginEntry
+import com.modloader.engine.plugins.PluginDependencyReport
 import com.modloader.engine.overwrite.OverwriteEntry
 import com.modloader.engine.storage.DirectFolderBrowserState
 import com.modloader.ui.archive.ArchiveBrowserUiState
@@ -96,6 +97,8 @@ interface MainActivityUiState {
     var visibleModOverlaps: Map<String, ModOverlapSummary>
     var pluginMasters: Map<String, List<String>>
     var pluginMissingMasters: Map<String, List<String>>
+    var pluginLoadAfter: Map<String, List<String>>
+    var pluginDependencyReport: PluginDependencyReport
     var modForeignGames: Map<String, String>
     var fileConflicts: List<FileConflict>
     var showFileConflictsDialog: Boolean
@@ -126,6 +129,12 @@ interface MainActivityUiState {
     var deployPreviewText: String
     var deployPreviewLoading: Boolean
     var deployPreviewStatusText: String
+    var deploymentProgressText: String
+    var deploymentCanCancel: Boolean
+    var showRetryDeployConfirmDialog: Boolean
+    var showUndoLastDeployConfirmDialog: Boolean
+    var showDeploymentDriftDialog: Boolean
+    var deploymentDriftText: String
     var toast: UiToast?
 
     /** One-shot user-visible message. Replaced by the next call, never queued. */
@@ -252,6 +261,8 @@ internal class MutableMainActivityUiState : MainActivityUiState {
     override var visibleModOverlaps by mutableStateOf<Map<String, ModOverlapSummary>>(emptyMap())
     override var pluginMasters by mutableStateOf<Map<String, List<String>>>(emptyMap())
     override var pluginMissingMasters by mutableStateOf<Map<String, List<String>>>(emptyMap())
+    override var pluginLoadAfter by mutableStateOf<Map<String, List<String>>>(emptyMap())
+    override var pluginDependencyReport by mutableStateOf(PluginDependencyReport())
     override var modForeignGames by mutableStateOf<Map<String, String>>(emptyMap())
     override var fileConflicts by mutableStateOf<List<FileConflict>>(emptyList())
     override var showFileConflictsDialog by mutableStateOf(false)
@@ -282,6 +293,12 @@ internal class MutableMainActivityUiState : MainActivityUiState {
     override var deployPreviewText by mutableStateOf("")
     override var deployPreviewLoading by mutableStateOf(false)
     override var deployPreviewStatusText by mutableStateOf("")
+    override var deploymentProgressText by mutableStateOf("")
+    override var deploymentCanCancel by mutableStateOf(false)
+    override var showRetryDeployConfirmDialog by mutableStateOf(false)
+    override var showUndoLastDeployConfirmDialog by mutableStateOf(false)
+    override var showDeploymentDriftDialog by mutableStateOf(false)
+    override var deploymentDriftText by mutableStateOf("")
     override var toast by mutableStateOf<UiToast?>(null)
     private var toastSequence = 0L
 
@@ -372,6 +389,8 @@ internal class MutableMainActivityUiState : MainActivityUiState {
             modOverlaps = visibleModOverlaps,
             pluginMasters = pluginMasters,
             pluginMissingMasters = pluginMissingMasters,
+            pluginLoadAfter = pluginLoadAfter,
+            pluginDependencyReport = pluginDependencyReport,
             modForeignGames = modForeignGames,
             fileConflicts = fileConflicts,
             showFileConflictsDialog = showFileConflictsDialog,
@@ -400,6 +419,12 @@ internal class MutableMainActivityUiState : MainActivityUiState {
             deployPreviewText = deployPreviewText,
             deployPreviewLoading = deployPreviewLoading,
             deployPreviewStatusText = deployPreviewStatusText,
+            deploymentProgressText = deploymentProgressText,
+            deploymentCanCancel = deploymentCanCancel,
+            showRetryDeployConfirmDialog = showRetryDeployConfirmDialog,
+            showUndoLastDeployConfirmDialog = showUndoLastDeployConfirmDialog,
+            showDeploymentDriftDialog = showDeploymentDriftDialog,
+            deploymentDriftText = deploymentDriftText,
             showArchiveFolderSetupDialog = showArchiveFolderSetupDialog,
             archiveBrowserState = archiveBrowserState,
             stagingFolderSetupRequired = stagingFolderSetupRequired,

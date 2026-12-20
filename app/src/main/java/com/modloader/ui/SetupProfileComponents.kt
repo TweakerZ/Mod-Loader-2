@@ -211,6 +211,8 @@ fun ProfileManagerDialog(
     newProfileInstallationResolved: Boolean,
     onSelectProfile: (String) -> Unit,
     onDeleteProfile: (String) -> Unit,
+    onExportProfile: () -> Unit = {},
+    onImportProfile: () -> Unit = {},
     onNewProfileNameChanged: (String) -> Unit,
     onNewProfileGameChanged: (String) -> Unit,
     onPickNewProfileTargetFolder: () -> Unit,
@@ -254,6 +256,29 @@ fun ProfileManagerDialog(
                 }
 
                 Spacer(Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Ml2Buttons.Secondary(
+                        text = "Export Active Profile",
+                        onClick = onExportProfile,
+                        enabled = activeProfileId != null,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Ml2Buttons.Secondary(
+                        text = "Import Profile",
+                        onClick = onImportProfile,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Text(
+                    text = "Export saves profile settings, mod order, plugin order and load-after rules as JSON. Import creates a new profile and reuses local mod folders where the same mod id exists.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
                 Text("Add Profile", style = MaterialTheme.typography.titleLarge)
 

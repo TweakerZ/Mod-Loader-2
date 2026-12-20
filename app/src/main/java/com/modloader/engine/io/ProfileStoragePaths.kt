@@ -22,8 +22,16 @@ internal class ProfileStoragePaths(
         return File(filesDir, "profiles/${getActiveProfileStorageKey()}")
     }
 
+    fun getProfileInternalDir(profileId: String): File {
+        return File(filesDir, "profiles/${sanitizeStorageName(profileId)}")
+    }
+
     fun getProfileStateDir(externalBaseDir: File): File {
         return File(externalBaseDir, "state/profiles/${getActiveProfileStorageKey()}")
+    }
+
+    fun getProfileStateDir(externalBaseDir: File, profileId: String): File {
+        return File(externalBaseDir, "state/profiles/${sanitizeStorageName(profileId)}")
     }
 
     /**

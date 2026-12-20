@@ -10,6 +10,8 @@ import com.modloader.engine.deploy.health.DeploymentHealth
 import com.modloader.engine.model.Mod
 import com.modloader.engine.model.PluginEntry
 import com.modloader.engine.plugins.BethesdaGameFamilies
+import com.modloader.engine.plugins.PluginDependencyAnalyzer
+import com.modloader.engine.plugins.PluginDependencyReport
 import com.modloader.engine.util.BoundedParallel
 
 internal interface DashboardRefreshEngine {
@@ -18,6 +20,7 @@ internal interface DashboardRefreshEngine {
     fun getCurrentPluginsWithPortFolder(portFolderPath: String?, gameId: String): List<PluginEntry>
     /** Re-derives official-plugin lock/source flags from the game's rules. */
     fun applyOfficialPluginRules(gameId: String, plugins: List<PluginEntry>): List<PluginEntry> = plugins
+    fun getPluginLoadAfter(): Map<String, List<String>> = emptyMap()
     fun buildDeploymentHealth(profileId: String, gameId: String,
         contentIndexes: Map<String, ModContentIndex>): DeploymentHealth
     fun indexModContent(mod: Mod): ModContentIndex
@@ -33,6 +36,7 @@ internal class DashboardRefreshEngineAdapter(
         engine.getCurrentPluginsWithPortFolder(portFolderPath, gameId)
     override fun applyOfficialPluginRules(gameId: String, plugins: List<PluginEntry>): List<PluginEntry> =
         engine.applyOfficialPluginRules(gameId, plugins)
+    override fun getPluginLoadAfter(): Map<String, List<String>> = engine.getPluginLoadAfter()
     override fun buildDeploymentHealth(profileId: String, gameId: String,
         contentIndexes: Map<String, ModContentIndex>) = engine.buildDeploymentHealth(profileId, gameId, contentIndexes)
 
@@ -55,7 +59,10 @@ internal data class DashboardRefreshResult(
     /** normalizedPath -> masters of an enabled plugin that are not present. */
     val pluginMissingMasters: Map<String, List<String>> = emptyMap(),
     /** modId -> display name of another game the mod's plugins target. */
-    val modForeignGames: Map<String, String> = emptyMap()
+    val modForeignGames: Map<String, String> = emptyMap(),
+    /** plugin normalizedPath -> user load-after target plugin filenames. */
+    val pluginLoadAfter: Map<String, List<String>> = emptyMap(),
+    val pluginDependencyReport: PluginDependencyReport = PluginDependencyReport()
 )
 
 internal class DashboardRefreshWorkflow {
@@ -76,6 +83,8 @@ internal class DashboardRefreshWorkflow {
             selectedGameId,
             engine.getCurrentPluginsWithPortFolder(portFolderPath, selectedGameId)
         )
+        val pluginLoadAfter = engine.getPluginLoadAfter()
+        val pluginDependencyReport = PluginDependencyAnalyzer().analyze(plugins, pluginLoadAfter)
         val installedCount = mods.size
         val enabledCount = mods.count { it.enabled }
         val summary = buildString {
@@ -90,7 +99,9 @@ internal class DashboardRefreshWorkflow {
                 plugins = plugins,
                 modContentIndexes = emptyMap(),
                 modFlags = emptyMap(),
-                summaryText = summary
+                summaryText = summary,
+                pluginLoadAfter = pluginLoadAfter,
+                pluginDependencyReport = pluginDependencyReport
             )
         )
 
@@ -145,7 +156,9 @@ internal class DashboardRefreshWorkflow {
             deploymentHealth = engine.buildDeploymentHealth(profileId, selectedGameId, contentIndexes),
             pluginMasters = pluginMasters,
             pluginMissingMasters = pluginMissingMasters,
-            modForeignGames = modForeignGames
+            modForeignGames = modForeignGames,
+            pluginLoadAfter = pluginLoadAfter,
+            pluginDependencyReport = pluginDependencyReport
         )
     }
 }

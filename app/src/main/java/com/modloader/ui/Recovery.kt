@@ -23,6 +23,11 @@ fun RecoveryToolsCard(
     onPreviewDeploy: () -> Unit = {},
     onRequestRestoreGameFolder: () -> Unit = {},
     onRequestForceFullRedeploy: () -> Unit,
+    canCancelDeployment: Boolean = false,
+    onCancelDeployment: () -> Unit = {},
+    onRequestRetryDeploy: () -> Unit = {},
+    onRequestUndoLastDeploy: () -> Unit = {},
+    onCheckExternalDrift: () -> Unit = {}
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -38,10 +43,40 @@ fun RecoveryToolsCard(
                 fontWeight = FontWeight.Bold
             )
 
+            if (canCancelDeployment) {
+                Ml2Buttons.Danger(
+                    text = "Cancel Deployment",
+                    enabled = true,
+                    onClick = onCancelDeployment,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
             Ml2Buttons.Secondary(
                 text = "Preview Deploy",
                 enabled = !operationInProgress,
                 onClick = onPreviewDeploy,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Ml2Buttons.Secondary(
+                text = "Retry Failed Deploy",
+                enabled = !operationInProgress,
+                onClick = onRequestRetryDeploy,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Ml2Buttons.Secondary(
+                text = "Undo Last Deploy",
+                enabled = !operationInProgress,
+                onClick = onRequestUndoLastDeploy,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Ml2Buttons.Secondary(
+                text = "Check External Drift",
+                enabled = !operationInProgress,
+                onClick = onCheckExternalDrift,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -60,7 +95,7 @@ fun RecoveryToolsCard(
             )
 
             Text(
-                text = "Restore Game Folder removes deployed mod files and restores anything that was there before deployment without changing your mod list. Force Full Redeploy rewrites files managed by the current mod list. Recovery is blocked while earlier changes still need recovery or their records cannot be read.",
+                text = "Restore Game Folder removes deployed mod files and restores anything that was there before deployment without changing your mod list. Force Full Redeploy rewrites files managed by the current mod list. Retry Failed Deploy archives the unfinished deploy journal and rewrites winning files after a failure. Undo Last Deploy restores the manifest state from before the most recent deploy-like operation. Check External Drift compares recorded deployment hashes against the target files without changing them. Recovery is blocked while earlier changes still need recovery or their records cannot be read.",
                 style = MaterialTheme.typography.bodySmall
             )
         }

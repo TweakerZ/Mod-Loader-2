@@ -9,6 +9,7 @@ internal class ModActionWorkflowController(
     private val onMoveModDown: (String) -> Unit,
     private val onMoveModToPosition: (String, Int) -> Unit,
     private val onSetAllModsEnabled: (Boolean) -> Unit,
+    private val onSetModsEnabled: (List<String>, Boolean) -> Unit = { _, _ -> },
     private val onRequestDeleteMod: (Mod) -> Unit,
     private val onViewModFiles: (String) -> Unit,
     private val onApplyModOrder: (List<String>) -> Unit
@@ -47,6 +48,12 @@ internal class ModActionWorkflowController(
     fun enableAllMods() {
         runInBackground {
             onSetAllModsEnabled(true)
+        }
+    }
+
+    fun setModsEnabled(modIds: List<String>, enabled: Boolean) {
+        runInBackground {
+            onSetModsEnabled(modIds, enabled)
         }
     }
 

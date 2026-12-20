@@ -97,6 +97,8 @@ internal class SupportReportCoordinator(
 
         val persistentLog = sessionLogWriter.readTextOrEmpty()
             .ifBlank { "(no persistent log file)" }
-        return summary + "\n\n=== Persistent Log File ===\n" + persistentLog
+        return DiagnosticsRedactor.redact(summary) +
+            "\n\n=== Persistent Log File ===\n" +
+            DiagnosticsRedactor.redact(persistentLog)
     }
 }

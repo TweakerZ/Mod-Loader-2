@@ -9,5 +9,7 @@ data class ModFilePreviewEntry(
     val reason: String,
     val deployScope: DeployScope,
     val isDeployable: Boolean,
-    val winningModName: String? = null
+    val winningModName: String? = null,
+    /** For a winning file, the mods this file is deployed over. */
+    val overwrittenByModNames: List<String> = emptyList()
 )

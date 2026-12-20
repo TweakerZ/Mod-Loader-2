@@ -34,6 +34,14 @@ class ArchiveFormatProbe {
             0x52, 0x61, 0x72, 0x21,
             0x1A, 0x07, 0x01, 0x00
         )
+
+        private val BSA_SIGNATURE = byteArrayOf(
+            0x42, 0x53, 0x41, 0x00
+        )
+
+        private val BA2_SIGNATURE = byteArrayOf(
+            0x42, 0x54, 0x44, 0x58
+        )
     }
 
     fun probe(archive: File): ArchiveFormatProbeResult {
@@ -113,6 +121,8 @@ class ArchiveFormatProbe {
             prefix.startsWith(RAR5_SIGNATURE) -> ArchiveFormat.RAR5
             prefix.startsWith(RAR4_SIGNATURE) -> ArchiveFormat.RAR4
             prefix.startsWith(SEVEN_Z_SIGNATURE) -> ArchiveFormat.SEVEN_Z
+            prefix.startsWith(BSA_SIGNATURE) -> ArchiveFormat.BSA
+            prefix.startsWith(BA2_SIGNATURE) -> ArchiveFormat.BA2
 
             prefix.startsWith(ZIP_LOCAL_FILE_SIGNATURE) ||
                     prefix.startsWith(ZIP_EMPTY_ARCHIVE_SIGNATURE) ||

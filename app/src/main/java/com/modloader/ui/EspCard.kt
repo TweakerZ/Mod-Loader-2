@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.modloader.R
 import com.modloader.engine.index.ModContentEntry
 import com.modloader.engine.model.PluginEntry
+import com.modloader.engine.plugins.PluginDependencyAnalyzer
+import com.modloader.engine.plugins.PluginDependencyReport
 import com.modloader.ui.theme.Ml2Buttons
 import com.modloader.ui.theme.Ml2Colors
 import com.modloader.ui.theme.Ml2Defaults
@@ -56,11 +60,16 @@ fun EspCard(
     hasPendingChanges: Boolean = false,
     pluginMasters: Map<String, List<String>> = emptyMap(),
     pluginMissingMasters: Map<String, List<String>> = emptyMap(),
+    pluginLoadAfter: Map<String, List<String>> = emptyMap(),
+    pluginDependencyReport: PluginDependencyReport = PluginDependencyReport(),
+    onAutoSortPlugins: () -> Unit = {},
+    onSetPluginLoadAfter: (String, List<String>) -> Unit = { _, _ -> },
     enabled: Boolean = true
 ) {
     // Keep the caller's order exactly. The pending list is already in display
     // order, so sorting by priority here would undo live Up/Down moves.
     val orderedPlugins = plugins
+    var loadAfterDialogPlugin by remember { mutableStateOf<PluginEntry?>(null) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -79,6 +88,38 @@ fun EspCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            if (pluginDependencyReport.hasIssues) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    ),
+                    border = BorderStroke(1.dp, Ml2Colors.BorderDim)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.plugin_dependency_issues),
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            text = pluginDependencyReport.toSummary(),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            } else if (orderedPlugins.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.plugin_dependency_ok),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
             if (orderedPlugins.isEmpty()) {
                 Text(stringResource(R.string.no_plugins), style = MaterialTheme.typography.bodySmall)
             } else {
@@ -91,12 +132,25 @@ fun EspCard(
                             !orderedPlugins[index + 1].locked,
                         masters = pluginMasters[plugin.normalizedPath].orEmpty(),
                         missingMasters = pluginMissingMasters[plugin.normalizedPath].orEmpty(),
+                        loadAfter = pluginLoadAfter[plugin.normalizedPath]
+                            ?: pluginLoadAfter.entries.firstOrNull { (key, _) ->
+                                key.equals(plugin.normalizedPath, ignoreCase = true) ||
+                                    key.equals(plugin.pluginName, ignoreCase = true)
+                            }?.value.orEmpty(),
                         onTogglePlugin = onTogglePlugin,
                         onMovePluginUp = onMovePluginUp,
                         onMovePluginDown = onMovePluginDown,
+                        onEditLoadAfter = { loadAfterDialogPlugin = plugin },
                         enabled = enabled
                     )
                 }
+
+                Ml2Buttons.Secondary(
+                    text = stringResource(R.string.btn_auto_sort_plugins),
+                    onClick = onAutoSortPlugins,
+                    enabled = enabled && orderedPlugins.size > 1,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             HorizontalDivider()
@@ -127,6 +181,69 @@ fun EspCard(
             )
         }
     }
+
+    loadAfterDialogPlugin?.let { plugin ->
+        val initialTargets = pluginLoadAfter[plugin.normalizedPath]
+            ?: pluginLoadAfter.entries.firstOrNull { (key, _) ->
+                key.equals(plugin.normalizedPath, ignoreCase = true) ||
+                    key.equals(plugin.pluginName, ignoreCase = true)
+            }?.value.orEmpty()
+        PluginLoadAfterDialog(
+            plugin = plugin,
+            initialTargets = initialTargets,
+            onDismiss = { loadAfterDialogPlugin = null },
+            onConfirm = { targets ->
+                loadAfterDialogPlugin = null
+                onSetPluginLoadAfter(plugin.normalizedPath, targets)
+            }
+        )
+    }
+}
+
+@Composable
+private fun PluginLoadAfterDialog(
+    plugin: PluginEntry,
+    initialTargets: List<String>,
+    onDismiss: () -> Unit,
+    onConfirm: (List<String>) -> Unit
+) {
+    var text by remember(plugin.normalizedPath, initialTargets) {
+        mutableStateOf(initialTargets.joinToString(", "))
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.plugin_load_after_title, plugin.pluginName)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.plugin_load_after_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.plugin_load_after_label)) },
+                    singleLine = false
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirm(PluginDependencyAnalyzer.parseRuleTargets(text))
+                }
+            ) {
+                Text(stringResource(R.string.dialog_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.dialog_cancel))
+            }
+        }
+    )
 }
 
 @Composable
@@ -137,9 +254,11 @@ private fun CompactPluginRow(
     canMoveDown: Boolean,
     masters: List<String>,
     missingMasters: List<String>,
+    loadAfter: List<String>,
     onTogglePlugin: (String) -> Unit,
     onMovePluginUp: (String) -> Unit,
     onMovePluginDown: (String) -> Unit,
+    onEditLoadAfter: () -> Unit,
     enabled: Boolean = true
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -249,6 +368,24 @@ private fun CompactPluginRow(
                     DetailSection(stringResource(R.string.missing)) {
                         DetailValue(missingMasters.joinToString(", "))
                     }
+                }
+
+                DetailSection(stringResource(R.string.load_after)) {
+                    DetailValue(
+                        if (loadAfter.isEmpty()) {
+                            stringResource(R.string.load_after_none)
+                        } else {
+                            loadAfter.joinToString(", ")
+                        }
+                    )
+                }
+
+                if (!plugin.locked) {
+                    Ml2Buttons.Secondary(
+                        text = stringResource(R.string.btn_edit_load_after),
+                        onClick = onEditLoadAfter,
+                        enabled = enabled
+                    )
                 }
             }
         }

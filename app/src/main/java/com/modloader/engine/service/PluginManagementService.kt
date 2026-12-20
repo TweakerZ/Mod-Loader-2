@@ -13,6 +13,9 @@ import com.modloader.engine.plugins.ManagedPluginScanner
 import com.modloader.engine.plugins.PluginApplicationResult
 import com.modloader.engine.plugins.PluginConfigurationApplier
 import com.modloader.engine.plugins.PluginConfigurationApplyException
+import com.modloader.engine.plugins.PluginDependencyAnalyzer
+import com.modloader.engine.plugins.PluginDependencyReport
+import com.modloader.engine.plugins.PluginLoadAfterRepository
 import com.modloader.engine.plugins.PluginHeaderReader
 import com.modloader.engine.plugins.PluginLoadOrderMechanism
 import com.modloader.engine.plugins.PluginOutputBuilder
@@ -42,6 +45,9 @@ internal class PluginManagementService(
     )
     private val dataFolderPluginScanner = DataFolderPluginScanner()
     private val gamePluginRules = GamePluginRules()
+    private val loadAfterRepository = PluginLoadAfterRepository(
+        File(pluginListFile.parentFile, "plugin_load_after.json")
+    )
 
 
     fun discoverPluginsFromCurrentMods(): List<PluginEntry> {
@@ -269,6 +275,32 @@ internal class PluginManagementService(
         }
     }
 
+
+    fun getPluginLoadAfter(): Map<String, List<String>> = loadAfterRepository.load()
+
+    fun setPluginLoadAfter(
+        normalizedPath: String,
+        targets: List<String>
+    ): Map<String, List<String>> = loadAfterRepository.setRule(normalizedPath, targets)
+
+    fun analyzePluginDependencies(plugins: List<PluginEntry>): PluginDependencyReport =
+        PluginDependencyAnalyzer(gamePluginRules).analyze(plugins, loadAfterRepository.load())
+
+    /**
+     * Reorders saved plugins so masters and user load-after rules come first,
+     * keeping official/locked plugins pinned in their game-defined order.
+     */
+    fun autoSortPlugins(gameId: String): List<PluginEntry> {
+        val current = getCurrentPlugins().sortedBy { it.priority }
+        val sorted = PluginDependencyAnalyzer(gamePluginRules).sort(
+            gameId = gameId,
+            plugins = current,
+            loadAfter = loadAfterRepository.load()
+        )
+        val normalized = normalizePluginPriorities(sorted)
+        savePlugins(normalized)
+        return normalized
+    }
 
     fun applyPluginPriorityOrder(orderedPluginPaths: List<String>) {
         val current = getCurrentPlugins().sortedBy { it.priority }

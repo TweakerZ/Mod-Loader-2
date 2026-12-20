@@ -163,6 +163,33 @@ internal class ModManagementWorkflow(
         }
     }
 
+    fun setModsEnabled(modIds: List<String>, enabled: Boolean) {
+        withEngine { engine ->
+            val selectedIds = modIds.toSet()
+            if (selectedIds.isEmpty()) {
+                appendLog("No mods were selected for a batch update.")
+                return@withEngine
+            }
+            val mods = engine.getCurrentMods().sortedBy { it.priority }
+            val matched = mods.count { it.id in selectedIds }
+            if (matched == 0) {
+                appendError("No selected mods are still installed.", null)
+                return@withEngine
+            }
+            val updated = mods.map { mod ->
+                if (mod.id in selectedIds) mod.copy(enabled = enabled) else mod
+            }
+            engine.saveCurrentMods(normalizePriorities(updated))
+            appendLog(
+                if (enabled) "Enabled $matched selected mods."
+                else "Disabled $matched selected mods."
+            )
+            engine.syncPlugins()
+            refreshDashboard()
+            showToast(if (enabled) "Selected mods enabled." else "Selected mods disabled.")
+        }
+    }
+
     fun deleteInstalledMod(modId: String) {
         appendLog("----- Delete Installed Mod Workflow Start -----")
         appendLog("Requested delete for mod: $modId")

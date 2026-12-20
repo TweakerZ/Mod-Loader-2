@@ -56,7 +56,9 @@ class DeploymentManager(
 
     fun deploy(
         oldRecords: List<DeploymentRecord>,
-        newFileRecords: List<FileRecord>
+        newFileRecords: List<FileRecord>,
+        cancellation: () -> Boolean = { false },
+        onProgress: (DeploymentProgress) -> Unit = {}
     ): Pair<List<DeploymentRecord>, DeploymentResult> {
         deployRootDir.mkdirs()
         backupRootDir.mkdirs()
@@ -94,7 +96,26 @@ class DeploymentManager(
 
         val changedRecordsByPath = mutableMapOf<String, DeploymentRecord>()
 
+        val totalOperations = changes.size
+        onProgress(DeploymentProgress("Preparing deployment", 0, totalOperations))
+        var completedOperations = 0
         for (change in changes) {
+            if (cancellation()) {
+                throw DeploymentCancelledException(completedOperations, totalOperations)
+            }
+            val changePath = when (change) {
+                is FileChange.Add -> change.record.normalizedPath
+                is FileChange.Update -> change.newRecord.normalizedPath
+                is FileChange.Remove -> change.normalizedPath
+            }
+            onProgress(
+                DeploymentProgress(
+                    phase = "Deploying files",
+                    completedOperations = completedOperations,
+                    totalOperations = totalOperations,
+                    currentPath = changePath
+                )
+            )
             when (change) {
                 is FileChange.Add -> {
                     val oldRecord = oldByPath[change.record.normalizedPath]
@@ -135,7 +156,17 @@ class DeploymentManager(
                     }
                 }
             }
+            completedOperations++
+            onProgress(
+                DeploymentProgress(
+                    phase = "Deploying files",
+                    completedOperations = completedOperations,
+                    totalOperations = totalOperations,
+                    currentPath = changePath
+                )
+            )
         }
+        onProgress(DeploymentProgress("Finalizing deployment", completedOperations, totalOperations))
 
         val newDeploymentRecords = newFileRecords
             .map { fileRecord ->

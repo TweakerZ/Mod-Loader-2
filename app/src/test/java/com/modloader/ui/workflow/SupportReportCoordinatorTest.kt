@@ -127,6 +127,39 @@ class SupportReportCoordinatorTest {
         } finally { root.deleteRecursively() }
     }
 
+    @Test
+    fun `share report redacts paths emails and secrets from summary and persistent logs`() {
+        val root = Files.createTempDirectory("ml2-redacted-report").toFile()
+        try {
+            val writer = SessionLogWriter { root }
+            writer.append("old log /storage/emulated/0/Android/data/game user@example.com api_key=abc123")
+            val coordinator = SupportReportCoordinator(
+                engineProvider = { FakeEngine() },
+                diagnosticInfoProvider = {
+                    AppDiagnosticInfo("test", 1, "com.test", "13", "user@example.com")
+                },
+                lastOperationStatusProvider = { "Failed reading /home/alice/game/Data password=hunter2" },
+                developerModeEnabledProvider = { false },
+                currentLogTextProvider = { "current failure at C:\\Users\\alice\\Games\\Data" },
+                sessionLogWriter = writer
+            )
+
+            val text = coordinator.buildShareText()
+
+            assertTrue(text.contains("<redacted>/game"))
+            assertTrue(text.contains("<redacted>/Data"))
+            assertTrue(text.contains("<redacted-email>"))
+            assertTrue(text.contains("api_key=<redacted>"))
+            assertTrue(text.contains("password=<redacted>"))
+            assertTrue(!text.contains("user@example.com"))
+            assertTrue(!text.contains("hunter2"))
+            assertTrue(!text.contains("abc123"))
+            assertTrue(!text.contains("C:\\Users\\alice"))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     private class FakeEngine : SupportReportEngine {
         override fun getCurrentMods(): List<Mod> = listOf(
             Mod("mod", "Mod", "/mods/mod", true, 1, ModType.LOOSE)

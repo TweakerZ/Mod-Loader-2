@@ -7,7 +7,9 @@ class ArchiveReaderRegistry internal constructor(
     private val zipReader: ArchiveReader,
     private val sevenZipReader: ArchiveReader,
     private val rar4Reader: ArchiveReader,
-    private val rar5Reader: ArchiveReader?
+    private val rar5Reader: ArchiveReader?,
+    private val bsaReader: ArchiveReader = BsaArchiveReader(),
+    private val ba2Reader: ArchiveReader = Ba2ArchiveReader()
 ) {
     constructor() : this(
         formatProbe = ArchiveFormatProbe(),
@@ -43,6 +45,9 @@ class ArchiveReaderRegistry internal constructor(
                         "RAR5 archives are not supported by this ML2 " +
                                 "release: $archiveName"
                 )
+
+            ArchiveFormat.BSA -> bsaReader
+            ArchiveFormat.BA2 -> ba2Reader
         }
     }
 }

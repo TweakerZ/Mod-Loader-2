@@ -7,7 +7,9 @@ internal class PluginActionWorkflowController(
     private val movePluginUp: (String) -> Unit,
     private val movePluginDown: (String) -> Unit,
     private val applyPluginOrder: (List<String>) -> Unit,
-    private val applyEspOrder: (List<String>) -> Unit
+    private val applyEspOrder: (List<String>) -> Unit,
+    private val autoSortPlugins: () -> Unit = {},
+    private val setPluginLoadAfter: (String, List<String>) -> Unit = { _, _ -> }
 ) {
 
     fun writeLoadOrderFiles() {
@@ -44,5 +46,13 @@ internal class PluginActionWorkflowController(
         runInBackground {
             applyEspOrder(orderedPluginPaths)
         }
+    }
+
+    fun autoSortPlugins() {
+        runInBackground { autoSortPlugins.invoke() }
+    }
+
+    fun setPluginLoadAfter(normalizedPath: String, targets: List<String>) {
+        runInBackground { setPluginLoadAfter(normalizedPath, targets) }
     }
 }

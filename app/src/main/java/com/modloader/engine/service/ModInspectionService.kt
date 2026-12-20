@@ -19,6 +19,7 @@ import com.modloader.engine.index.ModFileIndexService
 import com.modloader.engine.index.ModFilePreview
 import com.modloader.engine.index.ModFilePreviewEntry
 import com.modloader.engine.index.ModFilePreviewStatus
+import com.modloader.engine.index.ModOverlapAnalyzer
 import com.modloader.engine.deploy.ResolvedDeploymentTarget
 import com.modloader.engine.model.DeployScope
 import com.modloader.engine.model.FileRecord
@@ -198,6 +199,15 @@ internal class ModInspectionService(
         val winningRecords = dataWinners + rootWinners
         val winningByPath = winningRecords.associateBy { it.normalizedPath }
 
+        val conflictsByPath = runCatching {
+            val enabledMods = currentMods().filter { it.enabled }
+            val indexes = enabledMods.associate { candidate ->
+                candidate.id to indexContent(candidate)
+            }
+            ModOverlapAnalyzer.analyzeConflicts(enabledMods, indexes)
+                .associateBy { it.normalizedPath }
+        }.getOrDefault(emptyMap())
+
         val entries = index.entries.map { entry ->
             val winner = winningByPath[entry.normalizedPath]
 
@@ -223,6 +233,7 @@ internal class ModInspectionService(
                 else -> ModFilePreviewStatus.UNKNOWN
             }
 
+            val conflict = conflictsByPath[entry.normalizedPath]
             ModFilePreviewEntry(
                 normalizedPath = entry.normalizedPath,
                 originalPath = entry.originalPath,
@@ -230,7 +241,12 @@ internal class ModInspectionService(
                 reason = entry.reason,
                 deployScope = entry.deployScope,
                 isDeployable = entry.isDeployable,
-                winningModName = winner?.winningModName
+                winningModName = winner?.winningModName,
+                overwrittenByModNames = if (status == ModFilePreviewStatus.WINNING) {
+                    conflict?.losers?.map { it.modName }.orEmpty()
+                } else {
+                    emptyList()
+                }
             )
         }
 

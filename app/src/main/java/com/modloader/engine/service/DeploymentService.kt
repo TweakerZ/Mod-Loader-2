@@ -2,7 +2,13 @@ package com.modloader.engine.service
 
 import com.modloader.engine.data.DeploymentManifestRepository
 import com.modloader.engine.data.GameDeploymentConfigRepository
+import com.modloader.engine.deploy.DeploymentDriftDetector
+import com.modloader.engine.deploy.DeploymentDriftReport
+import com.modloader.engine.deploy.DeploymentDriftTarget
 import com.modloader.engine.deploy.DeploymentManager
+import com.modloader.engine.deploy.DeploymentProgress
+import com.modloader.engine.deploy.DeploymentUndoRepository
+import com.modloader.engine.deploy.DeploymentUndoSnapshot
 import com.modloader.engine.deploy.DeploymentResult
 import com.modloader.engine.deploy.DeploymentTargetIdentity
 import com.modloader.engine.deploy.GameTargetType
@@ -192,7 +198,42 @@ internal class DeploymentService(
         ).isValid
     }
 
-    fun deployForGame(gameId: String): ScopedDeploymentResult {
+    fun deployForGame(
+        gameId: String,
+        cancellation: () -> Boolean = { false },
+        onProgress: (DeploymentProgress) -> Unit = {}
+    ): ScopedDeploymentResult = deployForGameInternal(
+        gameId = gameId,
+        archiveUnfinishedJournal = false,
+        forceRewrite = false,
+        cancellation = cancellation,
+        onProgress = onProgress
+    )
+
+    /**
+     * Safe retry after a failed or interrupted deploy. Archives the unfinished
+     * journal evidence, keeps any existing undo snapshot, and rewrites all
+     * currently winning files so partial target changes are repaired.
+     */
+    fun retryDeployForGame(
+        gameId: String,
+        cancellation: () -> Boolean = { false },
+        onProgress: (DeploymentProgress) -> Unit = {}
+    ): ScopedDeploymentResult = deployForGameInternal(
+        gameId = gameId,
+        archiveUnfinishedJournal = true,
+        forceRewrite = true,
+        cancellation = cancellation,
+        onProgress = onProgress
+    )
+
+    private fun deployForGameInternal(
+        gameId: String,
+        archiveUnfinishedJournal: Boolean,
+        forceRewrite: Boolean,
+        cancellation: () -> Boolean,
+        onProgress: (DeploymentProgress) -> Unit
+    ): ScopedDeploymentResult {
         val targets = resolveDeploymentTargets(gameId)
         val resolution = buildDeploymentPlanResolution(targets)
         val plan = resolution.plan
@@ -203,6 +244,7 @@ internal class DeploymentService(
         }
 
         requireTargetSnapshotStillCurrent(targets)
+        captureUndoSnapshotIfStable(gameId, targets)
 
         val journalRepository = DeploymentJournalRepository(
             getDeploymentJournalFile(gameId)
@@ -214,7 +256,15 @@ internal class DeploymentService(
             targets = targets
         )
 
-        journalRepository.saveStarted(journalRecord)
+        if (archiveUnfinishedJournal) {
+            journalRepository.saveStartedArchivingUnfinished(
+                record = journalRecord,
+                archiveDir = deploymentJournalArchiveDir(),
+                reason = if (forceRewrite) "retry" else "deploy"
+            )
+        } else {
+            journalRepository.saveStarted(journalRecord)
+        }
 
         try {
             val dataManifestRepository = DeploymentManifestRepository(
@@ -222,11 +272,19 @@ internal class DeploymentService(
             )
             val oldDataManifest = dataManifestRepository.load()
             val dataWinningRecords = resolution.dataWinningRecords
+            val effectiveOldDataManifest = if (forceRewrite) {
+                forceManifestToRewriteCurrentWinners(oldDataManifest, dataWinningRecords)
+            } else {
+                oldDataManifest
+            }
 
             val (newDataManifest, dataResult) = deployRecordsToTarget(
                 target = targets.data,
-                oldManifest = oldDataManifest,
-                newWinningRecords = dataWinningRecords
+                oldManifest = effectiveOldDataManifest,
+                newWinningRecords = dataWinningRecords,
+                targetLabel = "Data",
+                cancellation = cancellation,
+                onProgress = onProgress
             )
             dataManifestRepository.save(newDataManifest)
 
@@ -235,6 +293,11 @@ internal class DeploymentService(
             )
             val oldRootManifest = loadManifestForPlan(targets.root)
             val rootWinningRecords = resolution.rootWinningRecords
+            val effectiveOldRootManifest = if (forceRewrite) {
+                forceManifestToRewriteCurrentWinners(oldRootManifest, rootWinningRecords)
+            } else {
+                oldRootManifest
+            }
 
             val rootResult = if (
                 targets.root.canDeploy &&
@@ -242,8 +305,11 @@ internal class DeploymentService(
             ) {
                 val (newRootManifest, result) = deployRecordsToTarget(
                     target = targets.root,
-                    oldManifest = oldRootManifest,
-                    newWinningRecords = rootWinningRecords
+                    oldManifest = effectiveOldRootManifest,
+                    newWinningRecords = rootWinningRecords,
+                    targetLabel = "Game Root",
+                    cancellation = cancellation,
+                    onProgress = onProgress
                 )
                 rootManifestRepository.save(newRootManifest)
                 result
@@ -277,7 +343,11 @@ internal class DeploymentService(
      * pre-existing/manual files from deployment backups. The profile's saved
      * mod and plugin state is not touched.
      */
-    fun restoreGameFolderForGame(gameId: String): ScopedDeploymentResult {
+    fun restoreGameFolderForGame(
+        gameId: String,
+        cancellation: () -> Boolean = { false },
+        onProgress: (DeploymentProgress) -> Unit = {}
+    ): ScopedDeploymentResult {
         val targets = resolveDeploymentTargets(gameId)
         val oldDataManifest = loadManifestForPlan(targets.data)
         val oldRootManifest = loadManifestForPlan(targets.root)
@@ -306,6 +376,7 @@ internal class DeploymentService(
         }
 
         requireTargetSnapshotStillCurrent(targets)
+        captureUndoSnapshotIfStable(gameId, targets)
 
         val journalRepository = DeploymentJournalRepository(
             getDeploymentJournalFile(gameId)
@@ -325,7 +396,10 @@ internal class DeploymentService(
             val (newDataManifest, dataResult) = deployRecordsToTarget(
                 target = targets.data,
                 oldManifest = oldDataManifest,
-                newWinningRecords = emptyRecords
+                newWinningRecords = emptyRecords,
+                targetLabel = "Data",
+                cancellation = cancellation,
+                onProgress = onProgress
             )
             dataManifestRepository.save(newDataManifest)
 
@@ -336,7 +410,10 @@ internal class DeploymentService(
                 val (newRootManifest, result) = deployRecordsToTarget(
                     target = targets.root,
                     oldManifest = oldRootManifest,
-                    newWinningRecords = emptyRecords
+                    newWinningRecords = emptyRecords,
+                    targetLabel = "Game Root",
+                    cancellation = cancellation,
+                    onProgress = onProgress
                 )
                 rootManifestRepository.save(newRootManifest)
                 result
@@ -362,7 +439,11 @@ internal class DeploymentService(
         }
     }
 
-    fun forceFullRedeployForGame(gameId: String): ScopedDeploymentResult {
+    fun forceFullRedeployForGame(
+        gameId: String,
+        cancellation: () -> Boolean = { false },
+        onProgress: (DeploymentProgress) -> Unit = {}
+    ): ScopedDeploymentResult {
         val targets = resolveDeploymentTargets(gameId)
         val resolution = buildFullRedeployPlanResolution(targets)
         val plan = resolution.plan
@@ -379,6 +460,7 @@ internal class DeploymentService(
         }
 
         requireTargetSnapshotStillCurrent(targets)
+        captureUndoSnapshotIfStable(gameId, targets)
 
         val journalRepository = DeploymentJournalRepository(
             getDeploymentJournalFile(gameId)
@@ -406,7 +488,10 @@ internal class DeploymentService(
             val (newDataManifest, dataResult) = deployRecordsToTarget(
                 target = targets.data,
                 oldManifest = forcedOldDataManifest,
-                newWinningRecords = dataWinningRecords
+                newWinningRecords = dataWinningRecords,
+                targetLabel = "Data",
+                cancellation = cancellation,
+                onProgress = onProgress
             )
             dataManifestRepository.save(newDataManifest)
 
@@ -427,7 +512,10 @@ internal class DeploymentService(
                 val (newRootManifest, result) = deployRecordsToTarget(
                     target = targets.root,
                     oldManifest = forcedOldRootManifest,
-                    newWinningRecords = rootWinningRecords
+                    newWinningRecords = rootWinningRecords,
+                    targetLabel = "Game Root",
+                    cancellation = cancellation,
+                    onProgress = onProgress
                 )
                 rootManifestRepository.save(newRootManifest)
                 result
@@ -456,15 +544,248 @@ internal class DeploymentService(
     }
 
 
+    /**
+     * Reapplies the deployment manifest snapshot captured before the most
+     * recent deploy-like operation. The snapshot is single-use and deleted
+     * only after undo completes.
+     */
+    fun undoLastDeploymentForGame(
+        gameId: String,
+        cancellation: () -> Boolean = { false },
+        onProgress: (DeploymentProgress) -> Unit = {}
+    ): ScopedDeploymentResult {
+        val targets = resolveDeploymentTargets(gameId)
+        requireTargetSnapshotStillCurrent(targets)
+        val undoRepository = DeploymentUndoRepository(getDeploymentUndoFile(gameId))
+        val snapshot = undoRepository.load()
+            ?: throw IllegalStateException("No previous deployment snapshot is available to undo.")
+        check(snapshot.gameId == gameId && snapshot.profileId == getCurrentProfileIdForJournal()) {
+            "Undo snapshot belongs to another profile or game; refusing to apply it."
+        }
+
+        val dataManifestRepository = DeploymentManifestRepository(targets.data.manifestFile)
+        val currentDataManifest = loadManifestForPlan(targets.data)
+        val previousDataRecords = snapshot.dataManifestText
+            ?.let { DeploymentManifestRepository(targets.data.manifestFile).parse(it) }
+            .orEmpty()
+        val currentRootManifest = loadManifestForPlan(targets.root)
+        val previousRootRecords = snapshot.rootManifestText
+            ?.let { DeploymentManifestRepository(targets.root.manifestFile).parse(it) }
+            .orEmpty()
+
+        val previousDataFileRecords = previousDataRecords.map { it.toFileRecord() }
+        val previousRootFileRecords = previousRootRecords.map { it.toFileRecord() }
+        val builder = DeploymentPlanBuilder()
+        val plan = ScopedDeploymentPlan(
+            dataPlan = builder.build(
+                scope = DeploymentPlanScope.DATA,
+                oldManifest = currentDataManifest,
+                newWinningRecords = previousDataFileRecords,
+                deployRoot = targets.data.deployDirectory
+            ),
+            rootPlan = builder.build(
+                scope = DeploymentPlanScope.GAME_ROOT,
+                oldManifest = currentRootManifest,
+                newWinningRecords = previousRootFileRecords,
+                deployRoot = targets.root.deployDirectory
+            )
+        )
+        val preflight = checkPreflight(targets, plan)
+        if (!preflight.canDeploy) {
+            throw DeploymentPreflightException(preflight)
+        }
+        if (plan.rootPlan.operationCount > 0 && !targets.root.canDeploy) {
+            throw IllegalStateException(
+                "Undo needs Game Root work, but no Game Root target is available."
+            )
+        }
+
+        requireTargetSnapshotStillCurrent(targets)
+
+        val journalRepository = DeploymentJournalRepository(getDeploymentJournalFile(gameId))
+        val journalRecord = createStartedDeploymentJournal(
+            gameId = gameId,
+            plan = plan,
+            preflight = preflight,
+            targets = targets
+        )
+        journalRepository.saveStartedArchivingUnfinished(
+            record = journalRecord,
+            archiveDir = deploymentJournalArchiveDir(),
+            reason = "undo"
+        )
+
+        try {
+            val (newDataManifest, dataResult) = deployRecordsToTarget(
+                target = targets.data,
+                oldManifest = currentDataManifest,
+                newWinningRecords = previousDataFileRecords,
+                targetLabel = "Data",
+                cancellation = cancellation,
+                onProgress = onProgress
+            )
+            dataManifestRepository.save(newDataManifest)
+
+            val rootResult = if (
+                targets.root.canDeploy &&
+                (previousRootFileRecords.isNotEmpty() || currentRootManifest.isNotEmpty())
+            ) {
+                val rootManifestRepository = DeploymentManifestRepository(targets.root.manifestFile)
+                val (newRootManifest, result) = deployRecordsToTarget(
+                    target = targets.root,
+                    oldManifest = currentRootManifest,
+                    newWinningRecords = previousRootFileRecords,
+                    targetLabel = "Game Root",
+                    cancellation = cancellation,
+                    onProgress = onProgress
+                )
+                rootManifestRepository.save(newRootManifest)
+                result
+            } else {
+                emptyDeploymentResult()
+            }
+
+            val scopedResult = ScopedDeploymentResult(
+                dataResult = dataResult,
+                rootResult = rootResult
+            )
+            journalRepository.markCompleted(
+                record = journalRecord,
+                resultSummary = scopedResult.toJournalResultSummary()
+            )
+            undoRepository.clear()
+            return scopedResult
+        } catch (e: Exception) {
+            journalRepository.markFailed(
+                record = journalRecord,
+                message = e.message ?: e::class.java.name
+            )
+            throw e
+        }
+    }
+
+    fun getDeploymentUndoDebugSummary(gameId: String): String {
+        val snapshot = DeploymentUndoRepository(getDeploymentUndoFile(gameId)).load()
+            ?: return "No undo snapshot is available for $gameId."
+        val dataCount = snapshot.dataManifestText
+            ?.let { runCatching { DeploymentManifestRepository(deploymentManifestFile).parse(it).size }.getOrNull() }
+        val rootCount = snapshot.rootManifestText
+            ?.let { runCatching { DeploymentManifestRepository(deploymentManifestFile).parse(it).size }.getOrNull() }
+        return buildString {
+            appendLine("Undo snapshot available")
+            appendLine("  Game: ${snapshot.gameId}")
+            appendLine("  Profile: ${snapshot.profileId}")
+            appendLine("  Captured at: ${snapshot.capturedAtEpochMillis} (epoch ms)")
+            appendLine("  Data records: ${dataCount ?: 0}")
+            appendLine("  Game Root records: ${rootCount ?: 0}")
+        }.trimEnd()
+    }
+
+    /**
+     * Read-only pass over recorded deployment entries: missing, type-changed
+     * and content-modified target files are reported with their expected and
+     * actual SHA-256 hashes where readable.
+     */
+    fun detectExternalDriftForGame(gameId: String): DeploymentDriftReport {
+        val targets = resolveDeploymentTargets(gameId)
+        fun targetInput(target: ResolvedDeploymentTarget): DeploymentDriftTarget {
+            if (!target.canDeploy) {
+                return DeploymentDriftTarget(
+                    label = target.targetType.displayName,
+                    deployRoot = null,
+                    records = emptyList(),
+                    unavailableReason = target.unavailableReason ?: "target folder unavailable"
+                )
+            }
+            return try {
+                DeploymentDriftTarget(
+                    label = target.targetType.displayName,
+                    deployRoot = target.deployDirectory,
+                    records = loadManifestForPlan(target)
+                )
+            } catch (e: Exception) {
+                DeploymentDriftTarget(
+                    label = target.targetType.displayName,
+                    deployRoot = null,
+                    records = emptyList(),
+                    unavailableReason = "manifest unreadable: ${e.message ?: e::class.java.name}"
+                )
+            }
+        }
+        return DeploymentDriftDetector().detect(
+            gameId = gameId,
+            targets = listOf(targetInput(targets.data), targetInput(targets.root))
+        )
+    }
+
+    private fun captureUndoSnapshotIfStable(
+        gameId: String,
+        targets: ResolvedDeploymentTargets
+    ) {
+        val existingJournal = DeploymentJournalRepository(getDeploymentJournalFile(gameId)).load()
+        if (existingJournal != null && existingJournal.status != DeploymentJournalStatus.COMPLETED) {
+            // Keep the snapshot captured before the failed/interrupted attempt so
+            // retry does not make the partially written state look like an undo target.
+            return
+        }
+        val dataManifestText = readManifestTextForUndo(targets.data)
+        val rootManifestText = readManifestTextForUndo(targets.root)
+        DeploymentUndoRepository(getDeploymentUndoFile(gameId)).save(
+            DeploymentUndoSnapshot(
+                gameId = gameId,
+                profileId = getCurrentProfileIdForJournal(),
+                capturedAtEpochMillis = System.currentTimeMillis(),
+                dataManifestText = dataManifestText,
+                rootManifestText = rootManifestText
+            )
+        )
+    }
+
+    private fun readManifestTextForUndo(target: ResolvedDeploymentTarget): String? {
+        if (!target.canDeploy) return null
+        val file = target.manifestFile
+        if (!file.isFile) return null
+        return file.readText().takeIf { it.isNotBlank() }
+    }
+
+    private fun deploymentJournalArchiveDir(): File {
+        val stateDir = stateFile.parentFile ?: tempDir
+        return File(stateDir, "deployment_journal_archive")
+    }
+
+    private fun getDeploymentUndoFile(gameId: String): File {
+        val stateDir = stateFile.parentFile ?: tempDir
+        return File(stateDir, "deployment_undo_${gameId}.json")
+    }
+
+    private fun DeploymentRecord.toFileRecord(): FileRecord = FileRecord(
+        normalizedPath = normalizedPath,
+        winningModId = winningModId,
+        winningModName = winningModName,
+        sourceFilePath = sourceFilePath,
+        hash = hash,
+        deployPath = deployPath
+    )
+
     private fun deployRecordsToTarget(
         target: ResolvedDeploymentTarget,
         oldManifest: List<DeploymentRecord>,
-        newWinningRecords: List<FileRecord>
+        newWinningRecords: List<FileRecord>,
+        targetLabel: String = target.targetType.displayName,
+        cancellation: () -> Boolean = { false },
+        onProgress: (DeploymentProgress) -> Unit = {}
     ): Pair<List<DeploymentRecord>, DeploymentResult> {
         return DeploymentManager(
             deployRootDir = target.requireDeployDirectory(),
             backupRootDir = target.backupDirectory
-        ).deploy(oldManifest, newWinningRecords)
+        ).deploy(
+            oldRecords = oldManifest,
+            newFileRecords = newWinningRecords,
+            cancellation = cancellation,
+            onProgress = { progress ->
+                onProgress(progress.copy(phase = "$targetLabel: ${progress.phase}"))
+            }
+        )
     }
 
 

@@ -13,7 +13,7 @@ internal data class SupportDiagnostics(
     val allFilesAccess: AllFilesAccessState? = null,
     val buildProvenance: Map<String, String> = emptyMap()
 ) {
-    fun toSummary(): String = buildString {
+    fun toSummary(): String = DiagnosticsRedactor.redact(buildString {
         appendLine("Profile: ${context?.profileId ?: "unavailable"}; name: ${profileName ?: "unavailable"}")
         appendLine("Game: ${context?.gameId ?: "unavailable"}")
         appendLine("Deployment intent: ${context?.let { if (it.realDeployment) "physical" else "simulated" } ?: "unavailable"}")
@@ -67,7 +67,7 @@ internal data class SupportDiagnostics(
             }
         }
         appendLine("Observations are not continuous monitoring. Logs can include older profiles and folders.")
-    }
+    }.trimEnd())
 
     companion object {
         private val BUILD_FIELDS = listOf("schemaVersion", "commit", "dirty", "trackedDiffSha256",

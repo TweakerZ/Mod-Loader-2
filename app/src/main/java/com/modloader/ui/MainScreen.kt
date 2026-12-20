@@ -47,6 +47,7 @@ import com.modloader.engine.install.PreparedArchiveInstall
 import com.modloader.engine.model.GameProfile
 import com.modloader.engine.model.Mod
 import com.modloader.engine.model.PluginEntry
+import com.modloader.engine.plugins.PluginDependencyReport
 import com.modloader.engine.overwrite.OverwriteEntry
 
 import com.modloader.ui.archive.ArchiveBrowserUiState
@@ -107,6 +108,8 @@ data class DashboardUiState(
     val modOverlaps: Map<String, ModOverlapSummary> = emptyMap(),
     val pluginMasters: Map<String, List<String>> = emptyMap(),
     val pluginMissingMasters: Map<String, List<String>> = emptyMap(),
+    val pluginLoadAfter: Map<String, List<String>> = emptyMap(),
+    val pluginDependencyReport: PluginDependencyReport = PluginDependencyReport(),
     val modForeignGames: Map<String, String> = emptyMap(),
     val fileConflicts: List<FileConflict> = emptyList(),
     val showFileConflictsDialog: Boolean = false,
@@ -134,6 +137,12 @@ data class DashboardUiState(
     val deployPreviewText: String = "",
     val deployPreviewLoading: Boolean = false,
     val deployPreviewStatusText: String = "",
+    val deploymentProgressText: String = "",
+    val deploymentCanCancel: Boolean = false,
+    val showRetryDeployConfirmDialog: Boolean = false,
+    val showUndoLastDeployConfirmDialog: Boolean = false,
+    val showDeploymentDriftDialog: Boolean = false,
+    val deploymentDriftText: String = "",
     val showArchiveFolderSetupDialog: Boolean = false,
     val archiveBrowserState: ArchiveBrowserUiState = ArchiveBrowserUiState(),
     val allFilesAccessRequired: Boolean = false,
@@ -175,6 +184,7 @@ data class DashboardActions(
     val onMoveModToPosition: (String, Int) -> Unit,
     val onDisableAllMods: () -> Unit,
     val onEnableAllMods: () -> Unit,
+    val onSetModsEnabled: (List<String>, Boolean) -> Unit = { _, _ -> },
     val onDeleteMod: (Mod) -> Unit,
     val onUpdateMod: (Mod) -> Unit = {},
     val onTogglePlugin: (String) -> Unit,
@@ -184,6 +194,8 @@ data class DashboardActions(
     val onMovePendingPluginUp: (String) -> Unit,
     val onMovePendingPluginDown: (String) -> Unit,
     val onSaveEspOrder: () -> Unit,
+    val onAutoSortPlugins: () -> Unit = {},
+    val onSetPluginLoadAfter: (String, List<String>) -> Unit = { _, _ -> },
     val onSelectGame: (String) -> Unit,
     val onPickTargetFolder: () -> Unit,
     val onSaveSettings: () -> Unit,
@@ -203,6 +215,8 @@ data class DashboardActions(
     val onCloseProfileDialog: () -> Unit,
     val onPickNewProfileTargetFolder: () -> Unit,
     val onDeleteProfile: (String) -> Unit,
+    val onExportProfile: () -> Unit = {},
+    val onImportProfile: () -> Unit = {},
 
     val onToggleInstallerOption: (String) -> Unit,
     val onConfirmInstaller: () -> Unit,
@@ -246,6 +260,15 @@ data class DashboardActions(
     val onRequestForceFullRedeploy: () -> Unit = {},
     val onConfirmForceFullRedeploy: () -> Unit = {},
     val onCancelForceFullRedeploy: () -> Unit = {},
+    val onCheckExternalDrift: () -> Unit = {},
+    val onCancelDeployment: () -> Unit = {},
+    val onRequestRetryDeploy: () -> Unit = {},
+    val onConfirmRetryDeploy: () -> Unit = {},
+    val onCancelRetryDeploy: () -> Unit = {},
+    val onRequestUndoLastDeploy: () -> Unit = {},
+    val onConfirmUndoLastDeploy: () -> Unit = {},
+    val onCancelUndoLastDeploy: () -> Unit = {},
+    val onCloseDeploymentDrift: () -> Unit = {},
     val onFixFileCase: () -> Unit = {},
     val onRequestAllFilesAccess: () -> Unit = {},
     val onOpenStagingFolderPicker: () -> Unit = {},
@@ -273,10 +296,10 @@ private fun MainDashboardScreen(
     val previewLoading = state.deployPreviewLoading
     val uiEnabled = !state.operationInProgress && !state.archiveImportInProgress && !previewLoading
     val busy = state.operationInProgress || state.archiveImportInProgress || previewLoading
-    val busyText = if (previewLoading) {
-        state.deployPreviewStatusText
-    } else {
-        state.activeOperationText
+    val busyText = when {
+        previewLoading -> state.deployPreviewStatusText
+        state.deploymentProgressText.isNotBlank() -> state.deploymentProgressText
+        else -> state.activeOperationText
     }
 
     val visibleNotifications = state.appAttention.filterNot { it.id in state.dismissedAttentionIds }
@@ -381,6 +404,7 @@ private fun MainDashboardScreen(
                 onOpenOverwriteFolder = actions.onOpenOverwriteFolder,
                 onDisableAllMods = actions.onDisableAllMods,
                 onEnableAllMods = actions.onEnableAllMods,
+                onSetModsEnabled = actions.onSetModsEnabled,
                 enabled = uiEnabled
             )
 
@@ -396,6 +420,10 @@ private fun MainDashboardScreen(
                 hasPendingChanges = state.pendingEspHasChanges,
                 pluginMasters = state.pluginMasters,
                 pluginMissingMasters = state.pluginMissingMasters,
+                pluginLoadAfter = state.pluginLoadAfter,
+                pluginDependencyReport = state.pluginDependencyReport,
+                onAutoSortPlugins = actions.onAutoSortPlugins,
+                onSetPluginLoadAfter = actions.onSetPluginLoadAfter,
                 enabled = uiEnabled
             )
 
@@ -419,9 +447,14 @@ private fun MainDashboardScreen(
                 deploymentBlockedByRecovery = state.deploymentHealth?.let {
                     it.installRecoveryRequired || it.recovery != DeploymentRecoveryFact.NONE
                 } ?: true,
+                canCancelDeployment = state.deploymentCanCancel,
+                onCancelDeployment = actions.onCancelDeployment,
                 onPreviewDeploy = actions.onPreviewDeploy,
                 onRequestRestoreGameFolder = actions.onRequestRestoreGameFolder,
-                onRequestForceFullRedeploy = actions.onRequestForceFullRedeploy
+                onRequestForceFullRedeploy = actions.onRequestForceFullRedeploy,
+                onRequestRetryDeploy = actions.onRequestRetryDeploy,
+                onRequestUndoLastDeploy = actions.onRequestUndoLastDeploy,
+                onCheckExternalDrift = actions.onCheckExternalDrift
             )
         }
     }
@@ -574,6 +607,9 @@ fun ModLoader2Screen(
             state.showRestoreGameFolderConfirmDialog ||
             state.showForceFullRedeployConfirmDialog ||
             state.showDeployPreviewDialog ||
+            state.showRetryDeployConfirmDialog ||
+            state.showUndoLastDeployConfirmDialog ||
+            state.showDeploymentDriftDialog ||
             state.showFileConflictsDialog
 
     if (!blockingDialogVisible) {
@@ -613,6 +649,8 @@ fun ModLoader2Screen(
             newProfileInstallationResolved = state.newProfileInstallationResolved,
             onSelectProfile = actions.onSelectProfile,
             onDeleteProfile = actions.onDeleteProfile,
+            onExportProfile = actions.onExportProfile,
+            onImportProfile = actions.onImportProfile,
             onNewProfileNameChanged = actions.onNewProfileNameChanged,
             onNewProfileGameChanged = actions.onNewProfileGameChanged,
             onPickNewProfileTargetFolder = actions.onPickNewProfileTargetFolder,
@@ -729,6 +767,52 @@ fun ModLoader2Screen(
                     Text(stringResource(R.string.btn_cancel))
                 }
             }
+        )
+    }
+
+    if (state.showRetryDeployConfirmDialog) {
+        SuiteScaledAlertDialog(
+            onDismissRequest = actions.onCancelRetryDeploy,
+            title = { Text(stringResource(R.string.retry_deploy_title)) },
+            text = { Text(stringResource(R.string.retry_deploy_body)) },
+            confirmButton = {
+                TextButton(onClick = actions.onConfirmRetryDeploy) {
+                    Text(stringResource(R.string.btn_retry_deploy))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = actions.onCancelRetryDeploy) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+            }
+        )
+    }
+
+    if (state.showUndoLastDeployConfirmDialog) {
+        SuiteScaledAlertDialog(
+            onDismissRequest = actions.onCancelUndoLastDeploy,
+            title = { Text(stringResource(R.string.undo_last_deploy_title)) },
+            text = { Text(stringResource(R.string.undo_last_deploy_body)) },
+            confirmButton = {
+                TextButton(onClick = actions.onConfirmUndoLastDeploy) {
+                    Text(stringResource(R.string.btn_undo_last_deploy))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = actions.onCancelUndoLastDeploy) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+            }
+        )
+    }
+
+    if (state.showDeploymentDriftDialog) {
+        SuiteLogDialog(
+            title = stringResource(R.string.drift_title),
+            log = state.deploymentDriftText,
+            closeLabel = stringResource(R.string.btn_close),
+            onDismiss = actions.onCloseDeploymentDrift,
+            emptyText = stringResource(R.string.drift_empty)
         )
     }
 }
