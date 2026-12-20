@@ -61,6 +61,7 @@ class GamePluginRules {
     private fun officialSourceLabel(sourceType: String): String? = when (sourceType) {
         "base_game" -> "Base Game"
         "official_dlc" -> "Official DLC"
+        "unofficial_patch" -> "Unofficial Patch"
         "ttw_core" -> "TTW Core"
         else -> null
     }
@@ -93,16 +94,30 @@ class GamePluginRules {
     private fun oblivionRules(): List<OfficialPluginRule> {
         return listOf(
             OfficialPluginRule("Oblivion.esm", "base_game", 1, locked = true, defaultEnabled = true),
-            OfficialPluginRule("DLCShiveringIsles.esp", "official_dlc", 2, locked = true, defaultEnabled = true),
-            OfficialPluginRule("DLCHorseArmor.esp", "official_dlc", 3, locked = true, defaultEnabled = true),
-            OfficialPluginRule("DLCOrrery.esp", "official_dlc", 4, locked = true, defaultEnabled = true),
-            OfficialPluginRule("DLCVileLair.esp", "official_dlc", 5, locked = true, defaultEnabled = true),
-            OfficialPluginRule("DLCMehrunesRazor.esp", "official_dlc", 6, locked = true, defaultEnabled = true),
-            OfficialPluginRule("DLCSpellTomes.esp", "official_dlc", 7, locked = true, defaultEnabled = true),
-            OfficialPluginRule("DLCThievesDen.esp", "official_dlc", 8, locked = true, defaultEnabled = true),
-            OfficialPluginRule("DLCBattlehornCastle.esp", "official_dlc", 9, locked = true, defaultEnabled = true),
-            OfficialPluginRule("DLCFrostcrag.esp", "official_dlc", 10, locked = true, defaultEnabled = true),
-            OfficialPluginRule("Knights.esp", "official_dlc", 11, locked = true, defaultEnabled = true)
+            OfficialPluginRule("Unofficial Oblivion Patch.esp", "unofficial_patch", 2, locked = true, defaultEnabled = true),
+            OfficialPluginRule("Oblivion Citadel Door Fix.esp", "unofficial_patch", 3, locked = true, defaultEnabled = true),
+            OfficialPluginRule("UOP Vampire Aging & Face Fix.esp", "unofficial_patch", 4, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCShiveringIsles.esp", "official_dlc", 5, locked = true, defaultEnabled = true),
+            OfficialPluginRule("Unofficial Shivering Isles Patch.esp", "unofficial_patch", 6, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCHorseArmor.esp", "official_dlc", 7, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCHorseArmor - Unofficial Patch.esp", "unofficial_patch", 8, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCOrrery.esp", "official_dlc", 9, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCOrrery - Unofficial Patch.esp", "unofficial_patch", 10, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCVileLair.esp", "official_dlc", 11, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCVileLair - Unofficial Patch.esp", "unofficial_patch", 12, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCMehrunesRazor.esp", "official_dlc", 13, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCMehrunesRazor - Unofficial Patch.esp", "unofficial_patch", 14, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCSpellTomes.esp", "official_dlc", 15, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCSpellTomes - Unofficial Patch.esp", "unofficial_patch", 16, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCThievesDen.esp", "official_dlc", 17, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCThievesDen - Unofficial Patch.esp", "unofficial_patch", 18, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCThievesDen - Unofficial Patch - SSSB.esp", "unofficial_patch", 19, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCBattlehornCastle.esp", "official_dlc", 20, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCBattlehornCastle - Unofficial Patch.esp", "unofficial_patch", 21, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCFrostcrag.esp", "official_dlc", 22, locked = true, defaultEnabled = true),
+            OfficialPluginRule("DLCFrostcrag - Unofficial Patch.esp", "unofficial_patch", 23, locked = true, defaultEnabled = true),
+            OfficialPluginRule("Knights.esp", "official_dlc", 24, locked = true, defaultEnabled = true),
+            OfficialPluginRule("Knights - Unofficial Patch.esp", "unofficial_patch", 25, locked = true, defaultEnabled = true)
         )
     }
 

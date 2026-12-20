@@ -244,6 +244,7 @@ internal class PluginManagementService(
                 sourceModName = when (rule?.sourceType) {
                     "base_game" -> "Base Game"
                     "official_dlc" -> "Official DLC"
+                    "unofficial_patch" -> "Unofficial Patch"
                     "ttw_core" -> "TTW Core"
                     else -> "Unmanaged Data Folder"
                 },

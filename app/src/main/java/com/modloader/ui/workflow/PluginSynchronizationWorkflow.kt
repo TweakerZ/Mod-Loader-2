@@ -9,6 +9,7 @@ internal interface PluginSynchronizationEngine {
     fun scanDataFolderPlugins(gameId: String): List<PluginEntry>
     fun discoverPluginsFromCurrentMods(): List<PluginEntry>
     fun getEnabledCurrentMods(): List<Mod>
+    fun applyOfficialPluginRules(gameId: String, plugins: List<PluginEntry>): List<PluginEntry> = plugins
     fun normalizePluginPriorities(plugins: List<PluginEntry>): List<PluginEntry>
     fun saveCurrentPlugins(plugins: List<PluginEntry>)
 }
@@ -25,6 +26,9 @@ internal class PluginSynchronizationEngineAdapter(
         engine.discoverPluginsFromCurrentMods()
 
     override fun getEnabledCurrentMods(): List<Mod> = engine.getEnabledCurrentMods()
+
+    override fun applyOfficialPluginRules(gameId: String, plugins: List<PluginEntry>): List<PluginEntry> =
+        engine.applyOfficialPluginRules(gameId, plugins)
 
     override fun normalizePluginPriorities(plugins: List<PluginEntry>): List<PluginEntry> =
         engine.normalizePluginPriorities(plugins)
@@ -49,7 +53,9 @@ internal class PluginSynchronizationWorkflow(
         val enabledModCount = engine.getEnabledCurrentMods().size
 
         val officialDataPlugins = dataFolderPlugins.filter {
-            it.sourceType == "base_game" || it.sourceType == "official_dlc"
+            it.sourceType == "base_game" ||
+                it.sourceType == "official_dlc" ||
+                it.sourceType == "unofficial_patch"
         }
         val unmanagedDataPlugins = dataFolderPlugins.filter {
             it.sourceType == "unmanaged_data"
@@ -98,7 +104,9 @@ internal class PluginSynchronizationWorkflow(
                     .thenBy { it.pluginName.lowercase() }
             )
 
-        val normalized = engine.normalizePluginPriorities(officialMerged + nonOfficial)
+        val normalized = engine.normalizePluginPriorities(
+            engine.applyOfficialPluginRules(selectedGameId, officialMerged + nonOfficial)
+        )
         engine.saveCurrentPlugins(normalized)
 
         appendLog("Selected game: $selectedGameId")

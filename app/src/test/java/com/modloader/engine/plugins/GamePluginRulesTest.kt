@@ -90,16 +90,30 @@ class GamePluginRulesTest {
     fun `oblivion official plugins are locked in the official order`() {
         val expectedRanks = linkedMapOf(
             "Oblivion.esm" to 1,
-            "DLCShiveringIsles.esp" to 2,
-            "DLCHorseArmor.esp" to 3,
-            "DLCOrrery.esp" to 4,
-            "DLCVileLair.esp" to 5,
-            "DLCMehrunesRazor.esp" to 6,
-            "DLCSpellTomes.esp" to 7,
-            "DLCThievesDen.esp" to 8,
-            "DLCBattlehornCastle.esp" to 9,
-            "DLCFrostcrag.esp" to 10,
-            "Knights.esp" to 11
+            "Unofficial Oblivion Patch.esp" to 2,
+            "Oblivion Citadel Door Fix.esp" to 3,
+            "UOP Vampire Aging & Face Fix.esp" to 4,
+            "DLCShiveringIsles.esp" to 5,
+            "Unofficial Shivering Isles Patch.esp" to 6,
+            "DLCHorseArmor.esp" to 7,
+            "DLCHorseArmor - Unofficial Patch.esp" to 8,
+            "DLCOrrery.esp" to 9,
+            "DLCOrrery - Unofficial Patch.esp" to 10,
+            "DLCVileLair.esp" to 11,
+            "DLCVileLair - Unofficial Patch.esp" to 12,
+            "DLCMehrunesRazor.esp" to 13,
+            "DLCMehrunesRazor - Unofficial Patch.esp" to 14,
+            "DLCSpellTomes.esp" to 15,
+            "DLCSpellTomes - Unofficial Patch.esp" to 16,
+            "DLCThievesDen.esp" to 17,
+            "DLCThievesDen - Unofficial Patch.esp" to 18,
+            "DLCThievesDen - Unofficial Patch - SSSB.esp" to 19,
+            "DLCBattlehornCastle.esp" to 20,
+            "DLCBattlehornCastle - Unofficial Patch.esp" to 21,
+            "DLCFrostcrag.esp" to 22,
+            "DLCFrostcrag - Unofficial Patch.esp" to 23,
+            "Knights.esp" to 24,
+            "Knights - Unofficial Patch.esp" to 25
         )
 
         expectedRanks.forEach { (pluginName, expectedRank) ->
@@ -111,7 +125,9 @@ class GamePluginRulesTest {
             assertTrue("$pluginName should be enabled by default", rule.defaultEnabled)
             assertTrue(
                 "$pluginName should be an official source",
-                rule.sourceType == "base_game" || rule.sourceType == "official_dlc"
+                rule.sourceType == "base_game" ||
+                    rule.sourceType == "official_dlc" ||
+                    rule.sourceType == "unofficial_patch"
             )
         }
     }
@@ -131,7 +147,9 @@ class GamePluginRulesTest {
             assertTrue("${plugin.pluginName} should be locked", plugin.locked)
             assertTrue(
                 "${plugin.pluginName} should be an official source",
-                plugin.sourceType == "base_game" || plugin.sourceType == "official_dlc"
+                plugin.sourceType == "base_game" ||
+                    plugin.sourceType == "official_dlc" ||
+                    plugin.sourceType == "unofficial_patch"
             )
         }
         assertFalse(applied.last().locked)
@@ -274,7 +292,9 @@ class GamePluginRulesTest {
             assertTrue("${plugin.pluginName} should be locked", plugin.locked)
             assertTrue(
                 "${plugin.pluginName} should be an official source",
-                plugin.sourceType == "base_game" || plugin.sourceType == "official_dlc"
+                plugin.sourceType == "base_game" ||
+                    plugin.sourceType == "official_dlc" ||
+                    plugin.sourceType == "unofficial_patch"
             )
         }
         // Optional texture packs and ordinary mods stay editable.

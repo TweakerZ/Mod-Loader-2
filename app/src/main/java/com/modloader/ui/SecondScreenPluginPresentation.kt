@@ -81,6 +81,7 @@ class SecondScreenPluginPresentation(
         val sourceLabel = when (plugin.sourceType) {
             "base_game" -> "Base Game"
             "official_dlc" -> "Official DLC"
+            "unofficial_patch" -> "Unofficial Patch"
             "unmanaged_data" -> "Game Data folder"
             "managed_mod" -> plugin.sourceModName
             else -> plugin.sourceModName
