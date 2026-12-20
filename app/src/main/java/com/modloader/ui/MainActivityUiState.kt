@@ -124,6 +124,8 @@ interface MainActivityUiState {
     var showForceFullRedeployConfirmDialog: Boolean
     var showDeployPreviewDialog: Boolean
     var deployPreviewText: String
+    var deployPreviewLoading: Boolean
+    var deployPreviewStatusText: String
     var toast: UiToast?
 
     /** One-shot user-visible message. Replaced by the next call, never queued. */
@@ -278,6 +280,8 @@ internal class MutableMainActivityUiState : MainActivityUiState {
     override var showForceFullRedeployConfirmDialog by mutableStateOf(false)
     override var showDeployPreviewDialog by mutableStateOf(false)
     override var deployPreviewText by mutableStateOf("")
+    override var deployPreviewLoading by mutableStateOf(false)
+    override var deployPreviewStatusText by mutableStateOf("")
     override var toast by mutableStateOf<UiToast?>(null)
     private var toastSequence = 0L
 
@@ -394,6 +398,8 @@ internal class MutableMainActivityUiState : MainActivityUiState {
             showForceFullRedeployConfirmDialog = showForceFullRedeployConfirmDialog,
             showDeployPreviewDialog = showDeployPreviewDialog,
             deployPreviewText = deployPreviewText,
+            deployPreviewLoading = deployPreviewLoading,
+            deployPreviewStatusText = deployPreviewStatusText,
             showArchiveFolderSetupDialog = showArchiveFolderSetupDialog,
             archiveBrowserState = archiveBrowserState,
             stagingFolderSetupRequired = stagingFolderSetupRequired,

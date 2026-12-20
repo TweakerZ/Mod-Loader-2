@@ -1503,6 +1503,12 @@ internal class SessionViewModel @JvmOverloads constructor(
                     deployPreviewText = text
                     showDeployPreviewDialog = true
                 }
+            },
+            onDeployPreviewFinished = {
+                runOnUiThread {
+                    deployPreviewLoading = false
+                    deployPreviewStatusText = ""
+                }
             }
         )
     }

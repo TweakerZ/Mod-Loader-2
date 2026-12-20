@@ -208,6 +208,8 @@ internal class DashboardActionBindings(
                     state.suppressedAttentionPromptIds + attentionId
             },
             onPreviewDeploy = {
+                state.deployPreviewStatusText = "Building deploy preview..."
+                state.deployPreviewLoading = true
                 deploymentActionWorkflowController.previewDeploy()
             },
             onCloseDeployPreview = {

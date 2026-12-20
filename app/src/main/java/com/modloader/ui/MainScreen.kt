@@ -132,6 +132,8 @@ data class DashboardUiState(
     val showForceFullRedeployConfirmDialog: Boolean = false,
     val showDeployPreviewDialog: Boolean = false,
     val deployPreviewText: String = "",
+    val deployPreviewLoading: Boolean = false,
+    val deployPreviewStatusText: String = "",
     val showArchiveFolderSetupDialog: Boolean = false,
     val archiveBrowserState: ArchiveBrowserUiState = ArchiveBrowserUiState(),
     val allFilesAccessRequired: Boolean = false,
@@ -515,6 +517,14 @@ fun ModLoader2Screen(
     if (state.profileSwitchLoading) {
         StartupLoadingScreen(
             statusText = state.profileSwitchStatusText,
+            showIcon = false
+        )
+        return
+    }
+
+    if (state.deployPreviewLoading) {
+        StartupLoadingScreen(
+            statusText = state.deployPreviewStatusText,
             showIcon = false
         )
         return

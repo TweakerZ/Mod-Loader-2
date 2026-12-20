@@ -81,7 +81,8 @@ internal class DeploymentExecutionWorkflow(
     private val refreshDashboard: () -> Unit,
     private val markDeployed: () -> Unit = {},
     private val showToast: (String) -> Unit = {},
-    private val showDeployPreview: (String) -> Unit = {}
+    private val showDeployPreview: (String) -> Unit = {},
+    private val onDeployPreviewFinished: () -> Unit = {}
 ) {
     fun deploy() {
         runDeploy(standalone = true)
@@ -215,6 +216,7 @@ internal class DeploymentExecutionWorkflow(
     fun previewDeploy() {
         if (isOperationInProgress()) {
             appendLog("Ignoring preview request: operation already in progress.")
+            onDeployPreviewFinished()
             return
         }
 
@@ -237,6 +239,8 @@ internal class DeploymentExecutionWorkflow(
         } catch (e: Exception) {
             appendError("Deploy preview failed: ${e.message}", e)
             showToast("Deploy preview failed.")
+        } finally {
+            onDeployPreviewFinished()
         }
     }
 
