@@ -402,8 +402,6 @@ private fun MainDashboardScreen(
                 onUpdateMod = actions.onUpdateMod,
                 onViewModFiles = actions.onViewModFiles,
                 onOpenOverwriteFolder = actions.onOpenOverwriteFolder,
-                onDisableAllMods = actions.onDisableAllMods,
-                onEnableAllMods = actions.onEnableAllMods,
                 onSetModsEnabled = actions.onSetModsEnabled,
                 enabled = uiEnabled
             )

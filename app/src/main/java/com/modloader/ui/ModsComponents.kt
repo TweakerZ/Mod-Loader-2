@@ -3,6 +3,7 @@ package com.modloader.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,11 +11,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,7 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -115,8 +121,6 @@ fun ModsCard(
     onViewModFiles: (String) -> Unit,
     onUpdateMod: (Mod) -> Unit = {},
     onOpenOverwriteFolder: () -> Unit,
-    onDisableAllMods: () -> Unit,
-    onEnableAllMods: () -> Unit,
     onSetModsEnabled: (List<String>, Boolean) -> Unit = { _, _ -> },
     foreignGames: Map<String, String> = emptyMap(),
     enabled: Boolean = true
@@ -275,24 +279,6 @@ fun ModsCard(
                         modifier = Modifier.weight(1f)
                     )
                 }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Ml2Buttons.Secondary(
-                    text = stringResource(R.string.btn_disable_all),
-                    onClick = onDisableAllMods,
-                    enabled = enabled && mods.any { it.enabled },
-                    modifier = Modifier.weight(1f)
-                )
-                Ml2Buttons.Secondary(
-                    text = stringResource(R.string.btn_enable_all),
-                    onClick = onEnableAllMods,
-                    enabled = enabled && mods.any { !it.enabled },
-                    modifier = Modifier.weight(1f)
-                )
             }
 
             if (mods.isEmpty()) {
@@ -616,43 +602,47 @@ fun CompactModRow(
     var positionText by remember(mod.id) { mutableStateOf("") }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = Ml2Defaults.raisedCardColors(),
-        border = BorderStroke(1.dp, Ml2Colors.BorderDim)
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (batchSelection) {
+                    Modifier.clickable(enabled = enabled) { onSelectionChange(!selected) }
+                } else {
+                    Modifier
+                }
+            ),
+        shape = RoundedCornerShape(24.dp),
+        colors = if (selected) {
+            androidx.compose.material3.CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        } else {
+            Ml2Defaults.raisedCardColors()
+        },
+        border = BorderStroke(
+            if (selected) 2.dp else 1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else Ml2Colors.BorderDim
+        )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(8.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (batchSelection) {
-                    Checkbox(
-                        checked = selected,
-                        onCheckedChange = onSelectionChange,
-                        enabled = enabled
-                    )
-                }
-
-                Checkbox(
-                    checked = mod.enabled,
-                    onCheckedChange = { onToggleMod(mod.id) },
-                    enabled = enabled
-                )
-
-                Text(
-                    text = mod.priority.toString().padStart(3, '0'),
-                    fontWeight = FontWeight.Bold
-                )
-
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(
                         text = mod.name,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         maxLines = if (expanded) Int.MAX_VALUE else 2,
                         overflow = TextOverflow.Ellipsis
@@ -660,13 +650,13 @@ fun CompactModRow(
 
                     Text(
                         text = mod.modType.toString(),
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodyMedium
                     )
 
                     if (foreignGame != null) {
                         Text(
                             text = stringResource(R.string.foreign_game, foreignGame),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -681,13 +671,13 @@ fun CompactModRow(
                                 contentIndex.plugins.size,
                                 contentIndex.optionalModules.size
                             ),
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodyMedium
                         )
 
                         if (contentIndex.hasGameRootFiles) {
                             Text(
                                 text = stringResource(R.string.contains_game_root_files),
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodyMedium
                             )
                         }
                     }
@@ -699,8 +689,36 @@ fun CompactModRow(
                     }
                 }
 
-                TextButton(onClick = { expanded = !expanded }, enabled = enabled) {
-                    Text(stringResource(if (expanded) R.string.btn_less else R.string.btn_more))
+                if (batchSelection) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        ModSelectionIndicator(selected = selected)
+                        Text(
+                            text = if (selected) "Selected" else "Select",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    ModEnabledToggle(
+                        checked = mod.enabled,
+                        interactive = enabled,
+                        onCheckedChange = { onToggleMod(mod.id) }
+                    )
+                }
+            }
+
+            if (!batchSelection) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = { expanded = !expanded }, enabled = enabled) {
+                        Text(stringResource(if (expanded) R.string.btn_less else R.string.btn_more))
+                    }
                 }
             }
 
@@ -709,6 +727,12 @@ fun CompactModRow(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    Text(
+                        text = "Priority ${mod.priority}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -787,6 +811,86 @@ fun CompactModRow(
                     ModOverlapDetails(overlap)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ModEnabledToggle(
+    checked: Boolean,
+    interactive: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val track = if (checked) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+    }
+    val thumb = if (checked) {
+        MaterialTheme.colorScheme.surface
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Box(
+        modifier = Modifier
+            .width(58.dp)
+            .height(34.dp)
+            .clip(CircleShape)
+            .background(track)
+            .clickable(enabled = interactive) { onCheckedChange(!checked) }
+            .semantics {
+                role = Role.Switch
+                stateDescription = if (checked) "Enabled" else "Disabled"
+            }
+            .padding(3.dp),
+        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart
+    ) {
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(thumb),
+            contentAlignment = Alignment.Center
+        ) {
+            if (checked) {
+                Text(
+                    text = "✓",
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModSelectionIndicator(selected: Boolean) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+            )
+            .border(
+                2.dp,
+                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                CircleShape
+            )
+            .semantics {
+                contentDescription = if (selected) "Selected" else "Not selected"
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        if (selected) {
+            Text(
+                text = "✓",
+                color = MaterialTheme.colorScheme.onPrimary,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
