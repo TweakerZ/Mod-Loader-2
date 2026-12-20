@@ -228,6 +228,59 @@ class DeploymentManagerTest {
     }
 
     @Test
+    fun `removal prunes empty nested folders including top-level Data folders`() {
+        withFixture("empty-folders") { fixture ->
+            val source = fixture.sourceFile("managed payload", "body.nif")
+            val manager = fixture.manager()
+            val record = FileRecord(
+                normalizedPath = "meshes/armor/mod/body.nif",
+                winningModId = "fixture-mod",
+                winningModName = "Fixture Mod",
+                sourceFilePath = source.absolutePath,
+                hash = "fixture-hash",
+                deployPath = "meshes/armor/mod/body.nif"
+            )
+
+            val (records, _) = manager.deploy(emptyList(), listOf(record))
+            val deployed = File(fixture.deployRoot, "meshes/armor/mod/body.nif")
+            assertTrue(deployed.isFile)
+
+            manager.deploy(oldRecords = records, newFileRecords = emptyList())
+
+            assertFalse(deployed.exists())
+            assertFalse(File(fixture.deployRoot, "meshes/armor/mod").exists())
+            assertFalse(File(fixture.deployRoot, "meshes/armor").exists())
+            assertFalse(File(fixture.deployRoot, "meshes").exists())
+            assertTrue(fixture.deployRoot.isDirectory)
+        }
+    }
+
+    @Test
+    fun `removal keeps folders that still contain unmanaged files`() {
+        withFixture("empty-folders-keep-manual") { fixture ->
+            val source = fixture.sourceFile("managed payload", "body.nif")
+            val manager = fixture.manager()
+            val record = FileRecord(
+                normalizedPath = "meshes/armor/mod/body.nif",
+                winningModId = "fixture-mod",
+                winningModName = "Fixture Mod",
+                sourceFilePath = source.absolutePath,
+                hash = "fixture-hash",
+                deployPath = "meshes/armor/mod/body.nif"
+            )
+            val (records, _) = manager.deploy(emptyList(), listOf(record))
+            val manual = File(fixture.deployRoot, "meshes/armor/manual.txt")
+            manual.writeText("keep")
+
+            manager.deploy(oldRecords = records, newFileRecords = emptyList())
+
+            assertFalse(File(fixture.deployRoot, "meshes/armor/mod").exists())
+            assertTrue(manual.isFile)
+            assertTrue(File(fixture.deployRoot, "meshes/armor").isDirectory)
+        }
+    }
+
+    @Test
     fun `deploy restores a missing managed target without a full redeploy`() {
         withFixture("missing-target") { fixture ->
             val source = fixture.sourceFile("managed payload")

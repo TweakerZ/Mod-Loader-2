@@ -33,27 +33,6 @@ class DeploymentManager(
         val backupCreatedAtEpochMillis: Long
     )
 
-    private val protectedFolderNames = setOf(
-        "data",
-        "meshes",
-        "textures",
-        "scripts",
-        "interface",
-        "sound",
-        "music",
-        "strings",
-        "video",
-        "skse",
-        "nvse",
-        "obse",
-        "f4se",
-        "menus",
-        "fonts",
-        "shaders",
-        "videos",
-        "fose",
-    )
-
     fun deploy(
         oldRecords: List<DeploymentRecord>,
         newFileRecords: List<FileRecord>,
@@ -449,8 +428,6 @@ class DeploymentManager(
 
             val children = current.listFiles()
             if (children != null && children.isNotEmpty()) return
-
-            if (protectedFolderNames.contains(current.name.lowercase())) return
 
             val parent = current.parentFile?.canonicalFile
             current.delete()
