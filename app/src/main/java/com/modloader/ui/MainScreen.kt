@@ -493,12 +493,6 @@ private fun MainDashboardScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Text(
-            text = stringResource(R.string.fix_case_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
         Ml2Buttons.Secondary(
             text = stringResource(R.string.btn_fix_file_case),
             onClick = {
@@ -506,6 +500,12 @@ private fun MainDashboardScreen(
                 actions.onFixFileCase()
             },
             modifier = Modifier.fillMaxWidth()
+        )
+
+        Text(
+            text = stringResource(R.string.fix_case_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         QuickStartCard()
