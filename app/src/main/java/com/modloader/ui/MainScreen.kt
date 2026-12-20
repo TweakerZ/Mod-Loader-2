@@ -270,7 +270,14 @@ private fun MainDashboardScreen(
 ) {
     var settingsVisible by rememberSaveable { mutableStateOf(false) }
     var logsVisible by rememberSaveable { mutableStateOf(false) }
-    val uiEnabled = !state.operationInProgress && !state.archiveImportInProgress
+    val previewLoading = state.deployPreviewLoading
+    val uiEnabled = !state.operationInProgress && !state.archiveImportInProgress && !previewLoading
+    val busy = state.operationInProgress || state.archiveImportInProgress || previewLoading
+    val busyText = if (previewLoading) {
+        state.deployPreviewStatusText
+    } else {
+        state.activeOperationText
+    }
 
     val visibleNotifications = state.appAttention.filterNot { it.id in state.dismissedAttentionIds }
 
@@ -299,8 +306,8 @@ private fun MainDashboardScreen(
         if (visibleNotifications.isNotEmpty()) {
             add(SuiteChip(stringResource(R.string.chip_notices, visibleNotifications.size), SuiteChipTone.Warning))
         }
-        if (state.operationInProgress || state.archiveImportInProgress) {
-            add(SuiteChip(state.activeOperationText.ifBlank { stringResource(R.string.chip_working) }, SuiteChipTone.Warning))
+        if (busy) {
+            add(SuiteChip(busyText.ifBlank { stringResource(R.string.chip_working) }, SuiteChipTone.Warning))
         }
     }
 
@@ -328,8 +335,8 @@ private fun MainDashboardScreen(
                 enabled = uiEnabled
             )
         ),
-        busy = state.operationInProgress || state.archiveImportInProgress,
-        busyText = state.activeOperationText
+        busy = busy,
+        busyText = busyText
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (visibleNotifications.isNotEmpty()) {
@@ -408,7 +415,7 @@ private fun MainDashboardScreen(
             }
 
             RecoveryToolsCard(
-                operationInProgress = state.operationInProgress,
+                operationInProgress = state.operationInProgress || previewLoading,
                 deploymentBlockedByRecovery = state.deploymentHealth?.let {
                     it.installRecoveryRequired || it.recovery != DeploymentRecoveryFact.NONE
                 } ?: true,
@@ -517,14 +524,6 @@ fun ModLoader2Screen(
     if (state.profileSwitchLoading) {
         StartupLoadingScreen(
             statusText = state.profileSwitchStatusText,
-            showIcon = false
-        )
-        return
-    }
-
-    if (state.deployPreviewLoading) {
-        StartupLoadingScreen(
-            statusText = state.deployPreviewStatusText,
             showIcon = false
         )
         return
