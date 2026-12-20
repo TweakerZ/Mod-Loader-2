@@ -124,11 +124,48 @@ fun RecoveryToolsCard(
             }
 
             if (showHelp) {
-                Text(
-                    text = "Preview Deploy and Check Drift are read-only. Retry Deploy archives the unfinished deploy journal and rewrites winning files after a failure. Undo Deploy restores the manifest state from before the most recent deploy-like operation. Restore Folder removes deployed mod files and restores anything that was there before deployment without changing your mod list. Force Redeploy rewrites files managed by the current mod list. Recovery is blocked while earlier changes still need recovery or their records cannot be read.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Cancel Deployment stops the active deployment at the next safe per-file boundary.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Preview Deploy shows the planned adds, updates, removes and backup restores without changing any files.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Check Drift compares recorded deployment hashes against the game folder files without changing them.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Retry Deploy archives the unfinished deploy journal and rewrites winning files after a failed or cancelled deploy.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Undo Deploy restores the deployment manifest state from before the most recent deploy-like operation.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Restore Folder removes deployed mod files and restores anything that was there before deployment without changing your mod list.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Force Redeploy rewrites every file managed by the current mod list.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Recovery is blocked while earlier changes still need recovery or their records cannot be read.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
