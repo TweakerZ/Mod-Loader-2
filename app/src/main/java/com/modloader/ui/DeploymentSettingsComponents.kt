@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.modloader.ui.theme.Ml2Buttons
 import com.skyrimsuite.ui.SuitePathRow
 import com.skyrimsuite.ui.SuiteSectionHeader
 
@@ -31,8 +32,13 @@ fun DeploymentSettingsCard(
 
         SuitePathRow(
             title = "Game folder",
-            path = selectedRootPathText,
-            onChange = onPickTargetFolder
+            path = selectedRootPathText
+        )
+
+        Ml2Buttons.Secondary(
+            text = "Change game folder",
+            onClick = onPickTargetFolder,
+            modifier = Modifier.fillMaxWidth()
         )
 
         // Data and port folders are detected from the game folder, so they are
