@@ -470,14 +470,6 @@ private fun MainDashboardScreen(
             onPickTargetFolder = actions.onPickTargetFolder
         )
 
-        // Tapping the version keeps the hidden developer-tools unlock without a
-        // misleading "App info" button.
-        SuiteDetailRow(
-            stringResource(R.string.settings_version),
-            state.versionLabel,
-            modifier = Modifier.clickable { actions.onVersionTap() }
-        )
-
         SuitePathRow(
             title = stringResource(R.string.settings_mod_storage),
             path = state.stagingFolderPath,
@@ -509,6 +501,14 @@ private fun MainDashboardScreen(
         )
 
         QuickStartCard()
+
+        // Tapping the version keeps the hidden developer-tools unlock without a
+        // misleading "App info" button.
+        SuiteDetailRow(
+            stringResource(R.string.settings_version),
+            state.versionLabel,
+            modifier = Modifier.clickable { actions.onVersionTap() }
+        )
     }
 
     if (logsVisible) {
