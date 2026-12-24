@@ -33,6 +33,7 @@ import com.skyrimsuite.ui.SuiteScreen
 import com.skyrimsuite.ui.SuiteSettingsSheet
 import com.skyrimsuite.ui.SuiteTextField
 import com.skyrimsuite.ui.SuiteTextInputDialog
+import com.skyrimsuite.ui.rememberAppVersionName
 
 /**
  * LOOT screen. Everything that is not an action lives behind the gear: the
@@ -378,6 +379,10 @@ fun LootScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        SuiteDetailRow(
+            label = stringResource(R.string.settings_version),
+            value = rememberAppVersionName()
+        )
     }
 
     logDialogText?.let { log ->

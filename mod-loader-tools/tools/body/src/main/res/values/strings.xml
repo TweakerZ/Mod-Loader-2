@@ -16,6 +16,7 @@
     <string name="chip_sets">%1$d sets</string>
     <string name="chip_presets">%1$d presets</string>
     <string name="settings_title">Advanced settings</string>
+    <string name="settings_version">Version</string>
     <string name="target_skyrim_le_short">Skyrim LE</string>
 
     <!-- Target -->

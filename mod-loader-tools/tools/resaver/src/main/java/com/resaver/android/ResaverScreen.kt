@@ -39,6 +39,7 @@ import com.skyrimsuite.ui.SuiteScreen
 import com.skyrimsuite.ui.SuiteSecondaryButton
 import com.skyrimsuite.ui.SuiteSectionHeader
 import com.skyrimsuite.ui.SuiteSettingsSheet
+import com.skyrimsuite.ui.rememberAppVersionName
 import com.skyrimsuite.ui.theme.SuiteMonoTextStyle
 import java.io.File
 import java.util.Locale
@@ -436,6 +437,10 @@ fun ResaverSheets(
             )
             Spacer(Modifier.width(2.dp))
         }
+        SuiteDetailRow(
+            label = stringResource(R.string.settings_version),
+            value = rememberAppVersionName()
+        )
     }
 }
 

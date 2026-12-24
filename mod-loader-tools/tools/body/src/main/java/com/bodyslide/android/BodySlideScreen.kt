@@ -51,6 +51,7 @@ import com.skyrimsuite.ui.SuiteSettingsSheet
 import com.skyrimsuite.ui.SuiteTextField
 import com.skyrimsuite.ui.SuiteTextInputDialog
 import com.skyrimsuite.ui.SuiteToggleRow
+import com.skyrimsuite.ui.rememberAppVersionName
 
 /** Where the current game folder came from. */
 enum class GameSource { LOADER, MANUAL }
@@ -420,6 +421,10 @@ fun BodySlideScreen(
             onChange = onPickOutput,
             placeholder = stringResource(R.string.msg_not_selected),
             supportingText = stringResource(R.string.hint_output_path)
+        )
+        SuiteDetailRow(
+            label = stringResource(R.string.settings_version),
+            value = rememberAppVersionName()
         )
     }
 

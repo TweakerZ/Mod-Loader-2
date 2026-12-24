@@ -32,6 +32,7 @@
     <string name="label_missing_plugins">Listed but not installed</string>
     <string name="status_hint_ready">LOOT rewrites the plugin lists in the port\'s plugin folder.</string>
     <string name="settings_title">Advanced settings</string>
+    <string name="settings_version">Version</string>
 
     <!-- MOD Loader 2 -->
     <string name="label_loader_selection">Game selection</string>

@@ -66,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -643,42 +644,46 @@ fun SuitePathRow(
             text = title,
             style = MaterialTheme.typography.titleSmall
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = path?.takeIf { it.isNotBlank() } ?: placeholder,
-                style = SuiteMonoTextStyle,
-                color = if (path.isNullOrBlank()) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .background(
-                        MaterialTheme.colorScheme.surfaceContainerHighest,
-                        MaterialTheme.shapes.medium
-                    )
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
-            )
-            if (onChange != null) {
-                Spacer(Modifier.width(10.dp))
-                FilledTonalButton(
-                    onClick = onChange,
-                    shape = CircleShape,
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
-                ) {
-                    Text("Change", style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        }
+        Text(
+            text = path?.takeIf { it.isNotBlank() } ?: placeholder,
+            style = SuiteMonoTextStyle,
+            color = if (path.isNullOrBlank()) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    MaterialTheme.colorScheme.surfaceContainerHighest,
+                    MaterialTheme.shapes.medium
+                )
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        )
         if (supportingText != null) {
             Text(
                 text = supportingText,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+        if (onChange != null) {
+            FilledTonalButton(
+                onClick = onChange,
+                shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+            ) {
+                Text(
+                    text = "Change",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
     }
 }
@@ -935,6 +940,17 @@ fun SuiteDetailRow(label: String, value: String, modifier: Modifier = Modifier) 
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+/** App version name from the installed package, for detail rows. */
+@Composable
+fun rememberAppVersionName(): String {
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull().orEmpty()
     }
 }
 

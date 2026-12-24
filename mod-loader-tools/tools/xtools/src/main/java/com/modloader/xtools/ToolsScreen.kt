@@ -75,6 +75,7 @@ import com.skyrimsuite.ui.SuiteSectionHeader
 import com.skyrimsuite.ui.SuiteSettingsSheet
 import com.skyrimsuite.ui.SuiteStatusChip
 import com.skyrimsuite.ui.SuiteToggleRow
+import com.skyrimsuite.ui.rememberAppVersionName
 import com.winlator.container.Container
 import com.winlator.core.FileUtils
 import kotlinx.coroutines.Dispatchers
@@ -1038,6 +1039,10 @@ fun ToolsScreen(
                 text = stringResource(R.string.xt_engine_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            SuiteDetailRow(
+                label = stringResource(R.string.version),
+                value = rememberAppVersionName()
             )
         }
 
