@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -33,7 +32,6 @@ import com.modloader.engine.index.ModFilePreviewEntry
 import com.modloader.engine.index.ModFilePreviewStatus
 import com.modloader.ui.theme.Ml2Colors
 import com.skyrimsuite.ui.SuiteCard
-import com.skyrimsuite.ui.SuiteDetailRow
 import com.skyrimsuite.ui.SuiteSectionHeader
 
 @Composable
@@ -79,13 +77,7 @@ fun ModFilePreviewDialog(
                 }
 
                 SuiteCard {
-                    SuiteDetailRow("Winning files", preview.winningFiles.size.toString())
-                    SuiteDetailRow("Overwritten", preview.overwrittenFiles.size.toString())
-                    SuiteDetailRow("Data folder files", preview.dataFiles.size.toString())
-                    SuiteDetailRow("Game root files", preview.gameRootFiles.size.toString())
-                    SuiteDetailRow("Plugins", preview.pluginFiles.size.toString())
-                    SuiteDetailRow("Archives", preview.archiveFiles.size.toString())
-                    SuiteDetailRow("Config files", preview.configFiles.size.toString())
+                    StatGrid(stats = previewSummaryStats(preview))
                 }
 
                 Text(
@@ -110,10 +102,7 @@ fun ModFilePreviewDialog(
                     }
                 }
 
-                SuiteSectionHeader(
-                    title = "File tree",
-                    subtitle = fileTreeSubtitle(preview, fileEntries.size, showOnlyConflicts)
-                )
+                SuiteSectionHeader(title = "File tree")
 
                 FilterChip(
                     selected = showOnlyConflicts,
@@ -128,31 +117,42 @@ fun ModFilePreviewDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
-                    fileEntries.groupBy { entry ->
-                        entry.normalizedPath.substringBefore("/").let { top ->
-                            if (entry.normalizedPath.contains("/")) "$top/" else top
-                        }
-                    }.forEach { (folder, entries) ->
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "$folder · ${entries.size}",
-                                fontWeight = FontWeight.SemiBold,
-                                style = MaterialTheme.typography.bodyMedium
+                    fileEntries.groupBy { entry -> topLevelFolder(entry.normalizedPath) }
+                        .toList()
+                        .sortedWith(
+                            compareBy(
+                                { (folder, _) -> folder.isNotEmpty() },
+                                { (folder, _) -> folder.lowercase() }
                             )
-                            entries.forEach { entry ->
-                                FilePreviewRow(entry)
+                        )
+                        .forEach { (folder, entries) ->
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = folder.ifEmpty { "Top-level files" },
+                                    fontWeight = FontWeight.SemiBold,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Column(
+                                    modifier = Modifier.padding(start = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    entries.forEach { entry ->
+                                        val displayPath = if (folder.isEmpty()) {
+                                            entry.normalizedPath
+                                        } else {
+                                            entry.normalizedPath.removePrefix(folder)
+                                        }
+                                        FilePreviewRow(entry = entry, displayPath = displayPath)
+                                    }
+                                }
                             }
                         }
-                    }
                 }
 
-                SuiteSectionHeader(
-                    title = "Folders",
-                    subtitle = folderSubtitle(preview)
-                )
+                SuiteSectionHeader(title = "Folders")
 
                 if (preview.folderSummaries.isEmpty()) {
                     Text(
@@ -177,31 +177,32 @@ fun ModFilePreviewDialog(
     }
 }
 
-private fun folderSubtitle(preview: ModFilePreview): String {
-    val folderCount = preview.folderSummaries.size
-    val fileCount = preview.entries.size
-    val folders = if (folderCount == 1) "1 folder" else "$folderCount folders"
-    val files = if (fileCount == 1) "1 file" else "$fileCount files"
-    return "$folders · $files"
-}
+private fun topLevelFolder(normalizedPath: String): String =
+    if (normalizedPath.contains("/")) normalizedPath.substringBefore("/") + "/" else ""
 
-private fun fileTreeSubtitle(
-    preview: ModFilePreview,
-    shown: Int,
-    conflictsOnly: Boolean
-): String {
-    val conflictCount = preview.entries.count { entry ->
-        entry.status == ModFilePreviewStatus.OVERWRITTEN || entry.overwrittenByModNames.isNotEmpty()
+private fun previewSummaryStats(preview: ModFilePreview): List<Pair<String, Int>> = buildList {
+    fun addIfPositive(label: String, count: Int) {
+        if (count > 0) add(label to count)
     }
-    return if (conflictsOnly) {
-        "$shown conflicting file(s)"
-    } else {
-        "${preview.entries.size} files · $conflictCount conflict(s)"
-    }
+
+    add("Winning files" to preview.winningFiles.size)
+    addIfPositive("Overwritten", preview.overwrittenFiles.size)
+    addIfPositive("Not deployed", preview.entries.count { it.status == ModFilePreviewStatus.NOT_DEPLOYED })
+    addIfPositive("Plugins", preview.pluginFiles.size)
+    addIfPositive("Archives", preview.archiveFiles.size)
+    addIfPositive("Config files", preview.configFiles.size)
+    addIfPositive("Setup files", preview.setupFiles.size)
+    addIfPositive("Docs", preview.documentationFiles.size)
+    addIfPositive("Optional", preview.optionalFiles.size)
+    addIfPositive("Ignored", preview.ignoredFiles.size)
+    addIfPositive("Unknown", preview.unknownFiles.size)
 }
 
 @Composable
-private fun FilePreviewRow(entry: ModFilePreviewEntry) {
+private fun FilePreviewRow(
+    entry: ModFilePreviewEntry,
+    displayPath: String
+) {
     val detail = when {
         entry.status == ModFilePreviewStatus.OVERWRITTEN ->
             "Overwritten by ${entry.winningModName ?: "higher priority mod"}"
@@ -210,10 +211,15 @@ private fun FilePreviewRow(entry: ModFilePreviewEntry) {
             "Wins over ${entry.overwrittenByModNames.joinToString(", ")}"
 
         entry.status == ModFilePreviewStatus.WINNING -> "Winner"
-
         entry.status == ModFilePreviewStatus.NOT_DEPLOYED -> "Not deployed"
-
-        else -> entry.status.name.lowercase().replace('_', ' ')
+        entry.status == ModFilePreviewStatus.PLUGIN -> "Plugin"
+        entry.status == ModFilePreviewStatus.ARCHIVE -> "Archive"
+        entry.status == ModFilePreviewStatus.CONFIG -> "Config file"
+        entry.status == ModFilePreviewStatus.SETUP_ONLY -> "Setup only"
+        entry.status == ModFilePreviewStatus.DOCUMENTATION -> "Documentation"
+        entry.status == ModFilePreviewStatus.OPTIONAL -> "Optional"
+        entry.status == ModFilePreviewStatus.IGNORED -> "Ignored"
+        else -> "Unknown"
     }
     val color = when (entry.status) {
         ModFilePreviewStatus.OVERWRITTEN -> MaterialTheme.colorScheme.error
@@ -221,21 +227,19 @@ private fun FilePreviewRow(entry: ModFilePreviewEntry) {
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         Text(
-            text = entry.normalizedPath,
+            text = displayPath,
             style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.weight(1f),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
         Text(
             text = detail,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.labelSmall,
             color = color,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
@@ -268,49 +272,35 @@ fun FolderSummaryRow(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = summary.displayName,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (summary.isTopLevelFile) {
                     Text(
-                        text = summary.displayName,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = if (summary.isTopLevelFile) "Top-level file" else "Folder",
+                        text = "Top-level file",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Text(
-                    text = summary.totalCount.toString(),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
             }
 
             StatGrid(stats = folderStats(summary))
 
             if (summary.overwritingModNames.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "Overwritten by",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.width(110.dp)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = summary.overwritingModNames.joinToString(", "),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f)
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
@@ -323,11 +313,9 @@ private fun folderStats(summary: ModFileFolderSummary): List<Pair<String, Int>> 
         if (count > 0) add(label to count)
     }
 
-    addIfPositive("Data", summary.dataFileCount)
-    addIfPositive("Game root", summary.gameRootFileCount)
     addIfPositive("Winning", summary.winningCount)
     addIfPositive("Overwritten", summary.overwrittenCount)
-    addIfPositive("Not selected", summary.notDeployedCount)
+    addIfPositive("Not deployed", summary.notDeployedCount)
     addIfPositive("Plugins", summary.pluginCount)
     addIfPositive("Archives", summary.archiveCount)
     addIfPositive("Config", summary.configCount)
