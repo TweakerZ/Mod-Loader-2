@@ -1,6 +1,12 @@
 package com.modloader.xtools.ui
 
 import android.app.Dialog
+import android.os.Build
+import android.view.View
+import android.view.Window
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +60,12 @@ class SuitePreloader(private val activity: ComponentActivity) {
             setCancelable(false)
             setCanceledOnTouchOutside(false)
             setContentView(view)
-        }.also { it.show() }
+            setOnShowListener { applyImmersive(window) }
+        }.also { created ->
+            created.window?.let { applyImmersive(it) }
+            created.show()
+            created.window?.let { applyImmersive(it) }
+        }
     }
 
     fun close() {
@@ -86,6 +97,39 @@ private fun PreloaderContent(text: String) {
             ) {
                 Text(text = text, style = MaterialTheme.typography.titleMedium)
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+/** Hide the status and navigation bars while the engine start-up overlay is up. */
+private fun applyImmersive(window: Window?) {
+    if (window == null) return
+    @Suppress("DEPRECATION")
+    window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        window.setDecorFitsSystemWindows(false)
+        val controller = window.insetsController
+        if (controller != null) {
+            controller.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+            controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+    } else {
+        @Suppress("DEPRECATION")
+        val decor = window.decorView
+        @Suppress("DEPRECATION")
+        val flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        @Suppress("DEPRECATION")
+        decor.systemUiVisibility = flags
+        @Suppress("DEPRECATION")
+        decor.setOnSystemUiVisibilityChangeListener { visibility ->
+            @Suppress("DEPRECATION")
+            if ((visibility and View.SYSTEM_UI_FLAG_FULLSCREEN) == 0) {
+                decor.systemUiVisibility = flags
             }
         }
     }
