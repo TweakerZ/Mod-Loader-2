@@ -49,6 +49,9 @@ object ToolLocator {
     fun findAnimationMods(modRoots: List<File>): List<AnimationMod> =
         AnimationDetector.detectMods(modRoots)
 
+    fun scanAll(modRoots: List<File>, gameRoot: File?): AnimationScan =
+        AnimationDetector.scanAll(modRoots, gameRoot)
+
     /** Breadth-first, depth-limited search so a stray match cannot beat a shallow one. */
     private fun deepSearch(roots: List<File>, maxDepth: Int = 4, matches: (String) -> Boolean): File? {
         for (root in roots) {

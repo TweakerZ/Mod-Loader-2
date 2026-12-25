@@ -2,6 +2,7 @@ package com.modloader.xtools.core
 
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.Executors
 
 enum class AnimationToolKind(val label: String) {
     NEMESIS("Nemesis"),
@@ -40,6 +41,11 @@ data class AnimationMod(
     }
 }
 
+data class AnimationScan(
+    val tools: List<AnimationTool>,
+    val animationMods: List<AnimationMod>
+)
+
 /**
  * Finds animation tool executables (Nemesis, FNIS, Next Gen/Pandora, creature
  * packs) and mod folders carrying animation signals. Pure filesystem code so
@@ -65,8 +71,24 @@ object AnimationDetector {
         "seq", "strings", "shaders", ".git"
     )
 
-    private const val MAX_TOOL_DEPTH = 4
+    /** Tool searches never need asset trees, so prune them too. */
+    private val TOOL_SKIP_DIRS = SKIP_DIRS + setOf(
+        "meshes", "behaviors", "behavior", "skse", "actors"
+    )
+
+    private const val MAX_GAME_TOOL_DEPTH = 3
     private const val MAX_MOD_DEPTH = 6
+    private const val SCAN_THREADS = 4
+
+    private data class ModScanResult(
+        val tools: List<AnimationTool>,
+        val mod: AnimationMod?
+    )
+
+    private data class ModRootsScan(
+        val tools: List<AnimationTool>,
+        val mods: List<AnimationMod>
+    )
 
     /** Classifies a Windows executable name, or returns null when unrelated. */
     fun classifyExecutable(name: String): AnimationToolKind? {
@@ -92,54 +114,95 @@ object AnimationDetector {
         return null
     }
 
-    fun findTools(modRoots: List<File>, gameRoot: File?): List<AnimationTool> {
+    fun findTools(modRoots: List<File>, gameRoot: File?): List<AnimationTool> =
+        scanAll(modRoots, gameRoot).tools
+
+    fun detectMods(modRoots: List<File>): List<AnimationMod> =
+        scanModRoots(modRoots, collectTools = false).mods
+
+    /**
+     * One pass over every mod folder for both tool executables and animation
+     * signals, plus a shallow scan of the game folder for deployed tools.
+     */
+    fun scanAll(modRoots: List<File>, gameRoot: File?): AnimationScan {
+        val modScan = scanModRoots(modRoots, collectTools = true)
+        val gameTools = gameRoot?.let { scanGameTools(it) }.orEmpty()
         val found = LinkedHashMap<String, AnimationTool>()
 
-        fun consider(file: File) {
-            if (!file.isFile) return
-            val kind = classifyExecutable(file.name) ?: return
-            val key = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
-            if (!found.containsKey(key)) found[key] = AnimationTool(kind, file)
+        fun add(tool: AnimationTool) {
+            val key = runCatching { tool.exe.canonicalPath }.getOrDefault(tool.exe.absolutePath)
+            if (!found.containsKey(key)) found[key] = tool
         }
 
-        val roots = buildList {
-            if (gameRoot != null) {
-                add(gameRoot.resolve("Data"))
-                add(gameRoot)
-            }
-            addAll(modRoots)
-        }
+        modScan.tools.forEach(::add)
+        gameTools.forEach(::add)
 
-        for (root in roots) {
-            if (!root.isDirectory) continue
-            val queue = ArrayDeque<Pair<File, Int>>()
-            queue.add(root to 0)
-            while (queue.isNotEmpty()) {
-                val (dir, depth) = queue.removeFirst()
-                val children = dir.listFiles() ?: continue
-                for (child in children) {
-                    if (child.isFile) {
-                        consider(child)
-                    } else if (child.isDirectory && depth < MAX_TOOL_DEPTH &&
-                        child.name.lowercase(Locale.US) !in SKIP_DIRS
-                    ) {
-                        queue.add(child to depth + 1)
+        return AnimationScan(
+            tools = found.values.sortedWith(
+                compareBy<AnimationTool> { it.kind.ordinal }.thenBy { it.exe.absolutePath }
+            ),
+            animationMods = modScan.mods
+        )
+    }
+
+    fun analyzeMod(modDir: File): AnimationMod? =
+        scanMod(modDir, collectTools = false).mod
+
+    private fun scanModRoots(modRoots: List<File>, collectTools: Boolean): ModRootsScan {
+        val roots = modRoots.filter { it.isDirectory }
+        if (roots.isEmpty()) return ModRootsScan(emptyList(), emptyList())
+
+        val results = if (roots.size == 1) {
+            listOf(scanMod(roots.first(), collectTools))
+        } else {
+            val poolSize = minOf(
+                SCAN_THREADS,
+                Runtime.getRuntime().availableProcessors().coerceAtLeast(1),
+                roots.size
+            )
+            if (poolSize <= 1) {
+                roots.map { scanMod(it, collectTools) }
+            } else {
+                val pool = Executors.newFixedThreadPool(poolSize) { runnable ->
+                    Thread(runnable, "xtools-scan").apply { isDaemon = true }
+                }
+                try {
+                    val futures = roots.map { root ->
+                        pool.submit<ModScanResult> { scanMod(root, collectTools) }
                     }
+                    futures.map { future ->
+                        try {
+                            future.get()
+                        } catch (failure: java.util.concurrent.ExecutionException) {
+                            throw failure.cause ?: failure
+                        }
+                    }
+                } finally {
+                    pool.shutdownNow()
                 }
             }
         }
 
-        return found.values.sortedWith(
-            compareBy<AnimationTool> { it.kind.ordinal }.thenBy { it.exe.absolutePath }
+        val foundTools = LinkedHashMap<String, AnimationTool>()
+        val mods = ArrayList<AnimationMod>()
+        for (result in results) {
+            for (tool in result.tools) {
+                val key = runCatching { tool.exe.canonicalPath }.getOrDefault(tool.exe.absolutePath)
+                if (!foundTools.containsKey(key)) foundTools[key] = tool
+            }
+            result.mod?.let(mods::add)
+        }
+
+        return ModRootsScan(
+            tools = foundTools.values.toList(),
+            mods = mods.sortedBy { it.name.lowercase(Locale.US) }
         )
     }
 
-    fun detectMods(modRoots: List<File>): List<AnimationMod> =
-        modRoots.mapNotNull { analyzeMod(it) }
-            .sortedBy { it.name.lowercase(Locale.US) }
+    private fun scanMod(modDir: File, collectTools: Boolean): ModScanResult {
+        if (!modDir.isDirectory) return ModScanResult(emptyList(), null)
 
-    fun analyzeMod(modDir: File): AnimationMod? {
-        if (!modDir.isDirectory) return null
+        val tools = if (collectTools) LinkedHashMap<String, AnimationTool>() else null
 
         var hasAnimations = false
         var hasBehaviors = false
@@ -204,6 +267,13 @@ object AnimationDetector {
 
                 if (!child.isFile) continue
 
+                if (tools != null) {
+                    classifyExecutable(child.name)?.let { kind ->
+                        val key = runCatching { child.canonicalPath }.getOrDefault(child.absolutePath)
+                        if (!tools.containsKey(key)) tools[key] = AnimationTool(kind, child)
+                    }
+                }
+
                 if (lowerName.startsWith("fnis_")) {
                     hasFnis = true
                     fnisFiles = true
@@ -246,8 +316,7 @@ object AnimationDetector {
         if (behaviorsFolder) signals.add(AnimationMod.SIGNAL_BEHAVIORS_FOLDER)
         if (creaturePack) signals.add(AnimationMod.SIGNAL_CREATURE_PACK)
 
-        if (signals.isEmpty()) return null
-        return AnimationMod(
+        val mod = if (signals.isEmpty()) null else AnimationMod(
             dir = modDir,
             signals = signals,
             hasAnimations = hasAnimations,
@@ -256,5 +325,32 @@ object AnimationDetector {
             hasNemesis = hasNemesis,
             hasCreaturePack = hasCreaturePack
         )
+        return ModScanResult(tools?.values?.toList().orEmpty(), mod)
+    }
+
+    private fun scanGameTools(gameRoot: File): List<AnimationTool> {
+        if (!gameRoot.isDirectory) return emptyList()
+        val found = LinkedHashMap<String, AnimationTool>()
+
+        val queue = ArrayDeque<Pair<File, Int>>()
+        queue.add(gameRoot to 0)
+        while (queue.isNotEmpty()) {
+            val (dir, depth) = queue.removeFirst()
+            val children = dir.listFiles() ?: continue
+            for (child in children) {
+                if (child.isFile) {
+                    classifyExecutable(child.name)?.let { kind ->
+                        val key = runCatching { child.canonicalPath }.getOrDefault(child.absolutePath)
+                        if (!found.containsKey(key)) found[key] = AnimationTool(kind, child)
+                    }
+                } else if (child.isDirectory && depth < MAX_GAME_TOOL_DEPTH) {
+                    val lower = child.name.lowercase(Locale.US)
+                    if (!lower.startsWith(".") && lower !in TOOL_SKIP_DIRS) {
+                        queue.add(child to depth + 1)
+                    }
+                }
+            }
+        }
+        return found.values.toList()
     }
 }

@@ -120,6 +120,8 @@ fun ToolsScreen(
     var engineBytes by remember { mutableStateOf(0L) }
     var clearAfterRun by remember { mutableStateOf(AppSettings.clearEngineAfterRun(context)) }
     var deleteOpen by remember { mutableStateOf(false) }
+    var detecting by remember { mutableStateOf(false) }
+    var lastDetectAt by remember { mutableStateOf(0L) }
 
     var launchChecks by remember { mutableStateOf<List<DependencyCheck>>(emptyList()) }
     var mergeChecks by remember { mutableStateOf<List<DependencyCheck>>(emptyList()) }
@@ -202,19 +204,21 @@ fun ToolsScreen(
     }
 
     fun detect() {
+        if (detecting) return
+        detecting = true
         scope.launch {
             try {
                 val found = withContext(Dispatchers.IO) {
                     val root = ModRoots.gameRoot(context)
                     val mods = ModRoots.mods(context)
-                    val detectedTools = ToolLocator.findTools(mods, root)
-                    val detectedMods = ToolLocator.findAnimationMods(mods)
+                    val scan = ToolLocator.scanAll(mods, root)
                     val data = root?.let { File(it, "Data") }
-                    val candidates = mods + ModRoots.overwriteFolders(context)
+                    val candidates = scan.animationMods.map { it.dir } +
+                        ModRoots.overwriteFolders(context)
                     Detection(
                         gameRoot = root,
-                        tools = detectedTools,
-                        animationMods = detectedMods,
+                        tools = scan.tools,
+                        animationMods = scan.animationMods,
                         modFolders = mods.size,
                         mergeSources = OutputMerger.findSources(candidates, data)
                     )
@@ -266,6 +270,9 @@ fun ToolsScreen(
                     t.message ?: t.javaClass.simpleName,
                     listOfNotNull(gameRoot?.absolutePath, modLoaderDir.absolutePath)
                 )
+            } finally {
+                lastDetectAt = System.currentTimeMillis()
+                detecting = false
             }
         }
     }
@@ -629,7 +636,9 @@ fun ToolsScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 storageGranted = hasStorageAccess(activity)
-                detect()
+                // The first resume arrives just after startup detection starts.
+                // Rescan only after a real pause, and never overlap a running scan.
+                if (System.currentTimeMillis() - lastDetectAt >= 5_000L) detect()
             }
         }
         activity.lifecycle.addObserver(observer)
