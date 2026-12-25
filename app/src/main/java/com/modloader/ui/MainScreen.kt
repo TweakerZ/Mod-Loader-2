@@ -138,6 +138,7 @@ data class DashboardUiState(
     val deployPreviewLoading: Boolean = false,
     val deployPreviewStatusText: String = "",
     val deploymentProgressText: String = "",
+    val deploymentProgressDetail: String = "",
     val deploymentCanCancel: Boolean = false,
     val showRetryDeployConfirmDialog: Boolean = false,
     val showUndoLastDeployConfirmDialog: Boolean = false,
@@ -301,6 +302,11 @@ private fun MainDashboardScreen(
         state.deploymentProgressText.isNotBlank() -> state.deploymentProgressText
         else -> state.activeOperationText
     }
+    val busyDetailText = if (state.deploymentProgressText.isNotBlank()) {
+        state.deploymentProgressDetail.ifBlank { " " }
+    } else {
+        ""
+    }
 
     val visibleNotifications = state.appAttention.filterNot { it.id in state.dismissedAttentionIds }
 
@@ -359,7 +365,8 @@ private fun MainDashboardScreen(
             )
         ),
         busy = busy,
-        busyText = busyText
+        busyText = busyText,
+        busyDetailText = busyDetailText
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (visibleNotifications.isNotEmpty()) {

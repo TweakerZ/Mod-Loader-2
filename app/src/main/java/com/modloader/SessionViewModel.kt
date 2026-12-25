@@ -1537,6 +1537,9 @@ internal class SessionViewModel @JvmOverloads constructor(
             updateDeploymentProgress = { text ->
                 runOnUiThread { deploymentProgressText = text }
             },
+            updateDeploymentProgressDetail = { text ->
+                runOnUiThread { deploymentProgressDetail = text }
+            },
             updateDeploymentCanCancel = { canCancel ->
                 runOnUiThread { deploymentCanCancel = canCancel }
             },

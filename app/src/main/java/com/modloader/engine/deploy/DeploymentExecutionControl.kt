@@ -15,9 +15,13 @@ data class DeploymentProgress(
             completedOperations.toFloat() / totalOperations.toFloat()
         }
 
-    fun toStatusText(): String = buildString {
+    fun toTitleText(): String = buildString {
         append(phase)
         if (totalOperations > 0) append(" ($completedOperations/$totalOperations)")
+    }
+
+    fun toStatusText(): String = buildString {
+        append(toTitleText())
         currentPath?.let { path -> append(": $path") }
     }
 }

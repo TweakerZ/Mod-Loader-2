@@ -148,6 +148,7 @@ internal class DeploymentExecutionWorkflow(
     private val showDeployPreview: (String) -> Unit = {},
     private val onDeployPreviewFinished: () -> Unit = {},
     private val updateDeploymentProgress: (String) -> Unit = {},
+    private val updateDeploymentProgressDetail: (String) -> Unit = {},
     private val updateDeploymentCanCancel: (Boolean) -> Unit = {},
     private val showDeploymentDrift: (String) -> Unit = {},
     private val beginSimpleOperation: (String) -> Unit = {},
@@ -166,7 +167,8 @@ internal class DeploymentExecutionWorkflow(
         activeCancellation.set(controller)
         updateDeploymentCanCancel(true)
         return controller to { progress ->
-            updateDeploymentProgress(progress.toStatusText())
+            updateDeploymentProgress(progress.toTitleText())
+            updateDeploymentProgressDetail(progress.currentPath.orEmpty())
         }
     }
 
@@ -174,6 +176,7 @@ internal class DeploymentExecutionWorkflow(
         activeCancellation.set(null)
         updateDeploymentCanCancel(false)
         updateDeploymentProgress("")
+        updateDeploymentProgressDetail("")
     }
 
     fun deploy() {

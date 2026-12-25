@@ -69,7 +69,9 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -378,6 +380,7 @@ fun SuiteBottomBar(
     secondary: List<SuiteBarAction> = emptyList(),
     busy: Boolean = false,
     busyText: String = "",
+    busyDetailText: String = "",
     compact: Boolean = false
 ) {
     Surface(
@@ -398,6 +401,15 @@ fun SuiteBottomBar(
                 if (busyText.isNotBlank()) {
                     Text(
                         text = busyText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (busyDetailText.isNotBlank()) {
+                    MiddleEllipsisText(
+                        text = busyDetailText,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -465,6 +477,7 @@ fun SuiteScreen(
     secondaryActions: List<SuiteBarAction> = emptyList(),
     busy: Boolean = false,
     busyText: String = "",
+    busyDetailText: String = "",
     /**
      * Optional pinned content between the top bar and the scrolling body, such
      * as a tab switcher. Additive: callers that pass nothing are unchanged.
@@ -502,6 +515,7 @@ fun SuiteScreen(
                     secondary = secondaryActions,
                     busy = busy,
                     busyText = busyText,
+                    busyDetailText = busyDetailText,
                     compact = compact
                 )
             }
@@ -624,6 +638,56 @@ fun SuiteSettingsSheet(
                 }
             }
         }
+    }
+}
+
+
+/** Single-line text that keeps both ends visible and puts the ellipsis in the middle. */
+@Composable
+private fun MiddleEllipsisText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val maxWidthPx = constraints.maxWidth
+        val measurer = rememberTextMeasurer()
+        val display = remember(text, style, maxWidthPx) {
+            if (text.isEmpty() || maxWidthPx <= 0) {
+                text
+            } else if (measurer.measure(text, style).size.width <= maxWidthPx) {
+                text
+            } else {
+                var low = 1
+                var high = text.length
+                var best = "\u2026"
+                while (low <= high) {
+                    val keep = (low + high) / 2
+                    val head = (keep + 1) / 2
+                    val tail = keep - head
+                    val candidate = if (tail <= 0) {
+                        text.take(head) + "\u2026"
+                    } else {
+                        text.take(head) + "\u2026" + text.takeLast(tail)
+                    }
+                    if (measurer.measure(candidate, style).size.width <= maxWidthPx) {
+                        best = candidate
+                        low = keep + 1
+                    } else {
+                        high = keep - 1
+                    }
+                }
+                best
+            }
+        }
+        Text(
+            text = display,
+            style = style,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Clip
+        )
     }
 }
 

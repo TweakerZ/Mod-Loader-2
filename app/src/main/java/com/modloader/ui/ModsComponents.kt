@@ -24,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -286,31 +287,33 @@ fun ModsCard(
                 Text(stringResource(R.string.no_matching_mods))
             } else {
                 visibleMods.forEach { mod ->
-                    CompactModRow(
-                        mod = mod,
-                        contentIndex = modContentIndexes[mod.id],
-                        flags = modFlags[mod.id].orEmpty(),
-                        overlap = modOverlaps[mod.id] ?: ModOverlapSummary(),
-                        maxPosition = orderedMods.size,
-                        foreignGame = foreignGames[mod.id],
-                        batchSelection = batchMode,
-                        selected = mod.id in selectedModIds,
-                        onSelectionChange = { checked ->
-                            selectedModIds = if (checked) {
-                                selectedModIds + mod.id
-                            } else {
-                                selectedModIds - mod.id
-                            }
-                        },
-                        onToggleMod = onToggleMod,
-                        onMoveModUp = onMoveModUp,
-                        onMoveModDown = onMoveModDown,
-                        onMoveModToPosition = onMoveModToPosition,
-                        onDeleteMod = onDeleteMod,
-                        onViewModFiles = onViewModFiles,
-                        onUpdateMod = onUpdateMod,
-                        enabled = enabled
-                    )
+                    key(mod.id) {
+                        CompactModRow(
+                            mod = mod,
+                            contentIndex = modContentIndexes[mod.id],
+                            flags = modFlags[mod.id].orEmpty(),
+                            overlap = modOverlaps[mod.id] ?: ModOverlapSummary(),
+                            maxPosition = orderedMods.size,
+                            foreignGame = foreignGames[mod.id],
+                            batchSelection = batchMode,
+                            selected = mod.id in selectedModIds,
+                            onSelectionChange = { checked ->
+                                selectedModIds = if (checked) {
+                                    selectedModIds + mod.id
+                                } else {
+                                    selectedModIds - mod.id
+                                }
+                            },
+                            onToggleMod = onToggleMod,
+                            onMoveModUp = onMoveModUp,
+                            onMoveModDown = onMoveModDown,
+                            onMoveModToPosition = onMoveModToPosition,
+                            onDeleteMod = onDeleteMod,
+                            onViewModFiles = onViewModFiles,
+                            onUpdateMod = onUpdateMod,
+                            enabled = enabled
+                        )
+                    }
                 }
 
                 Text(
@@ -597,7 +600,7 @@ fun CompactModRow(
     onUpdateMod: (Mod) -> Unit = {},
     enabled: Boolean = true
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember(mod.id) { mutableStateOf(false) }
     var positionText by remember(mod.id) { mutableStateOf("") }
 
     Card(
@@ -723,7 +726,11 @@ fun CompactModRow(
                     ) {
                         Ml2Buttons.Secondary(
                             text = stringResource(R.string.btn_up),
-                            onClick = { onMoveModUp(mod.id) },
+                            onClick = {
+                                expanded = false
+                                positionText = ""
+                                onMoveModUp(mod.id)
+                            },
                             enabled = enabled,
                             modifier = Modifier.weight(1f),
                             horizontalPadding = 6.dp
@@ -731,7 +738,11 @@ fun CompactModRow(
 
                         Ml2Buttons.Secondary(
                             text = stringResource(R.string.btn_down),
-                            onClick = { onMoveModDown(mod.id) },
+                            onClick = {
+                                expanded = false
+                                positionText = ""
+                                onMoveModDown(mod.id)
+                            },
                             enabled = enabled,
                             modifier = Modifier.weight(1f),
                             horizontalPadding = 6.dp
@@ -753,8 +764,9 @@ fun CompactModRow(
                             onClick = {
                                 val position = positionText.toIntOrNull()
                                 if (position != null) {
-                                    onMoveModToPosition(mod.id, position)
+                                    expanded = false
                                     positionText = ""
+                                    onMoveModToPosition(mod.id, position)
                                 }
                             },
                             enabled = enabled && positionText.toIntOrNull()?.let { it in 1..maxPosition } == true,
@@ -798,7 +810,11 @@ fun CompactModRow(
 
                         Ml2Buttons.Danger(
                             text = stringResource(R.string.btn_delete),
-                            onClick = { onDeleteMod(mod) },
+                            onClick = {
+                                expanded = false
+                                positionText = ""
+                                onDeleteMod(mod)
+                            },
                             enabled = enabled,
                             modifier = Modifier.weight(1f),
                             horizontalPadding = 6.dp

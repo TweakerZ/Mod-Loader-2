@@ -130,6 +130,7 @@ interface MainActivityUiState {
     var deployPreviewLoading: Boolean
     var deployPreviewStatusText: String
     var deploymentProgressText: String
+    var deploymentProgressDetail: String
     var deploymentCanCancel: Boolean
     var showRetryDeployConfirmDialog: Boolean
     var showUndoLastDeployConfirmDialog: Boolean
@@ -294,6 +295,7 @@ internal class MutableMainActivityUiState : MainActivityUiState {
     override var deployPreviewLoading by mutableStateOf(false)
     override var deployPreviewStatusText by mutableStateOf("")
     override var deploymentProgressText by mutableStateOf("")
+    override var deploymentProgressDetail by mutableStateOf("")
     override var deploymentCanCancel by mutableStateOf(false)
     override var showRetryDeployConfirmDialog by mutableStateOf(false)
     override var showUndoLastDeployConfirmDialog by mutableStateOf(false)
@@ -420,6 +422,7 @@ internal class MutableMainActivityUiState : MainActivityUiState {
             deployPreviewLoading = deployPreviewLoading,
             deployPreviewStatusText = deployPreviewStatusText,
             deploymentProgressText = deploymentProgressText,
+            deploymentProgressDetail = deploymentProgressDetail,
             deploymentCanCancel = deploymentCanCancel,
             showRetryDeployConfirmDialog = showRetryDeployConfirmDialog,
             showUndoLastDeployConfirmDialog = showUndoLastDeployConfirmDialog,
