@@ -1,0 +1,116 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish 0.1.8
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Python
+        id: python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install \
+            "platforms;android-36" \
+            "platforms;android-36.1" \
+            "platforms;android-35" \
+            "build-tools;36.0.0" \
+            "build-tools;35.0.0" \
+            "build-tools;35.0.1" \
+            "ndk;24.0.8215888" \
+            "ndk;27.3.13750724" \
+            "cmake;3.22.1"
+
+      - name: Write signing configuration
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > upload-keystore.jks
+          cp upload-keystore.jks mod-loader-tools/upload-keystore.jks
+          printf 'storeFile=upload-keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
+          cp keystore.properties mod-loader-tools/keystore.properties
+
+      - name: Build Mod Loader 2 release
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest :app:assembleRelease --no-daemon
+
+      - name: Build Mod Loader Tools release
+        working-directory: mod-loader-tools
+        env:
+          LOOT_BUILD_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          chmod +x gradlew
+          ./gradlew \
+            :tools:body:testDebugUnitTest \
+            :tools:loot:testDebugUnitTest \
+            :tools:resaver:testDebugUnitTest \
+            :tools:xtools:testDebugUnitTest \
+            :app:assembleRelease --no-daemon
+
+      - name: Prepare release assets
+        id: release
+        run: |
+          VERSION="$(sed -n 's/^VERSION_NAME=//p' version.properties)"
+          TAG="ml2-v$VERSION"
+          test -n "$VERSION"
+          test -f "releases/notes/$VERSION.md"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          mkdir -p release-assets
+          cp app/build/outputs/apk/release/app-release.apk "release-assets/ModLoader2-$VERSION-release.apk"
+          cp mod-loader-tools/app/build/outputs/apk/release/app-release.apk "release-assets/ModLoaderTools-$VERSION-release.apk"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          "$APKSIGNER" verify --print-certs "release-assets/ModLoader2-$VERSION-release.apk"
+          "$APKSIGNER" verify --print-certs "release-assets/ModLoaderTools-$VERSION-release.apk"
+          sha256sum release-assets/*.apk
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-apks
+          path: release-assets/*.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$TAG")" ]; then
+            echo "Tag $TAG already exists; refusing to overwrite." >&2
+            exit 1
+          fi
+          gh release create "$TAG" release-assets/*.apk \
+            --target "$GITHUB_SHA" \
+            --title "Mod Loader 2 $VERSION" \
+            --notes-file "releases/notes/$VERSION.md"
