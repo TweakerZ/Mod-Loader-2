@@ -3,6 +3,11 @@ package com.modloader.xtools.core
 import android.content.Context
 import java.io.File
 
+data class PendingStage(
+    val engineDir: File,
+    val outputDir: File
+)
+
 /**
  * Folder overrides written from the advanced settings sheet.
  *
@@ -18,6 +23,8 @@ object AppSettings {
     private const val MOD_LOADER_ROOT = "modLoaderRoot"
     private const val CLEAR_ENGINE = "clearEngineAfterRun"
     private const val MERGE_TARGET_MOD = "mergeTargetMod"
+    private const val PENDING_STAGE_ENGINE = "pendingStageEngineDir"
+    private const val PENDING_STAGE_OUTPUT = "pendingStageOutputDir"
 
     /**
      * Whether the unpacked engine is removed when a run ends. Off by default:
@@ -41,18 +48,49 @@ object AppSettings {
 
     fun setModLoaderRoot(context: Context, dir: File?) = store(context, MOD_LOADER_ROOT, dir)
 
-    fun mergeTargetMod(context: Context, profileKey: String): File? {
-        val key = mergeTargetKey(profileKey)
+    /**
+     * The output folder for the active profile. Existing installs stored this
+     * under the merge target keys, so those remain readable as a fallback.
+     */
+    fun outputFolder(context: Context, profileKey: String): File? {
+        val key = outputFolderKey(profileKey)
         stored(context, key)?.let { return it }
         return stored(context, MERGE_TARGET_MOD)
     }
 
-    fun setMergeTargetMod(context: Context, profileKey: String, dir: File?) {
-        store(context, mergeTargetKey(profileKey), dir)
+    fun setOutputFolder(context: Context, profileKey: String, dir: File?) {
+        store(context, outputFolderKey(profileKey), dir)
         prefs(context).edit().remove(MERGE_TARGET_MOD).apply()
     }
 
-    private fun mergeTargetKey(profileKey: String): String =
+    fun pendingStage(context: Context): PendingStage? {
+        val prefs = prefs(context)
+        val engine = prefs.getString(PENDING_STAGE_ENGINE, null)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let(::File)
+            ?: return null
+        val output = prefs.getString(PENDING_STAGE_OUTPUT, null)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let(::File)
+            ?: return null
+        return PendingStage(engine, output)
+    }
+
+    fun setPendingStage(context: Context, pending: PendingStage?) {
+        prefs(context).edit().apply {
+            if (pending == null) {
+                remove(PENDING_STAGE_ENGINE)
+                remove(PENDING_STAGE_OUTPUT)
+            } else {
+                putString(PENDING_STAGE_ENGINE, pending.engineDir.absolutePath)
+                putString(PENDING_STAGE_OUTPUT, pending.outputDir.absolutePath)
+            }
+        }.apply()
+    }
+
+    private fun outputFolderKey(profileKey: String): String =
         "$MERGE_TARGET_MOD:${profileKey.trim().ifBlank { "default" }}"
 
     private fun stored(context: Context, key: String): File? {

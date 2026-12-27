@@ -218,10 +218,11 @@ object EngineInstaller {
     }
 
     /** Opens the X server with [exe] as the guest program, in portrait. */
-    fun launchTool(context: Context, containerId: Int, exe: File) {
+    fun launchTool(context: Context, containerId: Int, exe: File, args: String = "") {
         context.startActivity(Intent(context, XServerDisplayActivity::class.java).apply {
             putExtra("container_id", containerId)
             putExtra("exec_path", exe.absolutePath)
+            if (args.isNotBlank()) putExtra("exec_args", args.trim())
             addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
         })
     }

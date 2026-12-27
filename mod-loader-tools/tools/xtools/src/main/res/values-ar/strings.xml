@@ -16,9 +16,9 @@
     <string name="xt_status_engine_missing_body">يُستخرج المحرك من ملفات التطبيق في التشغيل التالي. مع تفعيل خيار الحذف، هذه هي الحالة الطبيعية بين التشغيلات.</string>
     <string name="xt_status_nemesis_missing_body">كان يُتوقع وجود %1$s في مجلد Data الخاص باللعبة أو ضمن %2$s/profiles. حدّد المجلدات في الإعدادات المتقدمة.</string>
     <string name="xt_status_game_missing_body">لم يوفّر MOD Loader 2 مجلد لعبة ولم يتم تحديد أي مجلد. افتح الإعدادات المتقدمة.</string>
-    <string name="xt_status_ready_body">شغّل Nemesis. يكتب مخرجاته مباشرة في مجلد اللعبة، لذا ينتهي التشغيل عند إغلاق المحرك.</string>
+    <string name="xt_status_ready_body">شغّل Nemesis. يكتب مخرجاته مباشرة في مجلد إخراج المود المختار في الإعدادات المتقدمة (مجلد Data للعبة افتراضيًا)، لذا ينتهي التشغيل عند إغلاق المحرك.</string>
     <string name="xt_permission_title">مطلوب الوصول إلى التخزين</string>
-    <string name="xt_permission_body">تعيش الأدوات في مجلدات MOD Loader 2 وتُكتب مخرجاتها بجوار اللعبة. امنح الوصول إلى جميع الملفات ثم عُد.</string>
+    <string name="xt_permission_body">تعيش الأدوات في مجلدات MOD Loader 2 وتُكتب مخرجاتها في مجلد إخراج المود. امنح الوصول إلى جميع الملفات ثم عُد.</string>
     <string name="xt_grant_access">منح الوصول</string>
     <string name="xt_game_selection">اختيار اللعبة</string>
     <string name="xt_row_game">اللعبة</string>
@@ -31,6 +31,9 @@
     <string name="xt_row_writes_to">يكتب في</string>
     <string name="xt_settings">الإعدادات المتقدمة</string>
     <string name="xt_game_root_support">يُقرأ من حالة ملفات التعريف في MOD Loader 2 حتى يتم تغييره هنا.</string>
+    <string name="xt_mod_output_folder_support">يكتب Nemesis هنا مباشرة السلوكيات والرسوم المتحركة والسكربتات المُنشأة. يُحفظ لكل ملف تعريف في MOD Loader 2؛ لا تزال الأدوات الأخرى تكتب في مجلد Data للعبة.</string>
+    <string name="xt_use_game_data_output">استخدام مجلد Data للعبة</string>
+    <string name="xt_mod_output_folder">مجلد إخراج المود</string>
     <string name="xt_ml2_folder">مجلد MOD Loader 2</string>
     <string name="xt_ml2_folder_support">من هنا تُقرأ ملفات التعريف والتعديلات المجهّزة.</string>
     <string name="xt_use_detected">استخدام المجلدات المكتشفة</string>
@@ -39,9 +42,9 @@
     <string name="xt_clear_after_run">الحذف بعد كل تشغيل</string>
     <string name="xt_clear_after_run_body">يزيل المحرك المُستخرج وبادئة Wine والحاوية عند انتهاء التشغيل. يعيد التشغيل التالي الاستخراج ويبني البادئة من جديد.</string>
     <string name="xt_delete_engine">حذف ملفات المحرك</string>
-    <string name="xt_engine_note">يكتب Nemesis في مجلد اللعبة، لذا تُحفظ مخرجاته. تُحذف إعدادات Wine وأي حفظات للعبة داخل البادئة معها.</string>
+    <string name="xt_engine_note">تبقى مخرجات Nemesis في مجلد إخراج المود. تُحذف إعدادات Wine وأي حفظات للعبة داخل البادئة مع المحرك.</string>
     <string name="xt_delete_title">حذف ملفات المحرك؟</string>
-    <string name="xt_delete_body">يزيل هذا المحرك المُستخرج وبادئة Wine والحاوية، بنحو %1$s. تُحفظ مخرجات Nemesis في مجلد اللعبة. تُفقد إعدادات Wine وأي حفظات للعبة داخل البادئة، ويعيد التشغيل التالي استخراج المحرك.</string>
+    <string name="xt_delete_body">يزيل هذا المحرك المُستخرج وبادئة Wine والحاوية، بنحو %1$s. تُحفظ مخرجات Nemesis في مجلد إخراج المود. تُفقد إعدادات Wine وأي حفظات للعبة داخل البادئة، ويعيد التشغيل التالي استخراج المحرك.</string>
     <string name="xt_delete">حذف</string>
     <string name="xt_cancel">إلغاء</string>
     <string name="xt_log">السجل</string>
