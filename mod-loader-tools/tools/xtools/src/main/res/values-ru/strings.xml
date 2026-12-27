@@ -321,9 +321,9 @@
     <string name="xt_status_engine_missing_body">Движок распакуется из файлов приложения при следующем запуске. С включённой очисткой это обычное состояние между запусками.</string>
     <string name="xt_status_nemesis_missing_body">Ожидался %1$s в папке Data игры или в %2$s/profiles. Укажите папки в расширенных настройках.</string>
     <string name="xt_status_game_missing_body">MOD Loader 2 не передал папку игры, и она не задана. Откройте расширенные настройки.</string>
-    <string name="xt_status_ready_body">Запустите Nemesis. Он пишет результат прямо в папку вывода мода, выбранную в расширенных настройках (по умолчанию папка Data игры), поэтому запуск завершается при закрытии движка.</string>
+    <string name="xt_status_ready_body">Запустите Nemesis. Он пишет результат прямо в папку игры, поэтому запуск завершается при закрытии движка.</string>
     <string name="xt_permission_title">Нужен доступ к хранилищу</string>
-    <string name="xt_permission_body">Инструменты находятся в папках MOD Loader 2, а результат пишется в папку вывода мода. Дайте доступ ко всем файлам и вернитесь.</string>
+    <string name="xt_permission_body">Инструменты находятся в папках MOD Loader 2, а результат пишется рядом с игрой. Дайте доступ ко всем файлам и вернитесь.</string>
     <string name="xt_grant_access">Предоставить доступ</string>
     <string name="xt_game_selection">Выбор игры</string>
     <string name="xt_row_game">Игра</string>
@@ -336,9 +336,6 @@
     <string name="xt_row_writes_to">Пишет в</string>
     <string name="xt_settings">Расширенные настройки</string>
     <string name="xt_game_root_support">Читается из состояния профилей MOD Loader 2, пока не изменено здесь.</string>
-    <string name="xt_mod_output_folder_support">Nemesis записывает сюда созданные поведения, анимации и скрипты. Запоминается для каждого профиля MOD Loader 2; остальные инструменты по-прежнему пишут в папку Data игры.</string>
-    <string name="xt_use_game_data_output">Использовать папку Data игры</string>
-    <string name="xt_mod_output_folder">Папка вывода мода</string>
     <string name="xt_ml2_folder">Папка MOD Loader 2</string>
     <string name="xt_ml2_folder_support">Откуда читаются профили и подготовленные моды.</string>
     <string name="xt_use_detected">Использовать найденные папки</string>
@@ -347,9 +344,9 @@
     <string name="xt_clear_after_run">Очищать после каждого запуска</string>
     <string name="xt_clear_after_run_body">Удаляет распакованный движок, префикс Wine и контейнер по завершении запуска. Следующий запуск снова распакует движок и пересоберёт префикс.</string>
     <string name="xt_delete_engine">Удалить файлы движка</string>
-    <string name="xt_engine_note">Результат Nemesis остаётся в папке вывода мода. Настройки Wine и сохранения игры в префиксе удаляются вместе с движком.</string>
+    <string name="xt_engine_note">Nemesis пишет в папку игры, поэтому его результат сохраняется. Настройки Wine и сохранения игры в префиксе удаляются вместе с ним.</string>
     <string name="xt_delete_title">Удалить файлы движка?</string>
-    <string name="xt_delete_body">Это удалит распакованный движок, префикс Wine и контейнер, примерно %1$s. Результат Nemesis в папке вывода мода сохранится. Настройки Wine и сохранения игры в префиксе будут потеряны, а следующий запуск снова распакует движок.</string>
+    <string name="xt_delete_body">Это удалит распакованный движок, префикс Wine и контейнер, примерно %1$s. Результат Nemesis в папке игры сохранится. Настройки Wine и сохранения игры в префиксе будут потеряны, а следующий запуск снова распакует движок.</string>
     <string name="xt_delete">Удалить</string>
     <string name="xt_cancel">Отмена</string>
     <string name="xt_log">Журнал</string>

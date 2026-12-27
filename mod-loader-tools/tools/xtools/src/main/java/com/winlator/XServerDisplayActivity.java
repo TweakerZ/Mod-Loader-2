@@ -825,10 +825,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
                     execPath = null;
                 }
             }
-            String extraArgs = intent.getStringExtra("exec_args");
-            if (extraArgs != null && !extraArgs.trim().isEmpty()) {
-                execArgs = " "+extraArgs.trim();
-            }
         }
 
         if (execPath != null) {

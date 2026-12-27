@@ -321,9 +321,9 @@
     <string name="xt_status_engine_missing_body">O motor é extraído dos ficheiros da aplicação na próxima execução. Com a opção de limpeza ativa, este é o estado normal entre execuções.</string>
     <string name="xt_status_nemesis_missing_body">Era esperado %1$s na pasta Data do jogo ou em %2$s/profiles. Indica as pastas nas definições avançadas.</string>
     <string name="xt_status_game_missing_body">O MOD Loader 2 não forneceu uma pasta de jogo e nenhuma está definida. Abre as definições avançadas.</string>
-    <string name="xt_status_ready_body">Executa o Nemesis. Escreve o resultado diretamente na pasta de saída do mod escolhida nas Definições avançadas (a pasta Data do jogo por omissão), por isso a execução termina quando o motor fecha.</string>
+    <string name="xt_status_ready_body">Executa o Nemesis. Escreve o resultado diretamente na pasta do jogo, por isso a execução termina quando o motor fecha.</string>
     <string name="xt_permission_title">É necessário acesso ao armazenamento</string>
-    <string name="xt_permission_body">As ferramentas vivem nas pastas do MOD Loader 2 e o resultado é escrito na pasta de saída do mod. Concede acesso a todos os ficheiros e volta.</string>
+    <string name="xt_permission_body">As ferramentas vivem nas pastas do MOD Loader 2 e o resultado é escrito junto ao jogo. Concede acesso a todos os ficheiros e volta.</string>
     <string name="xt_grant_access">Conceder acesso</string>
     <string name="xt_game_selection">Seleção de jogo</string>
     <string name="xt_row_game">Jogo</string>
@@ -336,9 +336,6 @@
     <string name="xt_row_writes_to">Escreve em</string>
     <string name="xt_settings">Definições avançadas</string>
     <string name="xt_game_root_support">Lida do estado dos perfis do MOD Loader 2 até ser alterada aqui.</string>
-    <string name="xt_mod_output_folder_support">O Nemesis escreve aqui diretamente os comportamentos, animações e scripts gerados. Guardada por perfil do MOD Loader 2; as outras ferramentas continuam a escrever na pasta Data do jogo.</string>
-    <string name="xt_use_game_data_output">Usar a pasta Data do jogo</string>
-    <string name="xt_mod_output_folder">Pasta de saída do mod</string>
     <string name="xt_ml2_folder">Pasta do MOD Loader 2</string>
     <string name="xt_ml2_folder_support">De onde são lidos os perfis e os mods preparados.</string>
     <string name="xt_use_detected">Usar pastas detetadas</string>
@@ -347,9 +344,9 @@
     <string name="xt_clear_after_run">Limpar após cada execução</string>
     <string name="xt_clear_after_run_body">Remove o motor extraído, o prefixo Wine e o contentor no fim de uma execução. A execução seguinte extrai de novo e reconstrói o prefixo.</string>
     <string name="xt_delete_engine">Eliminar ficheiros do motor</string>
-    <string name="xt_engine_note">O resultado do Nemesis fica na pasta de saída do mod. As definições do Wine e os jogos guardados no prefixo são removidos com o motor.</string>
+    <string name="xt_engine_note">O Nemesis escreve na pasta do jogo, por isso o resultado é mantido. As definições do Wine e os jogos guardados no prefixo são removidos com ele.</string>
     <string name="xt_delete_title">Eliminar os ficheiros do motor?</string>
-    <string name="xt_delete_body">Isto remove o motor extraído, o prefixo Wine e o contentor, cerca de %1$s. O resultado do Nemesis na pasta de saída do mod é mantido. As definições do Wine e os jogos guardados no prefixo perdem-se, e a execução seguinte extrai o motor de novo.</string>
+    <string name="xt_delete_body">Isto remove o motor extraído, o prefixo Wine e o contentor, cerca de %1$s. O resultado do Nemesis na pasta do jogo é mantido. As definições do Wine e os jogos guardados no prefixo perdem-se, e a execução seguinte extrai o motor de novo.</string>
     <string name="xt_delete">Eliminar</string>
     <string name="xt_cancel">Cancelar</string>
     <string name="xt_log">Registo</string>

@@ -16,9 +16,9 @@
     <string name="xt_status_engine_missing_body">Le moteur se décompresse depuis les fichiers de l\'application au prochain lancement. Avec l\'option d\'effacement active, c\'est l\'état normal entre deux lancements.</string>
     <string name="xt_status_nemesis_missing_body">%1$s est attendu dans le dossier Data du jeu ou sous %2$s/profiles. Indiquez les dossiers dans les réglages avancés.</string>
     <string name="xt_status_game_missing_body">MOD Loader 2 n\'a pas fourni de dossier de jeu et aucun n\'est défini. Ouvrez les réglages avancés.</string>
-    <string name="xt_status_ready_body">Lancez Nemesis. Il écrit sa sortie directement dans le dossier de sortie du mod choisi dans Réglages avancés (le dossier Data du jeu par défaut), donc un lancement se termine à la fermeture du moteur.</string>
+    <string name="xt_status_ready_body">Lancez Nemesis. Il écrit sa sortie directement dans le dossier du jeu, donc un lancement se termine à la fermeture du moteur.</string>
     <string name="xt_permission_title">Accès au stockage requis</string>
-    <string name="xt_permission_body">Les outils résident dans les dossiers de MOD Loader 2 et leur sortie est écrite dans le dossier de sortie du mod. Accordez l\'accès à tous les fichiers puis revenez.</string>
+    <string name="xt_permission_body">Les outils résident dans les dossiers de MOD Loader 2 et leur sortie est écrite à côté du jeu. Accordez l\'accès à tous les fichiers puis revenez.</string>
     <string name="xt_grant_access">Accorder l\'accès</string>
     <string name="xt_game_selection">Sélection du jeu</string>
     <string name="xt_row_game">Jeu</string>
@@ -31,9 +31,6 @@
     <string name="xt_row_writes_to">Écrit dans</string>
     <string name="xt_settings">Réglages avancés</string>
     <string name="xt_game_root_support">Lu depuis l\'état des profils de MOD Loader 2 jusqu\'à modification ici.</string>
-    <string name="xt_mod_output_folder_support">Nemesis écrit ici directement les comportements, animations et scripts générés. Mémorisé par profil MOD Loader 2 ; les autres outils écrivent toujours dans le dossier Data du jeu.</string>
-    <string name="xt_use_game_data_output">Utiliser le dossier Data du jeu</string>
-    <string name="xt_mod_output_folder">Dossier de sortie du mod</string>
     <string name="xt_ml2_folder">Dossier de MOD Loader 2</string>
     <string name="xt_ml2_folder_support">D\'où sont lus les profils et les mods préparés.</string>
     <string name="xt_use_detected">Utiliser les dossiers détectés</string>
@@ -42,9 +39,9 @@
     <string name="xt_clear_after_run">Effacer après chaque lancement</string>
     <string name="xt_clear_after_run_body">Supprime le moteur décompressé, le préfixe Wine et le conteneur à la fin d\'un lancement. Le lancement suivant décompresse à nouveau et reconstruit le préfixe.</string>
     <string name="xt_delete_engine">Supprimer les fichiers du moteur</string>
-    <string name="xt_engine_note">La sortie de Nemesis reste dans le dossier de sortie du mod. Les réglages Wine et les sauvegardes stockées dans le préfixe sont supprimés avec le moteur.</string>
+    <string name="xt_engine_note">Nemesis écrit dans le dossier du jeu, donc sa sortie est conservée. Les réglages Wine et les sauvegardes stockées dans le préfixe sont supprimés avec lui.</string>
     <string name="xt_delete_title">Supprimer les fichiers du moteur ?</string>
-    <string name="xt_delete_body">Cela supprime le moteur décompressé, le préfixe Wine et le conteneur, environ %1$s. La sortie de Nemesis dans le dossier de sortie du mod est conservée. Les réglages Wine et les sauvegardes stockées dans le préfixe sont perdus, et le prochain lancement décompresse à nouveau le moteur.</string>
+    <string name="xt_delete_body">Cela supprime le moteur décompressé, le préfixe Wine et le conteneur, environ %1$s. La sortie de Nemesis dans le dossier du jeu est conservée. Les réglages Wine et les sauvegardes stockées dans le préfixe sont perdus, et le prochain lancement décompresse à nouveau le moteur.</string>
     <string name="xt_delete">Supprimer</string>
     <string name="xt_cancel">Annuler</string>
     <string name="xt_log">Journal</string>

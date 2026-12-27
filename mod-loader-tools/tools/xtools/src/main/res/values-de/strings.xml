@@ -16,9 +16,9 @@
     <string name="xt_status_engine_missing_body">Die Engine wird beim nächsten Lauf aus den App-Dateien entpackt. Mit aktivierter Löschoption ist das der normale Zustand zwischen Läufen.</string>
     <string name="xt_status_nemesis_missing_body">%1$s wird im Data-Ordner des Spiels oder unter %2$s/profiles erwartet. Stelle die Ordner in den erweiterten Einstellungen ein.</string>
     <string name="xt_status_game_missing_body">MOD Loader 2 hat keinen Spielordner geliefert und es ist keiner gesetzt. Öffne die erweiterten Einstellungen.</string>
-    <string name="xt_status_ready_body">Starte Nemesis. Es schreibt seine Ausgabe direkt in den in den Erweiterten Einstellungen gewählten Mod-Ausgabeordner (standardmäßig den Data-Ordner des Spiels), ein Lauf endet also mit dem Schließen der Engine.</string>
+    <string name="xt_status_ready_body">Starte Nemesis. Es schreibt seine Ausgabe direkt in den Spielordner, ein Lauf endet also mit dem Schließen der Engine.</string>
     <string name="xt_permission_title">Speicherzugriff erforderlich</string>
-    <string name="xt_permission_body">Die Werkzeuge liegen in den Ordnern von MOD Loader 2 und ihre Ausgabe wird in den Mod-Ausgabeordner geschrieben. Erteile Zugriff auf alle Dateien und komm zurück.</string>
+    <string name="xt_permission_body">Die Werkzeuge liegen in den Ordnern von MOD Loader 2 und ihre Ausgabe wird neben dem Spiel geschrieben. Erteile Zugriff auf alle Dateien und komm zurück.</string>
     <string name="xt_grant_access">Zugriff erteilen</string>
     <string name="xt_game_selection">Spielauswahl</string>
     <string name="xt_row_game">Spiel</string>
@@ -31,9 +31,6 @@
     <string name="xt_row_writes_to">Schreibt nach</string>
     <string name="xt_settings">Erweiterte Einstellungen</string>
     <string name="xt_game_root_support">Wird aus dem Profilzustand von MOD Loader 2 gelesen, bis es hier geändert wird.</string>
-    <string name="xt_mod_output_folder_support">Nemesis schreibt generierte Verhalten, Animationen und Skripte direkt in diesen Ordner. Die Wahl wird pro MOD Loader 2-Profil gespeichert; andere Werkzeuge schreiben weiterhin in die Data des Spiels.</string>
-    <string name="xt_use_game_data_output">Data-Ordner des Spiels verwenden</string>
-    <string name="xt_mod_output_folder">Mod-Ausgabeordner</string>
     <string name="xt_ml2_folder">MOD Loader 2-Ordner</string>
     <string name="xt_ml2_folder_support">Von hier werden Profile und vorbereitete Mods gelesen.</string>
     <string name="xt_use_detected">Erkannte Ordner verwenden</string>
@@ -42,9 +39,9 @@
     <string name="xt_clear_after_run">Nach jedem Lauf löschen</string>
     <string name="xt_clear_after_run_body">Entfernt die entpackte Engine, das Wine-Präfix und den Container am Ende eines Laufs. Der nächste Lauf entpackt erneut und baut das Präfix neu auf.</string>
     <string name="xt_delete_engine">Engine-Dateien löschen</string>
-    <string name="xt_engine_note">Die Ausgabe von Nemesis bleibt im Mod-Ausgabeordner. Wine-Einstellungen und im Präfix gespeicherte Spielstände werden mit der Engine entfernt.</string>
+    <string name="xt_engine_note">Nemesis schreibt in den Spielordner, seine Ausgabe bleibt erhalten. Wine-Einstellungen und im Präfix gespeicherte Spielstände werden mitgelöscht.</string>
     <string name="xt_delete_title">Engine-Dateien löschen?</string>
-    <string name="xt_delete_body">Dies entfernt die entpackte Engine, das Wine-Präfix und den Container, etwa %1$s. Die Ausgabe von Nemesis im Mod-Ausgabeordner bleibt erhalten. Wine-Einstellungen und im Präfix gespeicherte Spielstände gehen verloren, und der nächste Lauf entpackt die Engine erneut.</string>
+    <string name="xt_delete_body">Dies entfernt die entpackte Engine, das Wine-Präfix und den Container, etwa %1$s. Die Ausgabe von Nemesis im Spielordner bleibt erhalten. Wine-Einstellungen und im Präfix gespeicherte Spielstände gehen verloren, und der nächste Lauf entpackt die Engine erneut.</string>
     <string name="xt_delete">Löschen</string>
     <string name="xt_cancel">Abbrechen</string>
     <string name="xt_log">Protokoll</string>

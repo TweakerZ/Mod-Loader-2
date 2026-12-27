@@ -16,9 +16,9 @@
     <string name="xt_status_engine_missing_body">エンジンは次回の実行時にアプリ内のファイルから展開されます。クリアを有効にしている場合、実行間はこれが通常の状態です。</string>
     <string name="xt_status_nemesis_missing_body">ゲームの Data フォルダまたは %2$s/profiles に %1$s が必要です。詳細設定でフォルダを指定してください。</string>
     <string name="xt_status_game_missing_body">MOD Loader 2 からゲームフォルダが渡されておらず、設定もありません。詳細設定を開いてください。</string>
-    <string name="xt_status_ready_body">Nemesis を実行します。詳細設定で選んだ Mod 出力フォルダ（既定ではゲームの Data フォルダ）に出力が直接書き込まれるため、エンジンが閉じると実行は完了します。</string>
+    <string name="xt_status_ready_body">Nemesis を実行します。出力はゲームフォルダに直接書き込まれるため、エンジンが閉じると実行は完了します。</string>
     <string name="xt_permission_title">ストレージへのアクセスが必要です</string>
-    <string name="xt_permission_body">ツールは MOD Loader 2 のフォルダにあり、出力は Mod 出力フォルダに書き込まれます。すべてのファイルへのアクセスを許可してから戻ってください。</string>
+    <string name="xt_permission_body">ツールは MOD Loader 2 のフォルダにあり、出力はゲームの隣に書き込まれます。すべてのファイルへのアクセスを許可してから戻ってください。</string>
     <string name="xt_grant_access">アクセスを許可</string>
     <string name="xt_game_selection">ゲームの選択</string>
     <string name="xt_row_game">ゲーム</string>
@@ -31,9 +31,6 @@
     <string name="xt_row_writes_to">書き込み先</string>
     <string name="xt_settings">詳細設定</string>
     <string name="xt_game_root_support">ここで変更するまで、MOD Loader 2 のプロファイル状態から読み取ります。</string>
-    <string name="xt_mod_output_folder_support">Nemesis は生成したビヘイビア、アニメーション、スクリプトをこのフォルダに直接書き込みます。MOD Loader 2 のプロファイルごとに記憶され、他のツールはゲームの Data に書き込みます。</string>
-    <string name="xt_use_game_data_output">ゲームの Data フォルダを使用</string>
-    <string name="xt_mod_output_folder">Mod 出力フォルダ</string>
     <string name="xt_ml2_folder">MOD Loader 2 フォルダ</string>
     <string name="xt_ml2_folder_support">プロファイルと準備済み MOD の読み取り元です。</string>
     <string name="xt_use_detected">検出されたフォルダを使用</string>
@@ -42,9 +39,9 @@
     <string name="xt_clear_after_run">実行ごとにクリア</string>
     <string name="xt_clear_after_run_body">実行終了時に展開済みエンジン、Wine プレフィックス、コンテナを削除します。次回の実行で再度展開し、プレフィックスを再構築します。</string>
     <string name="xt_delete_engine">エンジンファイルを削除</string>
-    <string name="xt_engine_note">Nemesis の出力は Mod 出力フォルダに保持されます。Wine の設定とプレフィックス内のゲームセーブはエンジンと一緒に削除されます。</string>
+    <string name="xt_engine_note">Nemesis はゲームフォルダに書き込むため、その出力は保持されます。Wine の設定とプレフィックス内のゲームセーブは一緒に削除されます。</string>
     <string name="xt_delete_title">エンジンファイルを削除しますか？</string>
-    <string name="xt_delete_body">展開済みエンジン、Wine プレフィックス、コンテナ（約 %1$s）を削除します。Mod 出力フォルダ内の Nemesis の出力は保持されます。Wine の設定とプレフィックス内のゲームセーブは失われ、次回の実行でエンジンが再展開されます。</string>
+    <string name="xt_delete_body">展開済みエンジン、Wine プレフィックス、コンテナ（約 %1$s）を削除します。ゲームフォルダ内の Nemesis の出力は保持されます。Wine の設定とプレフィックス内のゲームセーブは失われ、次回の実行でエンジンが再展開されます。</string>
     <string name="xt_delete">削除</string>
     <string name="xt_cancel">キャンセル</string>
     <string name="xt_log">ログ</string>

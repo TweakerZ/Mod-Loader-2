@@ -16,9 +16,9 @@
     <string name="xt_status_engine_missing_body">引擎会在下次运行时从应用自身文件中解包。开启清理选项后，这是两次运行之间的正常状态。</string>
     <string name="xt_status_nemesis_missing_body">应在游戏的 Data 文件夹或 %2$s/profiles 下找到 %1$s。请在高级设置中指定文件夹。</string>
     <string name="xt_status_game_missing_body">MOD Loader 2 未提供游戏文件夹，也没有设置。请打开高级设置。</string>
-    <string name="xt_status_ready_body">运行 Nemesis。它会把结果直接写入高级设置中所选的 Mod 输出文件夹（默认为游戏的 Data 文件夹），因此引擎关闭时本次运行即结束。</string>
+    <string name="xt_status_ready_body">运行 Nemesis。它会把结果直接写入游戏文件夹，因此引擎关闭时本次运行即结束。</string>
     <string name="xt_permission_title">需要存储访问权限</string>
-    <string name="xt_permission_body">这些工具位于 MOD Loader 2 的文件夹中，结果写入 Mod 输出文件夹。请授予所有文件访问权限后返回。</string>
+    <string name="xt_permission_body">这些工具位于 MOD Loader 2 的文件夹中，结果写在游戏旁边。请授予所有文件访问权限后返回。</string>
     <string name="xt_grant_access">授予权限</string>
     <string name="xt_game_selection">游戏选择</string>
     <string name="xt_row_game">游戏</string>
@@ -31,9 +31,6 @@
     <string name="xt_row_writes_to">写入到</string>
     <string name="xt_settings">高级设置</string>
     <string name="xt_game_root_support">在此修改前，读取自 MOD Loader 2 的配置状态。</string>
-    <string name="xt_mod_output_folder_support">Nemesis 会将生成的 behavior、动画和脚本直接写入此文件夹。按 MOD Loader 2 配置记住；其他工具仍写入游戏的 Data 文件夹。</string>
-    <string name="xt_use_game_data_output">使用游戏 Data 文件夹</string>
-    <string name="xt_mod_output_folder">Mod 输出文件夹</string>
     <string name="xt_ml2_folder">MOD Loader 2 文件夹</string>
     <string name="xt_ml2_folder_support">配置和已准备的模组从此处读取。</string>
     <string name="xt_use_detected">使用检测到的文件夹</string>
@@ -42,9 +39,9 @@
     <string name="xt_clear_after_run">每次运行后清理</string>
     <string name="xt_clear_after_run_body">运行结束时删除已解包的引擎、Wine 前缀和容器。下次运行会重新解包并重建前缀。</string>
     <string name="xt_delete_engine">删除引擎文件</string>
-    <string name="xt_engine_note">Nemesis 的输出保留在 Mod 输出文件夹中。Wine 设置以及前缀中的游戏存档会随引擎一并删除。</string>
+    <string name="xt_engine_note">Nemesis 会写入游戏文件夹，因此其结果会保留。Wine 设置以及前缀中的游戏存档会一并删除。</string>
     <string name="xt_delete_title">删除引擎文件？</string>
-    <string name="xt_delete_body">这将删除已解包的引擎、Wine 前缀和容器，约 %1$s。Mod 输出文件夹中的 Nemesis 结果会保留。Wine 设置以及前缀中的游戏存档将丢失，下次运行会重新解包引擎。</string>
+    <string name="xt_delete_body">这将删除已解包的引擎、Wine 前缀和容器，约 %1$s。游戏文件夹中的 Nemesis 结果会保留。Wine 设置以及前缀中的游戏存档将丢失，下次运行会重新解包引擎。</string>
     <string name="xt_delete">删除</string>
     <string name="xt_cancel">取消</string>
     <string name="xt_log">日志</string>

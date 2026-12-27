@@ -30,8 +30,7 @@ data class DependencyInput(
     val selectedToolName: String?,
     val animationModCount: Int,
     val outputSources: List<File>,
-    val storageGranted: Boolean,
-    val mergeTargetDir: File? = null
+    val storageGranted: Boolean
 )
 
 data class DependencyResult(
@@ -77,29 +76,19 @@ object DependencyChecker {
             )
         )
 
-        val mergeTarget = if (purpose == DependencyPurpose.MERGE) {
-            input.mergeTargetDir ?: input.dataDir
-        } else {
-            input.dataDir
-        }
-        val targetOk = mergeTarget != null && mergeTarget.isDirectory
-        val targetWritable = targetOk && mergeTarget!!.canWrite()
-        val targetLabel = if (purpose == DependencyPurpose.MERGE && input.mergeTargetDir != null) {
-            "Merge target folder"
-        } else {
-            "Game Data folder"
-        }
+        val dataOk = input.dataDir != null && input.dataDir.isDirectory
+        val dataWritable = dataOk && input.dataDir!!.canWrite()
         checks.add(
             DependencyCheck(
                 id = "data_dir",
-                title = targetLabel,
-                status = if (!targetOk) DependencyStatus.BLOCK else if (!targetWritable) DependencyStatus.BLOCK else DependencyStatus.PASS,
+                title = "Game Data folder",
+                status = if (!dataOk) DependencyStatus.BLOCK else if (!dataWritable) DependencyStatus.BLOCK else DependencyStatus.PASS,
                 detail = when {
-                    !targetOk -> "$targetLabel is missing${mergeTarget?.let { ": ${it.absolutePath}" } ?: ""}"
-                    !targetWritable -> "$targetLabel is not writable: ${mergeTarget!!.absolutePath}"
-                    else -> mergeTarget!!.absolutePath
+                    !dataOk -> "Data folder is missing${input.dataDir?.let { ": ${it.absolutePath}" } ?: ""}"
+                    !dataWritable -> "Data folder is not writable: ${input.dataDir!!.absolutePath}"
+                    else -> input.dataDir!!.absolutePath
                 },
-                hint = if (targetOk && targetWritable) null else "Check the target folder path and storage access"
+                hint = if (dataOk && dataWritable) null else "Check the game folder path and storage access"
             )
         )
 

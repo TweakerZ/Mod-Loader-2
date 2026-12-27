@@ -43,31 +43,6 @@ object ModRoots {
             ?.let(::File)
             ?.takeIf { it.isDirectory }
 
-    /** Mod folders that contain no visible files yet; safe to use as loose output. */
-    fun emptyModFolders(context: Context): List<File> =
-        emptyModFolders(mods(context))
-
-    fun emptyModFolders(candidates: List<File>): List<File> =
-        candidates
-            .filter(::isEmptyModFolder)
-            .sortedBy { it.name.lowercase() }
-
-    fun isEmptyModFolder(dir: File): Boolean {
-        if (!dir.isDirectory) return false
-        return isEmptyFolderTree(dir)
-    }
-
-    private fun isEmptyFolderTree(dir: File): Boolean {
-        val children = dir.listFiles() ?: return false
-        return children.all { child ->
-            when {
-                child.name.startsWith(".") -> true
-                child.isDirectory -> isEmptyFolderTree(child)
-                else -> false
-            }
-        }
-    }
-
     /** Per-profile overwrite folders where some tools and managers stage output. */
     fun overwriteFolders(context: Context): List<File> {
         val profiles = File(modLoader(context), "profiles")

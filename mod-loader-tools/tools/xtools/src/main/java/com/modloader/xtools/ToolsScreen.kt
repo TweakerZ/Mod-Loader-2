@@ -53,9 +53,7 @@ import com.modloader.xtools.core.MergePlan
 import com.modloader.xtools.core.MergeResult
 import com.modloader.xtools.core.MergeSource
 import com.modloader.xtools.core.ModRoots
-import com.modloader.xtools.core.NemesisStage
 import com.modloader.xtools.core.OutputMerger
-import com.modloader.xtools.core.PendingStage
 import com.modloader.xtools.core.PrefixCompact
 import com.modloader.xtools.core.ToolLocator
 import com.modloader.xtools.core.ToolSettings
@@ -80,7 +78,6 @@ import com.skyrimsuite.ui.SuiteToggleRow
 import com.skyrimsuite.ui.rememberAppVersionName
 import com.winlator.container.Container
 import com.winlator.core.FileUtils
-import com.winlator.core.WineUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -95,11 +92,7 @@ private data class Detection(
     val tools: List<AnimationTool>,
     val animationMods: List<AnimationMod>,
     val modFolders: Int,
-    val mergeSources: List<MergeSource>,
-    val emptyModFolders: List<File>,
-    val outputFolder: File?,
-    val profileKey: String,
-    val profileName: String
+    val mergeSources: List<MergeSource>
 )
 
 @Composable
@@ -135,11 +128,6 @@ fun ToolsScreen(
     var latestDiagnostic by remember { mutableStateOf<DiagnosticReport?>(null) }
     var diagnosticOpen by remember { mutableStateOf(false) }
     var mergeSources by remember { mutableStateOf<List<MergeSource>>(emptyList()) }
-    var emptyModFolders by remember { mutableStateOf<List<File>>(emptyList()) }
-    var profileKey by remember { mutableStateOf("") }
-    var profileName by remember { mutableStateOf("") }
-    var outputFolderPath by remember { mutableStateOf<String?>(null) }
-    val stageLock = remember { Any() }
     var selectedMergePaths by remember { mutableStateOf<Set<String>>(emptySet()) }
     var mergePreview by remember { mutableStateOf<MergePlan?>(null) }
     var mergeResult by remember { mutableStateOf<MergeResult?>(null) }
@@ -154,18 +142,6 @@ fun ToolsScreen(
     fun selectedMergeSourceFiles(): List<File> =
         mergeSources.filter { selectedMergePaths.contains(it.root.absolutePath) }.map { it.root }
 
-    fun currentOutputDir(): File? =
-        outputFolderPath?.let(::File)?.takeIf { it.isDirectory }
-            ?: gameRoot?.let { File(it, "Data") }
-
-    fun savedProfileKey(): String =
-        profileKey.ifBlank {
-            ModRoots.publishedGame()
-                ?.let { it.profileId.ifBlank { it.gameId } }
-                .orEmpty()
-                .ifBlank { "default" }
-        }
-
     fun currentDependencyInput(): DependencyInput = DependencyInput(
         gameRoot = gameRoot,
         dataDir = gameRoot?.let { File(it, "Data") },
@@ -175,35 +151,13 @@ fun ToolsScreen(
         selectedToolName = selectedTool?.kind?.label,
         animationModCount = animationMods.size,
         outputSources = selectedMergeSourceFiles(),
-        storageGranted = storageGranted,
-        mergeTargetDir = currentOutputDir()
+        storageGranted = storageGranted
     )
 
     fun refreshChecks() {
         val input = currentDependencyInput()
         launchChecks = DependencyChecker.evaluate(input, DependencyPurpose.LAUNCH).checks
         mergeChecks = DependencyChecker.evaluate(input, DependencyPurpose.MERGE).checks
-    }
-
-    suspend fun reclaimPendingStage(reason: String) {
-        if (AppSettings.pendingStage(context) == null) return
-        val result = withContext(Dispatchers.IO) {
-            synchronized(stageLock) {
-                val pending = AppSettings.pendingStage(context) ?: return@synchronized null
-                runCatching {
-                    val moved = NemesisStage.reclaim(pending.engineDir, pending.outputDir)
-                    AppSettings.setPendingStage(context, null)
-                    moved
-                }
-            }
-        }
-        result?.onSuccess { moved ->
-            if (moved) {
-                say("Recovered Nemesis temp cache after $reason")
-            }
-        }?.onFailure { t ->
-            say("Could not recover Nemesis temp cache: ${t.message ?: t.javaClass.simpleName}")
-        }
     }
 
     suspend fun captureFailure(
@@ -256,19 +210,9 @@ fun ToolsScreen(
             try {
                 val found = withContext(Dispatchers.IO) {
                     val root = ModRoots.gameRoot(context)
-                    val published = ModRoots.publishedGame()
-                    val publishedProfileKey = published?.profileId
-                        ?.takeIf { it.isNotBlank() }
-                        ?: published?.gameId?.takeIf { it.isNotBlank() }
-                        ?: "default"
-                    val publishedProfileName = published?.profileName
-                        ?.takeIf { it.isNotBlank() }
-                        ?: published?.profileId.orEmpty()
                     val mods = ModRoots.mods(context)
                     val scan = ToolLocator.scanAll(mods, root)
                     val data = root?.let { File(it, "Data") }
-                    val outputOverride = AppSettings.outputFolder(context, publishedProfileKey)
-                    val mergeTarget = outputOverride ?: data
                     val candidates = scan.animationMods.map { it.dir } +
                         ModRoots.overwriteFolders(context)
                     Detection(
@@ -276,25 +220,13 @@ fun ToolsScreen(
                         tools = scan.tools,
                         animationMods = scan.animationMods,
                         modFolders = mods.size,
-                        mergeSources = OutputMerger.findSources(candidates, mergeTarget),
-                        emptyModFolders = ModRoots.emptyModFolders(mods),
-                        outputFolder = outputOverride,
-                        profileKey = publishedProfileKey,
-                        profileName = publishedProfileName
+                        mergeSources = OutputMerger.findSources(candidates, data)
                     )
                 }
                 gameRoot = found.gameRoot
                 tools = found.tools
                 animationMods = found.animationMods
                 mergeSources = found.mergeSources
-                emptyModFolders = found.emptyModFolders
-                val previousProfileKey = profileKey
-                profileKey = found.profileKey
-                profileName = found.profileName
-                outputFolderPath = found.outputFolder?.absolutePath
-                if (previousProfileKey != found.profileKey) {
-                    mergePreview = null
-                }
                 selectedMergePaths = found.mergeSources.map { it.root.absolutePath }.toSet()
                 val previous = selectedTool?.exe?.absolutePath
                 selectedTool = found.tools.firstOrNull { it.exe.absolutePath == previous }
@@ -331,11 +263,6 @@ fun ToolsScreen(
                     say("Animation output folders: " + found.mergeSources.joinToString { it.root.absolutePath })
                 }
                 found.gameRoot?.let { say("Game folder: ${it.absolutePath}") }
-                val outputTarget = found.outputFolder ?: found.gameRoot?.let { File(it, "Data") }
-                outputTarget?.let { say("Mod output folder: ${it.absolutePath}") }
-                if (found.profileName.isNotBlank() || found.profileKey.isNotBlank()) {
-                    say("MOD Loader 2 profile: ${found.profileName.ifBlank { found.profileKey }}")
-                }
                 refreshChecks()
             } catch (t: Throwable) {
                 captureFailure(
@@ -419,7 +346,7 @@ fun ToolsScreen(
         if (!checkResult.canProceed) {
             val paths = listOfNotNull(
                 tool?.exe?.absolutePath,
-                currentOutputDir()?.absolutePath
+                gameRoot?.let { File(it, "Data").absolutePath }
             )
             scope.launch { captureBlocked(checkResult.checks, paths) }
             return
@@ -442,101 +369,21 @@ fun ToolsScreen(
                     return@launch
                 }
 
-                reclaimPendingStage("the previous run")
-
-                val isNemesis = tool.kind == AnimationToolKind.NEMESIS
-                val dataDir = gameRoot?.let { File(it, "Data") }
-                val outputDir = currentOutputDir()
-                var launchArgs = ""
-
-                if (isNemesis) {
-                    if (dataDir == null || outputDir == null) {
-                        captureFailure(
-                            DiagnosticStage.LAUNCH,
-                            "Game Data or Mod output folder is missing",
-                            listOfNotNull(dataDir?.absolutePath, outputDir?.absolutePath)
-                        )
-                        return@launch
-                    }
-                    val sameDir = NemesisStage.sameDirectory(outputDir, dataDir)
-                    val dataDos = NemesisStage.normalizeWindowsDirectory(
-                        WineUtils.unixToDOSPath(dataDir.absolutePath, container)
-                    )
-                    if (dataDos == null) {
-                        captureFailure(
-                            DiagnosticStage.LAUNCH,
-                            "Game Data folder is not on a Wine drive: ${dataDir.absolutePath}",
-                            listOf(dataDir.absolutePath),
-                            listOf("Check the Wine drives and the Game folder in Advanced settings")
-                        )
-                        return@launch
-                    }
-
-                    if (!sameDir) {
-                        val outputDos = NemesisStage.normalizeWindowsDirectory(
-                            WineUtils.unixToDOSPath(outputDir.absolutePath, container)
-                        )
-                        if (outputDos == null) {
-                            captureFailure(
-                                DiagnosticStage.LAUNCH,
-                                "Mod output folder is not on a Wine drive: ${outputDir.absolutePath}",
-                                listOf(outputDir.absolutePath, dataDir.absolutePath),
-                                listOf("Choose a Mod output folder under internal storage in Advanced settings")
-                            )
-                            return@launch
-                        }
-                        val stageArg = NemesisStage.stageArgument(outputDir, dataDir, outputDos)
-                        if (stageArg == null) {
-                            captureFailure(
-                                DiagnosticStage.LAUNCH,
-                                "Could not build the Nemesis stage argument for ${outputDir.absolutePath}",
-                                listOf(outputDir.absolutePath, dataDir.absolutePath)
-                            )
-                            return@launch
-                        }
-                        launchArgs = stageArg
-                    }
-
-                    try {
-                        val movedTemp = withContext(Dispatchers.IO) {
-                            // Nemesis keeps its window geometry in its own ini. The
-                            // default 528x750 leaves most of the desktop empty, so size
-                            // it to the screen, minus the title bar and the footer.
-                            val (width, height) = EngineInstaller.SCREEN_SIZE.split("x").map { it.toInt() }
-                            ToolSettings.fitWindow(engineDir, width, height - 60, dataDos)
-                            if (sameDir) {
-                                false
-                            } else {
-                                AppSettings.setPendingStage(context, PendingStage(engineDir, outputDir))
-                                NemesisStage.prepare(engineDir, outputDir)
-                            }
-                        }
-                        if (!sameDir && !movedTemp) {
-                            say("No existing Nemesis temp cache to stage")
-                        }
-                        say("Mod output folder: ${outputDir.absolutePath}")
-                        if (!sameDir) say("Nemesis stage: ${outputDir.absolutePath}")
-                    } catch (t: Throwable) {
-                        reclaimPendingStage("a failed setup")
-                        captureFailure(
-                            DiagnosticStage.LAUNCH,
-                            "Could not prepare Nemesis output folder: ${t.message ?: t.javaClass.simpleName}",
-                            listOf(engineDir.absolutePath, outputDir.absolutePath)
-                        )
-                        return@launch
-                    }
+                withContext(Dispatchers.IO) {
+                    // Nemesis keeps its window geometry in its own ini. The
+                    // default 528x750 leaves most of the desktop empty, so size
+                    // it to the screen, minus the title bar and the footer.
+                    val (width, height) = EngineInstaller.SCREEN_SIZE.split("x").map { it.toInt() }
+                    ToolSettings.fitWindow(engineDir, width, height - 60)
                 }
 
                 say("Starting ${exe.name}")
-                EngineInstaller.launchTool(context, container.id, exe, launchArgs)
+                EngineInstaller.launchTool(context, container.id, exe)
             } catch (t: Throwable) {
-                if (tool.kind == AnimationToolKind.NEMESIS) {
-                    reclaimPendingStage("a failed launch")
-                }
                 captureFailure(
                     DiagnosticStage.LAUNCH,
                     t.message ?: t.javaClass.simpleName,
-                    listOfNotNull(exe.absolutePath, currentOutputDir()?.absolutePath)
+                    listOfNotNull(exe.absolutePath, gameRoot?.let { File(it, "Data").absolutePath })
                 )
             } finally {
                 busy = false
@@ -627,17 +474,6 @@ fun ToolsScreen(
         }
     }
 
-    val outputPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        pickedFolder(uri)?.let { dir ->
-            val key = savedProfileKey()
-            AppSettings.setOutputFolder(context, key, dir)
-            outputFolderPath = dir.absolutePath
-            mergePreview = null
-            say("Mod output folder set to ${dir.absolutePath} for profile $key")
-            detect()
-        }
-    }
-
     fun toggleMergeSource(source: MergeSource, checked: Boolean) {
         selectedMergePaths = if (checked) {
             selectedMergePaths + source.root.absolutePath
@@ -650,19 +486,18 @@ fun ToolsScreen(
     fun previewMerge() {
         val checkResult = DependencyChecker.evaluate(currentDependencyInput(), DependencyPurpose.MERGE)
         mergeChecks = checkResult.checks
-        val targetDir = currentOutputDir()
+        val dataDir = gameRoot?.let { File(it, "Data") }
         val sources = selectedMergeSourceFiles()
-        val paths = listOfNotNull(targetDir?.absolutePath) + sources.map { it.absolutePath }
-        if (!checkResult.canProceed || targetDir == null) {
+        val paths = listOfNotNull(dataDir?.absolutePath) + sources.map { it.absolutePath }
+        if (!checkResult.canProceed || dataDir == null) {
             scope.launch { captureBlocked(checkResult.checks, paths) }
             return
         }
         scope.launch {
             val plan = withContext(Dispatchers.IO) {
-                OutputMerger.plan(sources, targetDir)
+                OutputMerger.plan(sources, dataDir)
             }
             mergePreview = plan
-            say("Merge target: ${targetDir.absolutePath}")
             plan.warnings.forEach { say("Merge warning: $it") }
             if (plan.entries.isEmpty()) {
                 say("Merge preview: no animation output files to merge")
@@ -716,7 +551,7 @@ fun ToolsScreen(
                             result.backupDir.absolutePath,
                             result.reportFile.absolutePath
                         ),
-                        listOf("Check free storage space and write access to the target folder")
+                        listOf("Check free storage space and write access to the game Data folder")
                     )
                 } else {
                     say("Merge report: ${result.reportFile.absolutePath}")
@@ -773,13 +608,12 @@ fun ToolsScreen(
             tail.forEach { say(it) }
         }
         storageGranted = hasStorageAccess(activity)
+        detect()
         // The engine's exit path restarts this app in a fresh process, so this
         // start may be the one that comes back from a run, without an ON_RESUME.
-        // Move Nemesis's staged temp cache back before scanning, then apply a
-        // clear requested by that run before the size is read and reclaim the
-        // prefix's duplicate DLLs once the prefix exists.
-        reclaimPendingStage("the previous engine run")
-        detect()
+        // Nothing has to be collected: Nemesis writes straight into the game.
+        // A clear requested by that run is applied before the size is read, then
+        // the prefix's duplicate DLLs are reclaimed once the prefix exists.
         launch {
             engineBytes = withContext(Dispatchers.IO) {
                 EngineInstaller.applyPendingClear(activity)
@@ -804,12 +638,7 @@ fun ToolsScreen(
                 storageGranted = hasStorageAccess(activity)
                 // The first resume arrives just after startup detection starts.
                 // Rescan only after a real pause, and never overlap a running scan.
-                if (System.currentTimeMillis() - lastDetectAt >= 5_000L) {
-                    scope.launch {
-                        reclaimPendingStage("the previous engine run")
-                        detect()
-                    }
-                }
+                if (System.currentTimeMillis() - lastDetectAt >= 5_000L) detect()
             }
         }
         activity.lifecycle.addObserver(observer)
@@ -824,7 +653,6 @@ fun ToolsScreen(
         animationMods,
         mergeSources,
         selectedMergePaths,
-        outputFolderPath,
         engineBytes
     ) {
         refreshChecks()
@@ -933,9 +761,6 @@ fun ToolsScreen(
             SuiteSectionHeader(title = stringResource(R.string.xt_game_selection))
             SuiteDetailRow(stringResource(R.string.xt_row_game), GAME_NAME)
             SuiteDetailRow(stringResource(R.string.xt_row_source), gameSource)
-            if (profileName.isNotBlank()) {
-                SuiteDetailRow(stringResource(R.string.xt_row_profile), profileName)
-            }
         }
 
         SuiteCard {
@@ -968,14 +793,12 @@ fun ToolsScreen(
                     enabled = !busy
                 )
                 selectedTool?.let { tool ->
-                    val writesTo = if (tool.kind == AnimationToolKind.NEMESIS) {
-                        currentOutputDir()?.absolutePath ?: tool.exe.parentFile?.absolutePath ?: ""
-                    } else {
+                    SuiteDetailRow(stringResource(R.string.xt_row_folder), tool.exe.parentFile?.absolutePath ?: "")
+                    SuiteDetailRow(
+                        stringResource(R.string.xt_row_writes_to),
                         gameRoot?.let { File(it, "Data").absolutePath }
                             ?: tool.exe.parentFile?.absolutePath ?: ""
-                    }
-                    SuiteDetailRow(stringResource(R.string.xt_row_folder), tool.exe.parentFile?.absolutePath ?: "")
-                    SuiteDetailRow(stringResource(R.string.xt_row_writes_to), writesTo)
+                    )
                 }
             } else {
                 Text(
@@ -1067,28 +890,15 @@ fun ToolsScreen(
         }
 
         val mergeBlockers = mergeChecks.filter { it.status == DependencyStatus.BLOCK }
-        val selectedTargetDir = currentOutputDir()
         SuiteCard {
             SuiteSectionHeader(
                 title = stringResource(R.string.xt_merge_title),
                 subtitle = stringResource(R.string.xt_merge_subtitle)
             )
-            selectedTargetDir?.let { target ->
-                SuiteDetailRow(
-                    stringResource(R.string.xt_merge_target_path),
-                    target.absolutePath
-                )
-            } ?: SuiteDetailRow(
-                stringResource(R.string.xt_merge_target_path),
-                stringResource(R.string.xt_not_found)
+            SuiteDetailRow(
+                stringResource(R.string.xt_merge_target),
+                gameRoot?.let { File(it, "Data").absolutePath } ?: stringResource(R.string.xt_not_found)
             )
-            if (emptyModFolders.isEmpty() && outputFolderPath == null) {
-                Text(
-                    text = stringResource(R.string.xt_merge_empty_mod_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
             if (mergeSources.isEmpty()) {
                 Text(
                     text = stringResource(R.string.xt_merge_no_sources),
@@ -1199,25 +1009,6 @@ fun ToolsScreen(
                 onChange = { gamePicker.launch(null) },
                 supportingText = stringResource(R.string.xt_game_root_support)
             )
-            SuitePathRow(
-                title = stringResource(R.string.xt_mod_output_folder),
-                path = currentOutputDir()?.absolutePath,
-                onChange = { outputPicker.launch(null) },
-                supportingText = stringResource(R.string.xt_mod_output_folder_support)
-            )
-            if (outputFolderPath != null) {
-                SuiteSecondaryButton(
-                    text = stringResource(R.string.xt_use_game_data_output),
-                    onClick = {
-                        AppSettings.setOutputFolder(context, savedProfileKey(), null)
-                        outputFolderPath = null
-                        mergePreview = null
-                        say("Mod output folder reset to game Data")
-                        detect()
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
             SuitePathRow(
                 title = stringResource(R.string.xt_ml2_folder),
                 path = modLoaderDir.absolutePath,
