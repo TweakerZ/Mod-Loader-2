@@ -84,6 +84,9 @@
     <string name="mods_showing_count">Showing %1$d of %2$d mods</string>
     <string name="btn_show_more_mods">Show More Mods</string>
     <string name="btn_add_empty_mod">Add Empty Mod</string>
+    <string name="add_empty_mod_body">Enter a name for the new empty mod folder. It will be created in the active profile\'s mods folder so companion tools can write loose files into it.</string>
+    <string name="empty_mod_default_name">Empty Mod</string>
+    <string name="btn_add">Add</string>
     <string name="no_mods">No installed mods found.</string>
     <string name="mod_contents">Mod Contents</string>
 

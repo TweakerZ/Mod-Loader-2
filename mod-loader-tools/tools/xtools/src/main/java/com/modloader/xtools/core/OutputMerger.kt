@@ -134,7 +134,7 @@ object OutputMerger {
             return MergePlan(
                 targetData = targetData,
                 entries = emptyList(),
-                warnings = listOf("Target Data folder does not exist: ${targetData.absolutePath}"),
+                warnings = listOf("Target folder does not exist: ${targetData.absolutePath}"),
                 backupRoot = backupRoot
             )
         }
@@ -153,11 +153,11 @@ object OutputMerger {
             if (!seenSources.add(sourceKey)) continue
 
             if (sourcePath == targetPath || sourcePath.startsWith(targetPath)) {
-                warnings.add("Skipped ${rawSource.absolutePath}: it is inside the target Data folder")
+                warnings.add("Skipped ${rawSource.absolutePath}: it is inside the target folder")
                 continue
             }
             if (targetPath.startsWith(sourcePath)) {
-                warnings.add("Skipped ${rawSource.absolutePath}: it contains the target Data folder")
+                warnings.add("Skipped ${rawSource.absolutePath}: it contains the target folder")
                 continue
             }
 
@@ -250,7 +250,7 @@ object OutputMerger {
         runCatching { backupDir.mkdirs() }
 
         if (!plan.targetData.isDirectory) {
-            failures.add(MergeFailure("", "Target Data folder does not exist: ${plan.targetData.absolutePath}"))
+            failures.add(MergeFailure("", "Target folder does not exist: ${plan.targetData.absolutePath}"))
         } else {
             for (entry in plan.entries) {
                 try {
@@ -307,7 +307,7 @@ object OutputMerger {
         return buildString {
             appendLine("X-Tools animation output merge report")
             appendLine("Time: $stamp")
-            appendLine("Target Data: ${plan.targetData.absolutePath}")
+            appendLine("Target folder: ${plan.targetData.absolutePath}")
             appendLine("Backup folder: ${backupDir.absolutePath}")
             appendLine("Planned: ${plan.entries.size}, new: ${copied.size}, overwritten: ${overwritten.size}, " +
                 "unchanged: ${skipped.size}, failed: ${failures.size}")

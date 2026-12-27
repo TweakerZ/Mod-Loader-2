@@ -22,7 +22,10 @@ data class CompanionGame(
     val gameRoot: String,
     val dataPath: String,
     val pluginsFolder: String,
-    val updatedAtMillis: Long
+    val updatedAtMillis: Long,
+    val profileId: String = "",
+    val profileName: String = "",
+    val modsFolderPath: String = ""
 ) {
     /** True when this is the game Body Tool can build for. */
     val isSkyrimLe: Boolean get() = gameId == GAME_SKYRIM_LE
@@ -72,7 +75,10 @@ data class CompanionGame(
                 gameRoot = root,
                 dataPath = json.optString("dataPath"),
                 pluginsFolder = json.optString("pluginsFolderPath"),
-                updatedAtMillis = json.optLong("updatedAtMillis", 0L)
+                updatedAtMillis = json.optLong("updatedAtMillis", 0L),
+                profileId = json.optString("profileId"),
+                profileName = json.optString("profileName"),
+                modsFolderPath = json.optString("modsFolderPath")
             )
         }
 
@@ -94,7 +100,10 @@ data class CompanionGame(
                 gameRoot = root,
                 dataPath = intent.getStringExtra("dataPath").orEmpty(),
                 pluginsFolder = intent.getStringExtra("pluginsFolderPath").orEmpty(),
-                updatedAtMillis = intent.getStringExtra("updatedAtMillis")?.toLongOrNull() ?: 0L
+                updatedAtMillis = intent.getStringExtra("updatedAtMillis")?.toLongOrNull() ?: 0L,
+                profileId = intent.getStringExtra("profileId").orEmpty(),
+                profileName = intent.getStringExtra("profileName").orEmpty(),
+                modsFolderPath = intent.getStringExtra("modsFolderPath").orEmpty()
             )
         }
     }

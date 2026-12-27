@@ -394,6 +394,7 @@
     <string name="xt_game_selection">Game selection</string>
     <string name="xt_row_game">Game</string>
     <string name="xt_row_source">Source</string>
+    <string name="xt_row_profile">Profile</string>
     <string name="xt_row_game_folder">Game folder</string>
     <string name="xt_not_found">Not found</string>
     <string name="xt_game_folder_support">MOD Loader 2 supplies this folder. Switch games there, then reopen X-Tools.</string>
@@ -449,8 +450,12 @@
     <string name="xt_diag_copied">Diagnostic report copied to clipboard</string>
     <string name="xt_diag_saved">Diagnostic report saved to %1$s</string>
     <string name="xt_merge_title">Output merging</string>
-    <string name="xt_merge_subtitle">Copy generated animation output into the game Data folder with backups</string>
-    <string name="xt_merge_target">Target Data</string>
+    <string name="xt_merge_subtitle">Copy generated animation output into the game Data folder or an empty MOD Loader 2 mod folder with backups</string>
+    <string name="xt_merge_target">Output target</string>
+    <string name="xt_merge_target_data">Game Data folder</string>
+    <string name="xt_merge_target_mod">Mod folder: %1$s</string>
+    <string name="xt_merge_target_path">Target path</string>
+    <string name="xt_merge_empty_mod_hint">Create an empty mod in MOD Loader 2 to target a loose mod folder.</string>
     <string name="xt_merge_no_sources">No animation output folders detected. Run Nemesis/FNIS or stage its output folder in a mod folder.</string>
     <string name="xt_merge_blocked">Merge blocked: %1$s</string>
     <string name="xt_merge_preview">Preview merge (dry run)</string>
@@ -461,7 +466,7 @@
     <string name="xt_merge_empty">No mergeable animation output files found in the selected folders.</string>
     <string name="xt_merge_collision_line">Overwrite: %1$s</string>
     <string name="xt_merge_more_collisions">+%1$d more existing targets</string>
-    <string name="xt_merge_apply">Merge output into Data…</string>
+    <string name="xt_merge_apply">Merge output into target…</string>
     <string name="xt_merge_last_result">Last merge</string>
     <string name="xt_merge_report_path">Report: %1$s</string>
     <string name="xt_merge_confirm_title">Merge animation output?</string>

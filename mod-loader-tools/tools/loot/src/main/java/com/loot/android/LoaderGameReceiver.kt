@@ -23,7 +23,10 @@ class LoaderGameReceiver : BroadcastReceiver() {
             portPath = intent.getStringExtra("portPath"),
             pluginsFolder = intent.getStringExtra("pluginsFolderPath"),
             updatedAtMillis = intent.getStringExtra("updatedAtMillis"),
-            loaderPackage = intent.getStringExtra("loaderPackage")
+            loaderPackage = intent.getStringExtra("loaderPackage"),
+            profileId = intent.getStringExtra("profileId"),
+            profileName = intent.getStringExtra("profileName"),
+            modsFolderPath = intent.getStringExtra("modsFolderPath")
         ) ?: return
 
         LoaderGameBus.publish(game)

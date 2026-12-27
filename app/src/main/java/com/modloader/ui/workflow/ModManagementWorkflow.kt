@@ -6,7 +6,7 @@ import com.modloader.engine.model.Mod
 
 internal interface ModManagementEngine {
     fun getCurrentMods(): List<Mod>
-    fun createEmptyMod(priority: Int, enabled: Boolean = true): Mod
+    fun createEmptyMod(priority: Int, enabled: Boolean = true, baseName: String = "Empty Mod"): Mod
     fun saveCurrentMods(mods: List<Mod>)
     fun uninstallModAndApplyDiff(modId: String): UninstallResult
     fun applyModPriorityOrder(orderedModIds: List<String>)
@@ -19,8 +19,8 @@ internal class ModManagementEngineAdapter(
 ) : ModManagementEngine {
     override fun getCurrentMods(): List<Mod> = engine.getCurrentMods()
 
-    override fun createEmptyMod(priority: Int, enabled: Boolean): Mod =
-        engine.createEmptyMod(priority, enabled)
+    override fun createEmptyMod(priority: Int, enabled: Boolean, baseName: String): Mod =
+        engine.createEmptyMod(priority, enabled, baseName)
 
     override fun saveCurrentMods(mods: List<Mod>) {
         engine.saveCurrentMods(mods)
@@ -47,11 +47,20 @@ internal class ModManagementWorkflow(
     private val refreshDashboard: () -> Unit,
     private val showToast: (String) -> Unit = {}
 ) {
-    fun addEmptyMod() {
+    fun addEmptyMod(requestedName: String) {
+        val modName = requestedName.trim()
+        if (modName.isEmpty()) {
+            showToast("Enter a name for the empty mod.")
+            return
+        }
         withEngine { engine ->
             try {
                 val mods = engine.getCurrentMods().sortedBy { it.priority }
-                val mod = engine.createEmptyMod(priority = mods.size + 1, enabled = true)
+                val mod = engine.createEmptyMod(
+                    priority = mods.size + 1,
+                    enabled = true,
+                    baseName = modName
+                )
                 engine.saveCurrentMods(normalizePriorities(mods + mod))
                 appendLog("Added empty mod: ${mod.name}")
                 appendLog("Empty mod folder: ${mod.installPath}")

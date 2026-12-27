@@ -92,7 +92,10 @@ private data class Detection(
     val tools: List<AnimationTool>,
     val animationMods: List<AnimationMod>,
     val modFolders: Int,
-    val mergeSources: List<MergeSource>
+    val mergeSources: List<MergeSource>,
+    val emptyModFolders: List<File>,
+    val profileKey: String,
+    val profileName: String
 )
 
 @Composable
@@ -128,6 +131,10 @@ fun ToolsScreen(
     var latestDiagnostic by remember { mutableStateOf<DiagnosticReport?>(null) }
     var diagnosticOpen by remember { mutableStateOf(false) }
     var mergeSources by remember { mutableStateOf<List<MergeSource>>(emptyList()) }
+    var emptyModFolders by remember { mutableStateOf<List<File>>(emptyList()) }
+    var profileKey by remember { mutableStateOf("") }
+    var profileName by remember { mutableStateOf("") }
+    var mergeTargetModPath by remember { mutableStateOf<String?>(null) }
     var selectedMergePaths by remember { mutableStateOf<Set<String>>(emptySet()) }
     var mergePreview by remember { mutableStateOf<MergePlan?>(null) }
     var mergeResult by remember { mutableStateOf<MergeResult?>(null) }
@@ -142,6 +149,11 @@ fun ToolsScreen(
     fun selectedMergeSourceFiles(): List<File> =
         mergeSources.filter { selectedMergePaths.contains(it.root.absolutePath) }.map { it.root }
 
+    fun currentMergeTargetDir(): File? {
+        val selectedMod = mergeTargetModPath?.let(::File)?.takeIf { it.isDirectory }
+        return selectedMod ?: gameRoot?.let { File(it, "Data") }
+    }
+
     fun currentDependencyInput(): DependencyInput = DependencyInput(
         gameRoot = gameRoot,
         dataDir = gameRoot?.let { File(it, "Data") },
@@ -151,7 +163,8 @@ fun ToolsScreen(
         selectedToolName = selectedTool?.kind?.label,
         animationModCount = animationMods.size,
         outputSources = selectedMergeSourceFiles(),
-        storageGranted = storageGranted
+        storageGranted = storageGranted,
+        mergeTargetDir = currentMergeTargetDir()
     )
 
     fun refreshChecks() {
@@ -205,14 +218,32 @@ fun ToolsScreen(
 
     fun detect() {
         if (detecting) return
+        val selectedTarget = mergeTargetModPath
+        if (selectedTarget != null && !File(selectedTarget).isDirectory) {
+            mergeTargetModPath = null
+            AppSettings.setMergeTargetMod(context, profileKey.ifBlank { "default" }, null)
+        }
         detecting = true
         scope.launch {
             try {
+                val targetPath = mergeTargetModPath
                 val found = withContext(Dispatchers.IO) {
                     val root = ModRoots.gameRoot(context)
+                    val published = ModRoots.publishedGame()
+                    val publishedProfileKey = published?.profileId
+                        ?.takeIf { it.isNotBlank() }
+                        ?: published?.gameId?.takeIf { it.isNotBlank() }
+                        ?: "default"
+                    val publishedProfileName = published?.profileName
+                        ?.takeIf { it.isNotBlank() }
+                        ?: published?.profileId.orEmpty()
                     val mods = ModRoots.mods(context)
                     val scan = ToolLocator.scanAll(mods, root)
                     val data = root?.let { File(it, "Data") }
+                    val mergeTarget = targetPath
+                        ?.let(::File)
+                        ?.takeIf { it.isDirectory }
+                        ?: data
                     val candidates = scan.animationMods.map { it.dir } +
                         ModRoots.overwriteFolders(context)
                     Detection(
@@ -220,13 +251,26 @@ fun ToolsScreen(
                         tools = scan.tools,
                         animationMods = scan.animationMods,
                         modFolders = mods.size,
-                        mergeSources = OutputMerger.findSources(candidates, data)
+                        mergeSources = OutputMerger.findSources(candidates, mergeTarget),
+                        emptyModFolders = ModRoots.emptyModFolders(mods),
+                        profileKey = publishedProfileKey,
+                        profileName = publishedProfileName
                     )
                 }
                 gameRoot = found.gameRoot
                 tools = found.tools
                 animationMods = found.animationMods
                 mergeSources = found.mergeSources
+                emptyModFolders = found.emptyModFolders
+                val previousProfileKey = profileKey
+                profileKey = found.profileKey
+                profileName = found.profileName
+                if (previousProfileKey != found.profileKey) {
+                    mergeTargetModPath = AppSettings
+                        .mergeTargetMod(context, found.profileKey)
+                        ?.absolutePath
+                    mergePreview = null
+                }
                 selectedMergePaths = found.mergeSources.map { it.root.absolutePath }.toSet()
                 val previous = selectedTool?.exe?.absolutePath
                 selectedTool = found.tools.firstOrNull { it.exe.absolutePath == previous }
@@ -263,6 +307,9 @@ fun ToolsScreen(
                     say("Animation output folders: " + found.mergeSources.joinToString { it.root.absolutePath })
                 }
                 found.gameRoot?.let { say("Game folder: ${it.absolutePath}") }
+                if (found.profileName.isNotBlank() || found.profileKey.isNotBlank()) {
+                    say("MOD Loader 2 profile: ${found.profileName.ifBlank { found.profileKey }}")
+                }
                 refreshChecks()
             } catch (t: Throwable) {
                 captureFailure(
@@ -486,18 +533,19 @@ fun ToolsScreen(
     fun previewMerge() {
         val checkResult = DependencyChecker.evaluate(currentDependencyInput(), DependencyPurpose.MERGE)
         mergeChecks = checkResult.checks
-        val dataDir = gameRoot?.let { File(it, "Data") }
+        val targetDir = currentMergeTargetDir()
         val sources = selectedMergeSourceFiles()
-        val paths = listOfNotNull(dataDir?.absolutePath) + sources.map { it.absolutePath }
-        if (!checkResult.canProceed || dataDir == null) {
+        val paths = listOfNotNull(targetDir?.absolutePath) + sources.map { it.absolutePath }
+        if (!checkResult.canProceed || targetDir == null) {
             scope.launch { captureBlocked(checkResult.checks, paths) }
             return
         }
         scope.launch {
             val plan = withContext(Dispatchers.IO) {
-                OutputMerger.plan(sources, dataDir)
+                OutputMerger.plan(sources, targetDir)
             }
             mergePreview = plan
+            say("Merge target: ${targetDir.absolutePath}")
             plan.warnings.forEach { say("Merge warning: $it") }
             if (plan.entries.isEmpty()) {
                 say("Merge preview: no animation output files to merge")
@@ -551,7 +599,7 @@ fun ToolsScreen(
                             result.backupDir.absolutePath,
                             result.reportFile.absolutePath
                         ),
-                        listOf("Check free storage space and write access to the game Data folder")
+                        listOf("Check free storage space and write access to the target folder")
                     )
                 } else {
                     say("Merge report: ${result.reportFile.absolutePath}")
@@ -761,6 +809,9 @@ fun ToolsScreen(
             SuiteSectionHeader(title = stringResource(R.string.xt_game_selection))
             SuiteDetailRow(stringResource(R.string.xt_row_game), GAME_NAME)
             SuiteDetailRow(stringResource(R.string.xt_row_source), gameSource)
+            if (profileName.isNotBlank()) {
+                SuiteDetailRow(stringResource(R.string.xt_row_profile), profileName)
+            }
         }
 
         SuiteCard {
@@ -890,15 +941,65 @@ fun ToolsScreen(
         }
 
         val mergeBlockers = mergeChecks.filter { it.status == DependencyStatus.BLOCK }
+        val selectedTargetDir = currentMergeTargetDir()
+        val dataTarget = gameRoot?.let { File(it, "Data") }
+        val mergeTargetOptions = buildList {
+            add(stringResource(R.string.xt_merge_target_data) to dataTarget)
+            val seen = HashSet<String>()
+            dataTarget?.absolutePath?.let { seen.add(it) }
+            val mods = emptyModFolders.toMutableList()
+            mergeTargetModPath
+                ?.let(::File)
+                ?.takeIf { it.isDirectory && seen.add(it.absolutePath) }
+                ?.let { mods.add(0, it) }
+            mods.forEach { dir ->
+                if (seen.add(dir.absolutePath)) {
+                    add(stringResource(R.string.xt_merge_target_mod, dir.name) to dir)
+                }
+            }
+        }
+        val selectedTargetIndex = mergeTargetOptions
+            .indexOfFirst { it.second?.absolutePath == selectedTargetDir?.absolutePath }
+            .coerceAtLeast(0)
         SuiteCard {
             SuiteSectionHeader(
                 title = stringResource(R.string.xt_merge_title),
                 subtitle = stringResource(R.string.xt_merge_subtitle)
             )
-            SuiteDetailRow(
-                stringResource(R.string.xt_merge_target),
-                gameRoot?.let { File(it, "Data").absolutePath } ?: stringResource(R.string.xt_not_found)
+            SuiteDropdown(
+                title = stringResource(R.string.xt_merge_target),
+                options = mergeTargetOptions.map { it.first },
+                selectedIndex = selectedTargetIndex,
+                onSelect = { index ->
+                    val chosen = mergeTargetOptions.getOrNull(index)?.second
+                    val isMod = index > 0 && chosen != null
+                    mergeTargetModPath = if (isMod) chosen?.absolutePath else null
+                    AppSettings.setMergeTargetMod(
+                        context,
+                        profileKey.ifBlank { "default" },
+                        if (isMod) chosen else null
+                    )
+                    mergePreview = null
+                    refreshChecks()
+                },
+                enabled = !busy
             )
+            selectedTargetDir?.let { target ->
+                SuiteDetailRow(
+                    stringResource(R.string.xt_merge_target_path),
+                    target.absolutePath
+                )
+            } ?: SuiteDetailRow(
+                stringResource(R.string.xt_merge_target_path),
+                stringResource(R.string.xt_not_found)
+            )
+            if (emptyModFolders.isEmpty() && mergeTargetModPath == null) {
+                Text(
+                    text = stringResource(R.string.xt_merge_empty_mod_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             if (mergeSources.isEmpty()) {
                 Text(
                     text = stringResource(R.string.xt_merge_no_sources),

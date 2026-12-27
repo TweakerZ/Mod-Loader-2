@@ -18,6 +18,9 @@ data class CurrentGameIntentData(
     val manifestPath: String,
     val sharedFolderPath: String,
     val updatedAtMillis: Long,
+    val profileId: String = "",
+    val profileName: String = "",
+    val modsFolderPath: String = "",
     val loaderPackage: String = CurrentGameManifest.LOADER_PACKAGE
 ) {
     fun toExtras(): Map<String, String> = mapOf(
@@ -30,6 +33,9 @@ data class CurrentGameIntentData(
         CurrentGameIntent.EXTRA_MANIFEST_PATH to manifestPath,
         CurrentGameIntent.EXTRA_SHARED_FOLDER_PATH to sharedFolderPath,
         CurrentGameIntent.EXTRA_UPDATED_AT_MILLIS to updatedAtMillis.toString(),
+        CurrentGameIntent.EXTRA_PROFILE_ID to profileId,
+        CurrentGameIntent.EXTRA_PROFILE_NAME to profileName,
+        CurrentGameIntent.EXTRA_MODS_FOLDER_PATH to modsFolderPath,
         CurrentGameIntent.EXTRA_LOADER_PACKAGE to loaderPackage
     )
 
@@ -46,6 +52,9 @@ data class CurrentGameIntentData(
                 manifestPath = CurrentGameManifest.sharedFile(sharedStorageRoot).absolutePath,
                 sharedFolderPath = sharedFolder.absolutePath,
                 updatedAtMillis = manifest.updatedAtMillis,
+                profileId = manifest.profileId,
+                profileName = manifest.profileName,
+                modsFolderPath = manifest.modsFolderPath,
                 loaderPackage = CurrentGameManifest.LOADER_PACKAGE
             )
         }
@@ -73,6 +82,9 @@ object CurrentGameIntent {
     const val EXTRA_MANIFEST_PATH = "manifestPath"
     const val EXTRA_SHARED_FOLDER_PATH = "sharedFolderPath"
     const val EXTRA_UPDATED_AT_MILLIS = "updatedAtMillis"
+    const val EXTRA_PROFILE_ID = "profileId"
+    const val EXTRA_PROFILE_NAME = "profileName"
+    const val EXTRA_MODS_FOLDER_PATH = "modsFolderPath"
     const val EXTRA_LOADER_PACKAGE = "loaderPackage"
 
     fun toIntent(data: CurrentGameIntentData): Intent =

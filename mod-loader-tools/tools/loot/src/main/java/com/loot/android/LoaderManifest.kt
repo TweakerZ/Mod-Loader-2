@@ -19,7 +19,10 @@ data class LoaderGame(
     val dataPath: String,
     val portPath: String,
     val pluginsFolder: String,
-    val updatedAtMillis: Long
+    val updatedAtMillis: Long,
+    val profileId: String = "",
+    val profileName: String = "",
+    val modsFolderPath: String = ""
 ) {
     val root: File get() = File(gameRoot)
 
@@ -73,7 +76,10 @@ object LoaderManifest {
             dataPath = json.optString("dataPath").trim(),
             portPath = json.optString("portPath").trim(),
             pluginsFolder = json.optString("pluginsFolderPath").trim(),
-            updatedAtMillis = json.optLong("updatedAtMillis", 0L)
+            updatedAtMillis = json.optLong("updatedAtMillis", 0L),
+            profileId = json.optString("profileId").trim(),
+            profileName = json.optString("profileName").trim(),
+            modsFolderPath = json.optString("modsFolderPath").trim()
         )
     }
 
@@ -86,7 +92,10 @@ object LoaderManifest {
         portPath: String?,
         pluginsFolder: String?,
         updatedAtMillis: String?,
-        loaderPackage: String?
+        loaderPackage: String?,
+        profileId: String? = null,
+        profileName: String? = null,
+        modsFolderPath: String? = null
     ): LoaderGame? {
         if (loaderPackage != LOADER_PACKAGE) return null
 
@@ -102,7 +111,10 @@ object LoaderManifest {
             dataPath = dataPath?.trim().orEmpty(),
             portPath = portPath?.trim().orEmpty(),
             pluginsFolder = pluginsFolder?.trim().orEmpty(),
-            updatedAtMillis = updatedAtMillis?.toLongOrNull() ?: 0L
+            updatedAtMillis = updatedAtMillis?.toLongOrNull() ?: 0L,
+            profileId = profileId?.trim().orEmpty(),
+            profileName = profileName?.trim().orEmpty(),
+            modsFolderPath = modsFolderPath?.trim().orEmpty()
         )
     }
 }

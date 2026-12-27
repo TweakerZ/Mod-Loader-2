@@ -18,7 +18,10 @@ data class CurrentGameManifest(
     val dataPath: String,
     val portPath: String,
     val pluginsFolderPath: String,
-    val updatedAtMillis: Long
+    val updatedAtMillis: Long,
+    val profileId: String = "",
+    val profileName: String = "",
+    val modsFolderPath: String = ""
 ) {
     fun toJson(): String = JSONObject().apply {
         put("schemaVersion", SCHEMA_VERSION)
@@ -29,11 +32,15 @@ data class CurrentGameManifest(
         put("dataPath", dataPath)
         put("portPath", portPath)
         put("pluginsFolderPath", pluginsFolderPath)
+        put("profileId", profileId)
+        put("profileName", profileName)
+        put("modsFolderPath", modsFolderPath)
         put("loaderPackage", LOADER_PACKAGE)
     }.toString(2)
 
     /** Cheap identity used to skip rewriting an unchanged manifest. */
-    fun signature(): String = "$gameId|$gameRootPath|$dataPath"
+    fun signature(): String =
+        "$gameId|$gameRootPath|$dataPath|$profileId|$profileName|$modsFolderPath"
 
     companion object {
         const val SCHEMA_VERSION = 1

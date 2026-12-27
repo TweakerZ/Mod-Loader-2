@@ -27,6 +27,7 @@
     <string name="label_game">Game</string>
     <string name="label_game_selection">Game selection</string>
     <string name="label_source">Source</string>
+    <string name="label_profile">Profile</string>
     <string name="label_game_folder">Game folder</string>
     <string name="game_source_loader">Set by MOD Loader 2</string>
     <string name="game_source_manual">Selected folder</string>

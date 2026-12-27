@@ -10,6 +10,7 @@ import com.modloader.engine.index.ModFileIndexRepository
 import com.modloader.engine.index.ModFileIndexService
 import com.modloader.engine.install.InstallerSelection
 import com.modloader.engine.install.ModDisplayNameNormalizer
+import com.modloader.engine.install.requireValidModName
 import com.modloader.engine.install.ModInstaller
 import com.modloader.engine.install.PreparedArchiveInstall
 import com.modloader.engine.install.PreparedArchiveInstaller
@@ -441,6 +442,8 @@ internal class ModLibraryService(
         enabled: Boolean = true,
         baseName: String = "Empty Mod"
     ): Mod {
+        val requestedName = baseName.trim()
+        requireValidModName(requestedName)
         if (!modsDir.exists() && !modsDir.mkdirs()) {
             throw IOException("Could not create the mods folder: ${modsDir.absolutePath}")
         }
@@ -449,11 +452,12 @@ internal class ModLibraryService(
         loadMods().forEach { taken.add(it.id.lowercase()) }
 
         var index = 1
-        var candidate = baseName
+        var candidate = requestedName
         while (candidate.lowercase() in taken || File(modsDir, candidate).exists()) {
             index++
-            candidate = "$baseName $index"
+            candidate = "$requestedName $index"
         }
+        requireValidModName(candidate)
         val modDir = File(modsDir, candidate)
         if (!modDir.mkdirs()) {
             throw IOException("Could not create empty mod folder: ${modDir.absolutePath}")

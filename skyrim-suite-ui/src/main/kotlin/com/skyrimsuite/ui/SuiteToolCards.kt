@@ -3,6 +3,7 @@ package com.skyrimsuite.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * Shared building blocks for the tool screens so every tool presents the same
@@ -59,12 +60,19 @@ fun SuiteGameDetailsCard(
 @Composable
 fun SuiteReadyCard(
     status: String,
-    hint: String
+    hint: String,
+    statusMaxLines: Int = Int.MAX_VALUE
 ) {
     SuiteCard {
         Text(
             text = status,
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = statusMaxLines,
+            overflow = if (statusMaxLines == Int.MAX_VALUE) {
+                TextOverflow.Clip
+            } else {
+                TextOverflow.Ellipsis
+            }
         )
         Text(
             text = hint,

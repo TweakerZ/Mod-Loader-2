@@ -270,6 +270,12 @@ internal class SessionViewModel @JvmOverloads constructor(
         if (root.isBlank()) return
         val sharedRoot = runCatching { android.os.Environment.getExternalStorageDirectory() }
             .getOrNull() ?: return
+        val profileId = activeProfileId.orEmpty()
+        val profileName = activeProfileName
+        val modsFolderPath = File(
+            internalBaseDir(),
+            "profiles/${profileStoragePaths.getActiveProfileStorageKey()}/mods"
+        ).absolutePath
         val manifest = CurrentGameManifest(
             gameId = selectedGameId,
             gameDisplayName = GameCatalog.displayName(selectedGameId),
@@ -280,7 +286,10 @@ internal class SessionViewModel @JvmOverloads constructor(
                 File(root, "port"),
                 selectedGameId
             ).absolutePath,
-            updatedAtMillis = System.currentTimeMillis()
+            updatedAtMillis = System.currentTimeMillis(),
+            profileId = profileId,
+            profileName = profileName,
+            modsFolderPath = modsFolderPath
         )
         val signature = manifest.signature()
         if (signature == lastPublishedManifestSignature) return
@@ -1196,6 +1205,7 @@ internal class SessionViewModel @JvmOverloads constructor(
                         ProfileConfigUiMapper.fromProfile(profile)
                     )
                     archiveBrowserWorkflow.onProfileChanged()
+                    publishCurrentGame()
                 }
             },
             applyCreatedProfileUiState = { profiles, profile ->
@@ -1218,6 +1228,7 @@ internal class SessionViewModel @JvmOverloads constructor(
                     newProfileRootPathText = ""
                     showProfileDialog = false
                     archiveBrowserWorkflow.onProfileChanged()
+                    publishCurrentGame()
                 }
             },
             applySwitchedProfileUiState = { profile ->
@@ -1234,12 +1245,14 @@ internal class SessionViewModel @JvmOverloads constructor(
                     visibleModContentIndexes = emptyMap()
                     visibleModFlags = emptyMap()
                     archiveBrowserWorkflow.onProfileChanged()
+                    publishCurrentGame()
                 }
             },
             applySavedProfileUiState = { profiles, updatedProfile ->
                 runOnUiThread {
                     profileOptions = profiles
                     activeProfileName = ProfileConfigUiMapper.displayName(updatedProfile)
+                    publishCurrentGame()
                 }
             },
             applyDeletedProfileUiStateAsync = { profiles, newActiveProfile ->
@@ -1263,6 +1276,7 @@ internal class SessionViewModel @JvmOverloads constructor(
                         pendingEspHasChanges = false
                     }
                     archiveBrowserWorkflow.onProfileChanged()
+                    publishCurrentGame()
                 }
             },
             applyDeletedProfileUiStateBlocking = { profiles, newActiveProfile ->
@@ -1285,6 +1299,7 @@ internal class SessionViewModel @JvmOverloads constructor(
                     }
 
                     archiveBrowserWorkflow.onProfileChanged()
+                    publishCurrentGame()
                     visibleMods = emptyList()
                     visiblePlugins = emptyList()
                     pendingEspPlugins = emptyList()
@@ -1424,9 +1439,9 @@ internal class SessionViewModel @JvmOverloads constructor(
                     modManagementWorkflow.applyModOrder(orderedModIds)
                 }
             },
-            onAddEmptyMod = {
+            onAddEmptyMod = { name ->
                 runTrackedOperation("Adding empty mod…", "Empty mod added.") {
-                    modManagementWorkflow.addEmptyMod()
+                    modManagementWorkflow.addEmptyMod(name)
                 }
             }
         )

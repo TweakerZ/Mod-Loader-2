@@ -13,12 +13,12 @@ internal class ModActionWorkflowController(
     private val onRequestDeleteMod: (Mod) -> Unit,
     private val onViewModFiles: (String) -> Unit,
     private val onApplyModOrder: (List<String>) -> Unit,
-    private val onAddEmptyMod: () -> Unit = {}
+    private val onAddEmptyMod: (String) -> Unit = {}
 ) {
 
-    fun addEmptyMod() {
+    fun addEmptyMod(name: String) {
         runInBackground {
-            onAddEmptyMod()
+            onAddEmptyMod(name)
         }
     }
 

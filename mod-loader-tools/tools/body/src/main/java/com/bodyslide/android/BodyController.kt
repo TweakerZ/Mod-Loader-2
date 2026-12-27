@@ -74,6 +74,10 @@ class BodyController(
     internal var gameSource by mutableStateOf<GameSource?>(null)
     /** The game the user (or MOD Loader 2) selected; drives project detection. */
     internal var selectedGameId by mutableStateOf(BodyGameCatalog.default.id)
+    /** Active MOD Loader 2 profile, when a manifest has been read. */
+    internal var profileName by mutableStateOf<String?>(null)
+    private var activeProfileId: String? = null
+    private var profileModsFolder: File? = null
     /** True once the user picked a game in this session, so ML2 cannot override it. */
     internal var gameChosenByUser = false
 
@@ -265,7 +269,10 @@ class BodyController(
                 maybeScanProject()
             }
             PickTarget.OUTPUT -> {
-                prefs.edit().putString(PREF_OUTPUT_PATH, file.absolutePath).apply()
+                prefs.edit()
+                    .putString(outputKey(selectedGameId), file.absolutePath)
+                    .remove(PREF_OUTPUT_PATH)
+                    .apply()
                 log("${labelFor(target)}: ${file.absolutePath}")
                 updatePathViews()
                 clearSetup()
@@ -312,11 +319,30 @@ class BodyController(
         selectedGameId = BodyGameCatalog.availableOr(prefs.getString(PREF_GAME_ID, null)).id
     }
 
+    private fun outputKey(gameId: String): String {
+        val profile = activeProfileId?.takeIf { it.isNotBlank() }
+        return if (profile != null) {
+            "${PREF_OUTPUT_PATH}_profile_$profile"
+        } else {
+            "${PREF_OUTPUT_PATH}_game_$gameId"
+        }
+    }
+
+    private fun readOutputPath(gameId: String): String? {
+        val key = outputKey(gameId)
+        prefs.getString(key, null)?.let { return it }
+        val legacy = prefs.getString(PREF_OUTPUT_PATH, null) ?: return null
+        if (activeProfileId != null) {
+            prefs.edit().putString(key, legacy).remove(PREF_OUTPUT_PATH).apply()
+        }
+        return legacy
+    }
+
     private fun updatePathViews() {
         val id = selectedGameId
         projectPath = prefs.getString(projectKey(id), null)
         gameDataPath = prefs.getString(gameDataKey(id), null)
-        outputPath = prefs.getString(PREF_OUTPUT_PATH, null)
+        outputPath = readOutputPath(id)
         projectAuto = prefs.getBoolean(projectAutoKey(id), false)
         // Until the MOD Loader 2 manifest is read, a saved folder is a manual pick.
         if (gameDataPath != null && gameName == null) {
@@ -347,6 +373,9 @@ class BodyController(
 
         gameChosenByUser = true
         selectedGameId = game.id
+        activeProfileId = null
+        profileName = null
+        profileModsFolder = null
         prefs.edit().putString(PREF_GAME_ID, game.id).apply()
         log("${context.getString(R.string.label_game)}: ${game.displayName}")
 
@@ -398,16 +427,30 @@ class BodyController(
             log(context.getString(R.string.game_loader_different, game.displayName))
             return false
         }
+        val previousProfileId = activeProfileId
+        activeProfileId = game.profileId.takeIf { it.isNotBlank() }
+        profileName = game.profileName.takeIf { it.isNotBlank() }
+            ?: activeProfileId
+        profileModsFolder = game.modsFolderPath.takeIf { it.isNotBlank() }
+            ?.let(::File)
+            ?.takeIf { it.isDirectory }
+        val profileChanged = previousProfileId != activeProfileId
         if (selectedGameId != supported.id) {
             selectedGameId = supported.id
             prefs.edit().putString(PREF_GAME_ID, supported.id).apply()
+        }
+        if (profileChanged) {
+            updatePathViews()
+            log("MOD Loader 2 profile: ${profileName ?: "default"}")
+            profileModsFolder?.let { log("MOD Loader 2 mods folder: ${it.absolutePath}") }
         }
         val data = dataDirFor(game) ?: run {
             log("MOD Loader 2 game folder has no Data: ${game.gameRoot}")
             return false
         }
 
-        val unchanged = gameDataPath == data.absolutePath &&
+        val unchanged = !profileChanged &&
+            gameDataPath == data.absolutePath &&
             projectPath != null &&
             gameSource == GameSource.LOADER
         if (unchanged) return false

@@ -54,6 +54,7 @@ import com.modloader.engine.model.Mod
 import com.modloader.ui.theme.Ml2Buttons
 import com.modloader.ui.theme.Ml2Colors
 import com.modloader.ui.theme.Ml2Defaults
+import com.skyrimsuite.ui.SuiteTextInputDialog
 
 private enum class ModListFilter {
     ALL,
@@ -122,7 +123,7 @@ fun ModsCard(
     onUpdateMod: (Mod) -> Unit = {},
     onOpenOverwriteFolder: () -> Unit,
     onSetModsEnabled: (List<String>, Boolean) -> Unit = { _, _ -> },
-    onAddEmptyMod: () -> Unit = {},
+    onAddEmptyMod: (String) -> Unit = {},
     foreignGames: Map<String, String> = emptyMap(),
     enabled: Boolean = true
 ) {
@@ -131,6 +132,7 @@ fun ModsCard(
     var visibleLimit by rememberSaveable { mutableStateOf(MOD_RENDER_PAGE) }
     var batchMode by rememberSaveable { mutableStateOf(false) }
     var selectedModIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showAddEmptyModDialog by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(query, filter) {
         visibleLimit = MOD_RENDER_PAGE
@@ -338,11 +340,26 @@ fun ModsCard(
 
             Ml2Buttons.Secondary(
                 text = stringResource(R.string.btn_add_empty_mod),
-                onClick = onAddEmptyMod,
+                onClick = { showAddEmptyModDialog = true },
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth()
             )
         }
+    }
+
+    if (showAddEmptyModDialog) {
+        SuiteTextInputDialog(
+            title = stringResource(R.string.btn_add_empty_mod),
+            body = stringResource(R.string.add_empty_mod_body),
+            initialValue = stringResource(R.string.empty_mod_default_name),
+            confirmLabel = stringResource(R.string.btn_add),
+            onConfirm = { name ->
+                showAddEmptyModDialog = false
+                onAddEmptyMod(name)
+            },
+            onDismiss = { showAddEmptyModDialog = false },
+            dismissLabel = stringResource(R.string.btn_cancel)
+        )
     }
 }
 

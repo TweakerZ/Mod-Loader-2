@@ -140,6 +140,7 @@ fun BodySlideScreen(
     outputPath: String?,
     gameName: String?,
     gameSource: GameSource?,
+    profileName: String? = null,
     gameLabels: List<String>,
     selectedGameIndex: Int,
     selectedGameName: String,
@@ -273,7 +274,10 @@ fun BodySlideScreen(
             title = stringResource(R.string.label_game_selection),
             rows = listOfNotNull(
                 SuiteDetailEntry(stringResource(R.string.label_game), selectedGameName),
-                sourceText?.let { SuiteDetailEntry(stringResource(R.string.label_source), it) }
+                sourceText?.let { SuiteDetailEntry(stringResource(R.string.label_source), it) },
+                profileName?.takeIf { it.isNotBlank() }?.let {
+                    SuiteDetailEntry(stringResource(R.string.label_profile), it)
+                }
             )
         )
 
@@ -282,7 +286,8 @@ fun BodySlideScreen(
             hint = stringResource(
                 if (projectPath == null || outputPath == null) R.string.summary_empty
                 else R.string.hint_ready
-            )
+            ),
+            statusMaxLines = 1
         )
 
         SuiteCard {

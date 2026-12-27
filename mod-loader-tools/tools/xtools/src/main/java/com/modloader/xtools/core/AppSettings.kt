@@ -17,6 +17,7 @@ object AppSettings {
     private const val GAME_ROOT = "gameRoot"
     private const val MOD_LOADER_ROOT = "modLoaderRoot"
     private const val CLEAR_ENGINE = "clearEngineAfterRun"
+    private const val MERGE_TARGET_MOD = "mergeTargetMod"
 
     /**
      * Whether the unpacked engine is removed when a run ends. Off by default:
@@ -39,6 +40,20 @@ object AppSettings {
     fun modLoaderRoot(context: Context): File? = stored(context, MOD_LOADER_ROOT)
 
     fun setModLoaderRoot(context: Context, dir: File?) = store(context, MOD_LOADER_ROOT, dir)
+
+    fun mergeTargetMod(context: Context, profileKey: String): File? {
+        val key = mergeTargetKey(profileKey)
+        stored(context, key)?.let { return it }
+        return stored(context, MERGE_TARGET_MOD)
+    }
+
+    fun setMergeTargetMod(context: Context, profileKey: String, dir: File?) {
+        store(context, mergeTargetKey(profileKey), dir)
+        prefs(context).edit().remove(MERGE_TARGET_MOD).apply()
+    }
+
+    private fun mergeTargetKey(profileKey: String): String =
+        "$MERGE_TARGET_MOD:${profileKey.trim().ifBlank { "default" }}"
 
     private fun stored(context: Context, key: String): File? {
         val value = prefs(context).getString(key, null) ?: return null

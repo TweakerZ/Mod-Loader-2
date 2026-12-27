@@ -19,8 +19,14 @@ object ModRoots {
     fun modLoader(context: Context): File =
         AppSettings.modLoaderRoot(context) ?: defaultModLoader
 
-    /** Every mod folder in every MOD Loader 2 profile. */
+    /**
+     * Mod folders for the active MOD Loader 2 profile when the manifest names
+     * its mods folder, otherwise every profile as a legacy fallback.
+     */
     fun mods(context: Context): List<File> {
+        activeModsFolder(context)?.let { active ->
+            return active.listFiles().orEmpty().filter { it.isDirectory }.toList()
+        }
         val profiles = File(modLoader(context), "profiles")
         if (!profiles.isDirectory) return emptyList()
         return profiles.listFiles().orEmpty()
@@ -28,6 +34,38 @@ object ModRoots {
             .flatMap { profile ->
                 File(profile, "mods").listFiles().orEmpty().filter { it.isDirectory }.toList()
             }
+    }
+
+    fun activeModsFolder(context: Context): File? =
+        publishedGame()
+            ?.modsFolderPath
+            ?.takeIf { it.isNotBlank() }
+            ?.let(::File)
+            ?.takeIf { it.isDirectory }
+
+    /** Mod folders that contain no visible files yet; safe to use as loose output. */
+    fun emptyModFolders(context: Context): List<File> =
+        emptyModFolders(mods(context))
+
+    fun emptyModFolders(candidates: List<File>): List<File> =
+        candidates
+            .filter(::isEmptyModFolder)
+            .sortedBy { it.name.lowercase() }
+
+    fun isEmptyModFolder(dir: File): Boolean {
+        if (!dir.isDirectory) return false
+        return isEmptyFolderTree(dir)
+    }
+
+    private fun isEmptyFolderTree(dir: File): Boolean {
+        val children = dir.listFiles() ?: return false
+        return children.all { child ->
+            when {
+                child.name.startsWith(".") -> true
+                child.isDirectory -> isEmptyFolderTree(child)
+                else -> false
+            }
+        }
     }
 
     /** Per-profile overwrite folders where some tools and managers stage output. */
@@ -43,7 +81,10 @@ object ModRoots {
         val gameId: String,
         val displayName: String,
         val gameRoot: File,
-        val dataPath: String
+        val dataPath: String,
+        val profileId: String = "",
+        val profileName: String = "",
+        val modsFolderPath: String = ""
     )
 
     /**
@@ -68,7 +109,10 @@ object ModRoots {
             gameId = gameId,
             displayName = json.optString("gameDisplayName").trim().ifBlank { gameId },
             gameRoot = root,
-            dataPath = json.optString("dataPath").trim()
+            dataPath = json.optString("dataPath").trim(),
+            profileId = json.optString("profileId").trim(),
+            profileName = json.optString("profileName").trim(),
+            modsFolderPath = json.optString("modsFolderPath").trim()
         )
     }
 

@@ -129,15 +129,15 @@ class ModManagementWorkflowTest {
         )
         val harness = WorkflowHarness(engine)
 
-        harness.workflow.addEmptyMod()
+        harness.workflow.addEmptyMod("Body Output")
 
         assertEquals(listOf(3), engine.createdMods.map { it.priority })
-        assertEquals(listOf("first", "second", "Empty Mod"), engine.savedMods.map { it.id })
+        assertEquals(listOf("first", "second", "Body Output"), engine.savedMods.map { it.id })
         assertEquals(listOf(1, 2, 3), engine.savedMods.map { it.priority })
         assertEquals(0, engine.syncCount)
         assertEquals(1, harness.refreshCount)
-        assertTrue(harness.logs.any { it.contains("Added empty mod: Empty Mod") })
-        assertEquals("Added empty mod: Empty Mod.", harness.statuses.single())
+        assertTrue(harness.logs.any { it.contains("Added empty mod: Body Output") })
+        assertEquals("Added empty mod: Body Output.", harness.statuses.single())
     }
 
     @Test
@@ -308,11 +308,11 @@ class ModManagementWorkflowTest {
 
         override fun getCurrentMods(): List<Mod> = currentMods
 
-        override fun createEmptyMod(priority: Int, enabled: Boolean): Mod {
+        override fun createEmptyMod(priority: Int, enabled: Boolean, baseName: String): Mod {
             val mod = Mod(
-                id = "Empty Mod",
-                name = "Empty Mod",
-                installPath = "/mods/Empty Mod",
+                id = baseName,
+                name = baseName,
+                installPath = "/mods/$baseName",
                 enabled = enabled,
                 priority = priority,
                 modType = ModType.LOOSE

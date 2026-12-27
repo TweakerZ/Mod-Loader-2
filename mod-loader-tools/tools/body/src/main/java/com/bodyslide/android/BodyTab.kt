@@ -70,6 +70,7 @@ fun BodyTab(
         outputPath = controller.outputPath,
         gameName = controller.gameName,
         gameSource = controller.gameSource,
+        profileName = controller.profileName,
         gameLabels = controller.gameLabels(),
         selectedGameIndex = controller.selectedGameIndex(),
         selectedGameName = controller.selectedGame.displayName,
