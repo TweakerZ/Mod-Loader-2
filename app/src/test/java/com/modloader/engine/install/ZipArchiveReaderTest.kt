@@ -7,6 +7,7 @@ import org.junit.Test
 import java.io.File
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
+import java.util.Base64
 import java.util.Random
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
@@ -221,6 +222,34 @@ class ZipArchiveReaderTest {
     }
 
     @Test
+    fun `extracts mixed stored deflated and LZMA zip entries`() {
+        withFixture("lzma") { fixture ->
+            fixture.archive.writeBytes(
+                Base64.getDecoder().decode(MIXED_LZMA_ZIP_BASE64)
+            )
+
+            readArchive(fixture)
+
+            assertEquals(
+                "stored content",
+                File(fixture.outputDir, "Data/stored.txt").readText()
+            )
+            assertEquals(
+                "deflated content ".repeat(20),
+                File(fixture.outputDir, "Data/deflated.txt").readText()
+            )
+            assertEquals(
+                "LZMA compressed content\n",
+                File(fixture.outputDir, "Data/LZMA.txt").readText()
+            )
+            assertEquals(
+                "unicode LZMA content",
+                File(fixture.outputDir, "Data/Caf\u00E9.txt").readText()
+            )
+        }
+    }
+
+    @Test
     fun `zip extraction obeys expanded byte limits`() {
         withFixture("byte-limit") { fixture ->
             createZip(fixture.archive) { zip ->
@@ -327,4 +356,11 @@ class ZipArchiveReaderTest {
         val archive: File,
         val outputDir: File
     )
+
+    private companion object {
+        val MIXED_LZMA_ZIP_BASE64 = listOf(
+            "UEsDBBQAAAAAAJo+m10AAAAAAAAAAAAAAAAFAAAARGF0YS9QSwMEFAAAAAAAmj6bXR1z7m0OAAAADgAAAA8AAABEYXRhL3N0b3JlZC50eHRzdG9yZWQgY29udGVudFBLAwQUAAAACACaPptdK8MdAhgAAABUAQAAEQAAAERhdGEvZGVmbGF0ZWQudHh0S0lNy0ksSU1RSM7PK0nNK1FIGRWgVAAAUEsDBD8AAgAOAJo+m11uFKCIKwAAABgAAAANAAAARGF0YS9MWk1BLnR4dAkEBQBdAACAAAAmFoW8RfDa55H2SdP/zGFyg6nzim0aBCakUTj//zdsAABQSwMEPwACCA4Amj6bXb9JOHgoAAAAFAAAAA4AAABEYXRhL0NhZsOpLnR4dAkEBQBdAACAAAA6m4lgxUMGSYjqgY9Ydi98UX2TEjdOm46R/+PZYABQSwECFAMUAAAAAACaPptdAAAAAAAAAAAAAAAABQAAAAAAAAAAABAA/UEAAAAARGF0YS9QSwECFAMUAAAAAACaPptdHXPubQ4AAAAOAAAADwAAAAAAAAAAAAAAgAEjAAAARGF0YS9zdG9yZWQudHh0UEsBAhQDFAAAAAgAmj6bXSvDHQIYAAAAVAEAABEAAAAAAAAAAAAAAIABXgAAAERhdGEvZGVmbGF0ZWQudHh0UEsBAj8DPwACAA4Amj6bXW4UoIgrAAAAGAAAAA0AAAAAAAAAAAAAAIABpQAAAERhdGEvTFpNQS50eHRQSwECPwM/AAIIDgCaPptdv0k4eCgAAAAUAAAADgAAAAAAAAAAAAAAgAH7AAAARGF0YS9DYWbDqS50eHRQSwUGAAAAAAUABQAmAQAATwEAAAAA"
+        ).joinToString("")
+    }
+
 }

@@ -35,12 +35,6 @@ fun DeploymentSettingsCard(
             path = selectedRootPathText
         )
 
-        Ml2Buttons.Secondary(
-            text = "Change game folder",
-            onClick = onPickTargetFolder,
-            modifier = Modifier.fillMaxWidth()
-        )
-
         // Data and port folders are detected from the game folder, so they are
         // display-only here; the Change button only makes sense on the root.
         SuitePathRow(
@@ -60,5 +54,11 @@ fun DeploymentSettingsCard(
                 color = MaterialTheme.colorScheme.error
             )
         }
+
+        Ml2Buttons.Secondary(
+            text = "Change game folder",
+            onClick = onPickTargetFolder,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
