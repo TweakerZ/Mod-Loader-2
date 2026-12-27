@@ -111,8 +111,6 @@ fun LootTab(
         canUndo = controller.canUndo,
         onUndo = { controller.undoLastSort() },
         onViewReport = { controller.showSortReport() },
-        canApplyToMl2 = controller.canApplyToMl2,
-        onApplyToMl2 = { controller.applyLatestToMl2() },
         metadataPlugins = controller.metadataPlugins,
         metadataPlugin = controller.metadataPlugin,
         metadataLoadAfter = controller.metadataLoadAfter,

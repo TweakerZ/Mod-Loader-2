@@ -118,8 +118,6 @@
     <string name="metadata_invalid_priority">Priority must be a whole number.</string>
 
     <!-- Direct apply to MOD Loader 2 -->
-    <string name="btn_apply_ml2">Apply sorted order to MOD Loader 2</string>
-    <string name="label_ml2_apply_hint">Writes the latest sorted order into MOD Loader 2\'s port folder.</string>
     <string name="status_applying_ml2">Applying sorted order to MOD Loader 2…</string>
     <string name="status_ml2_applied">Sorted order applied to MOD Loader 2.</string>
     <string name="status_ml2_apply_failed">Applying to MOD Loader 2 failed.</string>

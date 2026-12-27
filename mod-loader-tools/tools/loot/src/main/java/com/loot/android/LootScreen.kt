@@ -81,8 +81,6 @@ fun LootScreen(
     canUndo: Boolean = false,
     onUndo: () -> Unit = {},
     onViewReport: () -> Unit = {},
-    canApplyToMl2: Boolean = false,
-    onApplyToMl2: () -> Unit = {},
     metadataPlugins: List<String> = emptyList(),
     metadataPlugin: String? = null,
     metadataLoadAfter: String = "",
@@ -225,18 +223,6 @@ fun LootScreen(
                     onClick = onUndo,
                     enabled = canUndo && !busy
                 )
-                if (canApplyToMl2) {
-                    SuitePrimaryButton(
-                        text = stringResource(R.string.btn_apply_ml2),
-                        onClick = onApplyToMl2,
-                        enabled = !busy
-                    )
-                    Text(
-                        text = stringResource(R.string.label_ml2_apply_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             }
 
             SuiteCard {

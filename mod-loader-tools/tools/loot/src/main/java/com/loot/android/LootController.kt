@@ -41,7 +41,6 @@ class LootController(
     private var lastSortedOrder: LatestSortedOrder? = null
     private var metadataEditorGameId: String? = null
     private var undoAvailabilityToken = 0
-    private var ml2AvailabilityToken = 0
     private val rulesUserlistFile: File
         get() = File(context.filesDir, "loot-userlist-${selectedGameId}.yaml")
 
@@ -58,7 +57,6 @@ class LootController(
     internal var missingActive by mutableStateOf<List<String>>(emptyList())
     internal var sortWarnings by mutableStateOf<List<String>>(emptyList())
     internal var canUndo by mutableStateOf(false)
-    internal var canApplyToMl2 by mutableStateOf(false)
     internal var busy by mutableStateOf(false)
     internal var logText by mutableStateOf("")
     internal var logExpanded by mutableStateOf(false)
@@ -188,7 +186,6 @@ class LootController(
         refreshPrompts()
         refreshSummary()
         refreshUndoAvailability()
-        refreshMl2ApplyAvailability()
     }
 
     private fun applyStoredRoot(game: GamePlatform, root: File) {
@@ -280,7 +277,6 @@ class LootController(
         refreshPrompts()
         refreshSummary()
         refreshUndoAvailability()
-        refreshMl2ApplyAvailability()
     }
 
     /**
@@ -347,7 +343,6 @@ class LootController(
         setupPromptVisible = false
         refreshSummary()
         refreshUndoAvailability()
-        refreshMl2ApplyAvailability()
     }
 
     /**
@@ -685,14 +680,25 @@ class LootController(
             if (outcome.success) {
                 statusText = context.getString(R.string.status_sorted)
                 log(outcome.message)
-                toast(outcome.message)
+                val applied = autoApplyToMl2AfterSort(game, root)
+                if (applied == null) {
+                    toast(outcome.message)
+                } else if (applied.success) {
+                    statusText = context.getString(R.string.status_ml2_applied)
+                    log(applied.message)
+                    if (applied.report.isNotBlank()) log(applied.report.trimEnd())
+                    toast(applied.message)
+                } else {
+                    statusText = context.getString(R.string.status_ml2_apply_failed)
+                    log("Apply to MOD Loader 2 failed: ${applied.message}")
+                    toast(applied.message)
+                }
             } else {
                 statusText = context.getString(R.string.status_failed)
                 log("FAILED: ${outcome.message}")
                 toast(outcome.message)
             }
             refreshUndoAvailability()
-            refreshMl2ApplyAvailability()
             refreshSummary()
         }
     }
@@ -1310,26 +1316,11 @@ class LootController(
                 toast(context.getString(R.string.undo_failed, reason))
             }
             refreshUndoAvailability()
-            refreshMl2ApplyAvailability()
-            refreshSummary()
+                refreshSummary()
         }
     }
 
-    /* ---------- Apply latest sorted order to MOD Loader 2 ---------- */
-
-    private fun refreshMl2ApplyAvailability() {
-        val gameId = selectedGameId
-        val root = gameFolder?.let(::File)
-        val loader = loaderGame
-        val sorted = lastSortedOrder
-        val token = ++ml2AvailabilityToken
-        scope.launch {
-            val available = withContext(Dispatchers.IO) {
-                ml2TargetFor(gameId, root, loader, sorted) != null
-            }
-            if (token == ml2AvailabilityToken) canApplyToMl2 = available
-        }
-    }
+    /* ---------- Auto-apply sorted order to MOD Loader 2 ---------- */
 
     private fun ml2TargetFor(
         gameId: String,
@@ -1354,41 +1345,19 @@ class LootController(
         )
     }
 
-    internal fun applyLatestToMl2() {
-        if (busy) return
-        val game = selectedGame
-        val gameId = game.id
-        val root = gameFolder?.let(::File)
-        val loader = loaderGame
-        val sorted = lastSortedOrder
-        if (root == null || loader == null || sorted == null) {
-            toast(context.getString(R.string.ml2_apply_unavailable))
-            return
-        }
-
-        val unavailable = context.getString(R.string.ml2_apply_unavailable)
-        updateBusy(true)
+    private suspend fun autoApplyToMl2AfterSort(
+        game: GamePlatform,
+        root: File
+    ): Ml2ApplyResult? {
+        val sorted = lastSortedOrder ?: return null
+        val loader = loaderGame ?: return null
+        if (!sorted.gameId.equals(game.id, ignoreCase = true)) return null
+        if (!SortUndoFiles.samePath(root, File(sorted.rootPath))) return null
+        val target = ml2TargetFor(game.id, root, loader, sorted) ?: return null
         statusText = context.getString(R.string.status_applying_ml2)
         log("Applying sorted order to MOD Loader 2")
-
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                val target = ml2TargetFor(gameId, root, loader, sorted)
-                    ?: return@withContext Ml2ApplyResult(false, unavailable)
-                performMl2Apply(target, sorted, gameId)
-            }
-            updateBusy(false)
-            if (result.success) {
-                statusText = context.getString(R.string.status_ml2_applied)
-                log(result.message)
-                if (result.report.isNotBlank()) log(result.report.trimEnd())
-                toast(result.message)
-            } else {
-                statusText = context.getString(R.string.status_ml2_apply_failed)
-                log("Apply to MOD Loader 2 failed: ${result.message}")
-                toast(result.message)
-            }
-            refreshMl2ApplyAvailability()
+        return withContext(Dispatchers.IO) {
+            performMl2Apply(target, sorted, game.id)
         }
     }
 
