@@ -83,6 +83,7 @@
     <string name="batch_selection_count">%1$d selected of %2$d shown</string>
     <string name="mods_showing_count">Showing %1$d of %2$d mods</string>
     <string name="btn_show_more_mods">Show More Mods</string>
+    <string name="btn_add_empty_mod">Add Empty Mod</string>
     <string name="no_mods">No installed mods found.</string>
     <string name="mod_contents">Mod Contents</string>
 

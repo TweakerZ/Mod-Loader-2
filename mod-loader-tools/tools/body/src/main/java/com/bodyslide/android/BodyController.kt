@@ -15,17 +15,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.io.BufferedOutputStream
 import java.io.File
-import java.io.FileOutputStream
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 class BodyController(
     private val context: Context,
@@ -102,8 +98,6 @@ class BodyController(
     internal var selectedPreset by mutableStateOf(0)
     internal var presetHeader by mutableStateOf<String?>(null)
     internal var presetRows by mutableStateOf<List<PresetValueRow>>(emptyList())
-    internal var modName by mutableStateOf("")
-    internal var packageZip by mutableStateOf(true)
     internal var logText by mutableStateOf("")
     internal var logExpanded by mutableStateOf(false)
     internal var logDialogText by mutableStateOf<String?>(null)
@@ -131,8 +125,6 @@ class BodyController(
         groupOptions = listOf(context.getString(R.string.filter_all))
         outfitOptions = listOf(context.getString(R.string.no_items))
         presetOptions = listOf(context.getString(R.string.preset_none))
-        packageZip = prefs.getBoolean(PREF_PACKAGE_ZIP, true)
-        modName = prefs.getString(PREF_MOD_NAME, null).orEmpty()
 
         migratePrefs()
         restoreGameSelection()
@@ -364,13 +356,6 @@ class BodyController(
         clearSetup()
         maybeScanProject()
         refreshSummary()
-    }
-
-    private fun saveModPrefs() {
-        prefs.edit()
-            .putString(PREF_MOD_NAME, modName.trim())
-            .putBoolean(PREF_PACKAGE_ZIP, packageZip)
-            .apply()
     }
 
     private fun refreshStorageStatus() {
@@ -678,7 +663,6 @@ class BodyController(
             renderPresetValues()
             refreshSummary()
 
-            if (modName.isBlank()) modName = outfit.name
             log("Loaded set '${outfit.name}' (${defs.size} sliders) from ${outfit.file.name}")
             if (defs.isEmpty()) {
                 log("WARNING: no slider definitions could be read from ${outfit.file.name}; builds will use only set defaults.")
@@ -775,7 +759,6 @@ class BodyController(
         if (!batch && outfit == null) { toast("Select an outfit/slider set first"); return }
 
         if (busy) return
-        saveModPrefs()
 
         val targets = if (batch) filteredSets else listOfNotNull(outfit)
         if (targets.isEmpty()) { toast("Nothing to build"); return }
@@ -829,7 +812,6 @@ class BodyController(
     private fun startBuild(targets: List<SliderSetEntry>, choices: Map<String, String>) {
         val project = projectPath!!
         val output = outputPath!!
-        val zipWanted = packageZip
         val dataRoot = dataRootFor(project)
         val presetEntry = selectedPresetEntry()
 
@@ -847,7 +829,6 @@ class BodyController(
                     return@launch
                 }
 
-                val buildModName = modName.trim().ifBlank { resolved.first().name }
                 val preview = if (resolved.size <= 20) {
                     resolved.joinToString(", ") { it.name }
                 } else {
@@ -856,7 +837,6 @@ class BodyController(
 
                 log("Data root (ShapeData): $dataRoot")
                 log("Mod output: $output")
-                log("Mod name: $buildModName  |  Package as zip: $zipWanted")
                 log("Preset: ${presetEntry?.name ?: "(none — using set defaults)"}")
                 log("Building ${resolved.size} set(s): $preview")
 
@@ -870,8 +850,6 @@ class BodyController(
                         targets = resolved,
                         dataRoot = dataRoot,
                         outputDir = output,
-                        modName = buildModName,
-                        packageZip = zipWanted,
                         preset = preset,
                         presetName = presetEntry?.name,
                         onProgress = { done, total, name -> Handler(Looper.getMainLooper()).post { showProgress(done, total, name) } }
@@ -1278,8 +1256,6 @@ class BodyController(
         targets: List<SliderSetEntry>,
         dataRoot: String,
         outputDir: String,
-        modName: String,
-        packageZip: Boolean,
         preset: PresetValues?,
         presetName: String?,
         onProgress: (done: Int, total: Int, name: String) -> Unit
@@ -1305,15 +1281,8 @@ class BodyController(
         // Per-shape native logs are useful for one-off builds but turn a 400-set
         // batch into thousands of lines; only warnings survive at that size.
         val verbose = total <= 10
-
-        val finalZip = if (packageZip) File(outputDir, "${sanitizeFileName(modName)}.zip") else null
-        // Write to .part and rename at the end: a process kill mid-batch must
-        // not truncate a previously good mod zip.
-        val partZip = finalZip?.let { File(it.absolutePath + ".part") }
-        partZip?.parentFile?.mkdirs()
         val outRoot = File(outputDir)
-        val zos = partZip?.let { ZipOutputStream(BufferedOutputStream(FileOutputStream(it))) }
-        val writtenDirs = HashSet<String>()
+        outRoot.mkdirs()
 
         try {
             for ((index, entry) in targets.withIndex()) {
@@ -1353,16 +1322,9 @@ class BodyController(
                             val src = File(f.optString("stagingPath"))
                             if (!src.isFile || gamePath.isEmpty()) continue
 
-                            if (zos != null) {
-                                addZipDirs(zos, writtenDirs, gamePath)
-                                zos.putNextEntry(ZipEntry(gamePath))
-                                src.inputStream().use { it.copyTo(zos) }
-                                zos.closeEntry()
-                            } else {
-                                val dest = File(outRoot, gamePath)
-                                dest.parentFile?.mkdirs()
-                                src.copyTo(dest, overwrite = true)
-                            }
+                            val dest = File(outRoot, gamePath)
+                            dest.parentFile?.mkdirs()
+                            src.copyTo(dest, overwrite = true)
                             count++
                             fileCount++
                         }
@@ -1387,22 +1349,17 @@ class BodyController(
                     if (t is OutOfMemoryError) aborted = "out of memory"
                 } finally {
                     // Free this set's meshes right away; a 400+ set batch would
-                    // otherwise fill the cache partition before packaging starts.
+                    // otherwise fill the cache partition before output starts.
                     setStaging.deleteRecursively()
                 }
                 if (aborted != null) break
             }
-        } catch (t: Throwable) {
-            if (fileCount == 0) partZip?.delete()
-            throw t
         } finally {
             buildContext = ""
-            if (zos != null) runCatching { zos.close() }
             staging.deleteRecursively()
         }
 
         if (fileCount == 0) {
-            partZip?.delete()
             report.appendLine()
             report.appendLine("No meshes were produced. Check that ShapeData and the set's morph data exist.")
             if (aborted != null) report.appendLine("ABORTED: $aborted.")
@@ -1410,38 +1367,16 @@ class BodyController(
             return report.toString()
         }
 
-        if (partZip != null && finalZip != null) {
-            finalZip.delete()
-            if (!partZip.renameTo(finalZip)) {
-                report.appendLine("Could not move ${partZip.name} to ${finalZip.name}; the finished zip is at ${partZip.absolutePath}")
-            }
-        }
-
         report.appendLine()
-        if (finalZip != null) {
-            report.appendLine(context.getString(R.string.mod_zip_created, finalZip.absolutePath))
-            report.appendLine("($fileCount files from $builtSets set(s)${if (failedSets > 0) ", $failedSets failed" else ""})")
-        } else {
-            report.appendLine(context.getString(R.string.mod_files_written, fileCount, outRoot.absolutePath))
+        report.appendLine(context.getString(R.string.mod_files_written, fileCount, outRoot.absolutePath))
+        if (failedSets > 0) {
+            report.appendLine("($fileCount files from $builtSets set(s), $failedSets failed)")
         }
         if (aborted != null) {
             report.appendLine("ABORTED: $aborted after $builtSets set(s); the output contains every completed mesh.")
         }
         clearBuildProgress()
         return report.toString()
-    }
-
-    /** Adds missing parent directory entries before a file entry. */
-    private fun addZipDirs(zos: ZipOutputStream, written: MutableSet<String>, entryName: String) {
-        var idx = entryName.indexOf('/')
-        while (idx > 0) {
-            val dir = entryName.substring(0, idx + 1)
-            if (written.add(dir)) {
-                zos.putNextEntry(ZipEntry(dir))
-                zos.closeEntry()
-            }
-            idx = entryName.indexOf('/', idx + 1)
-        }
     }
 
     /**
@@ -1556,11 +1491,6 @@ class BodyController(
         return composeValues(defs, preset)
     }
 
-    private fun sanitizeFileName(name: String): String {
-        val cleaned = name.trim().replace(Regex("[\\\\/:*?\"<>|]"), "_")
-        return cleaned.ifBlank { "BodySlide Build" }
-    }
-
     // -----------------------------------------------------------------------
     // Progress / busy
     // -----------------------------------------------------------------------
@@ -1647,8 +1577,6 @@ class BodyController(
         private const val PREF_GAME_DATA_PATH = "game_data_path"
         private const val PREF_OUTPUT_PATH = "output_path"
         private const val PREF_PROJECT_AUTO = "project_auto"
-        private const val PREF_MOD_NAME = "mod_name"
-        private const val PREF_PACKAGE_ZIP = "package_zip"
         private const val OUTPUT_KEY_VIEW = 1
         private const val WINNER_VIEW = 2
     }
@@ -1676,8 +1604,6 @@ class BodyController(
         loadSelectedPreset()
     }
 
-    internal fun updateModName(name: String) { modName = name }
-    internal fun updatePackageZip(value: Boolean) { packageZip = value }
     internal fun toggleLog() { logExpanded = !logExpanded }
     internal fun dismissLogDialog() { logDialogText = null }
 

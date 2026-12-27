@@ -6,6 +6,7 @@ import com.modloader.engine.model.Mod
 
 internal interface ModManagementEngine {
     fun getCurrentMods(): List<Mod>
+    fun createEmptyMod(priority: Int, enabled: Boolean = true): Mod
     fun saveCurrentMods(mods: List<Mod>)
     fun uninstallModAndApplyDiff(modId: String): UninstallResult
     fun applyModPriorityOrder(orderedModIds: List<String>)
@@ -17,6 +18,9 @@ internal class ModManagementEngineAdapter(
     private val syncPlugins: () -> Unit
 ) : ModManagementEngine {
     override fun getCurrentMods(): List<Mod> = engine.getCurrentMods()
+
+    override fun createEmptyMod(priority: Int, enabled: Boolean): Mod =
+        engine.createEmptyMod(priority, enabled)
 
     override fun saveCurrentMods(mods: List<Mod>) {
         engine.saveCurrentMods(mods)
@@ -43,6 +47,25 @@ internal class ModManagementWorkflow(
     private val refreshDashboard: () -> Unit,
     private val showToast: (String) -> Unit = {}
 ) {
+    fun addEmptyMod() {
+        withEngine { engine ->
+            try {
+                val mods = engine.getCurrentMods().sortedBy { it.priority }
+                val mod = engine.createEmptyMod(priority = mods.size + 1, enabled = true)
+                engine.saveCurrentMods(normalizePriorities(mods + mod))
+                appendLog("Added empty mod: ${mod.name}")
+                appendLog("Empty mod folder: ${mod.installPath}")
+                updateLastOperationStatus("Added empty mod: ${mod.name}.")
+                showToast("Added empty mod: ${mod.name}.")
+                refreshDashboard()
+            } catch (e: Exception) {
+                appendError("Could not add empty mod: ${e.message}", e)
+                updateLastOperationStatus("Could not add empty mod: ${e.message}")
+                showToast("Could not add empty mod: ${e.message}")
+            }
+        }
+    }
+
     fun toggleModEnabled(modId: String) {
         withEngine { engine ->
             val mods = engine.getCurrentMods().sortedBy { it.priority }.toMutableList()

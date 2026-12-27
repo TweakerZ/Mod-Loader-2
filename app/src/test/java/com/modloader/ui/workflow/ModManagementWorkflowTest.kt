@@ -120,6 +120,27 @@ class ModManagementWorkflowTest {
     }
 
     @Test
+    fun addEmptyModAppendsItAtTheEndAndSavesState() {
+        val engine = FakeModManagementEngine(
+            listOf(
+                mod("first", priority = 1),
+                mod("second", priority = 2)
+            )
+        )
+        val harness = WorkflowHarness(engine)
+
+        harness.workflow.addEmptyMod()
+
+        assertEquals(listOf(3), engine.createdMods.map { it.priority })
+        assertEquals(listOf("first", "second", "Empty Mod"), engine.savedMods.map { it.id })
+        assertEquals(listOf(1, 2, 3), engine.savedMods.map { it.priority })
+        assertEquals(0, engine.syncCount)
+        assertEquals(1, harness.refreshCount)
+        assertTrue(harness.logs.any { it.contains("Added empty mod: Empty Mod") })
+        assertEquals("Added empty mod: Empty Mod.", harness.statuses.single())
+    }
+
+    @Test
     fun applyModOrderDelegatesThenSyncsAndRefreshes() {
         val engine = FakeModManagementEngine(emptyList())
         val harness = WorkflowHarness(engine)
@@ -281,10 +302,24 @@ class ModManagementWorkflowTest {
         var savedMods: List<Mod> = emptyList()
         var uninstallResult = UninstallResult(false, "", 0)
         val uninstallRequests = mutableListOf<String>()
+        val createdMods = mutableListOf<Mod>()
         var appliedOrder: List<String> = emptyList()
         var syncCount = 0
 
         override fun getCurrentMods(): List<Mod> = currentMods
+
+        override fun createEmptyMod(priority: Int, enabled: Boolean): Mod {
+            val mod = Mod(
+                id = "Empty Mod",
+                name = "Empty Mod",
+                installPath = "/mods/Empty Mod",
+                enabled = enabled,
+                priority = priority,
+                modType = ModType.LOOSE
+            )
+            createdMods += mod
+            return mod
+        }
 
         override fun saveCurrentMods(mods: List<Mod>) {
             savedMods = mods

@@ -78,6 +78,7 @@ internal class DashboardActionBindings(
             onDisableAllMods = modActionWorkflowController::disableAllMods,
             onEnableAllMods = modActionWorkflowController::enableAllMods,
             onSetModsEnabled = modActionWorkflowController::setModsEnabled,
+            onAddEmptyMod = modActionWorkflowController::addEmptyMod,
             onDeleteMod = modActionWorkflowController::requestDeleteMod,
             onUpdateMod = onUpdateMod,
             onTogglePlugin = pluginActionWorkflowController::togglePlugin,

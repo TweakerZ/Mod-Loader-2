@@ -153,6 +153,12 @@ class ModEngine(
         sourceType: String
     ): Mod = modLibraryService.registerExistingInstalledFolderWithRecord(modDir, priority, enabled, sourceType)
 
+    fun createEmptyMod(
+        priority: Int,
+        enabled: Boolean = true,
+        baseName: String = "Empty Mod"
+    ): Mod = modLibraryService.createEmptyMod(priority, enabled, baseName)
+
     fun loadInstalledModRecord(mod: Mod): InstalledModRecord? =
         modLibraryService.loadInstalledModRecord(mod)
     fun loadInstalledModRecords(mods: List<Mod>): Map<String, InstalledModRecord> =

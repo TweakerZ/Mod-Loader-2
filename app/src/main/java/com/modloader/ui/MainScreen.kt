@@ -186,6 +186,7 @@ data class DashboardActions(
     val onDisableAllMods: () -> Unit,
     val onEnableAllMods: () -> Unit,
     val onSetModsEnabled: (List<String>, Boolean) -> Unit = { _, _ -> },
+    val onAddEmptyMod: () -> Unit = {},
     val onDeleteMod: (Mod) -> Unit,
     val onUpdateMod: (Mod) -> Unit = {},
     val onTogglePlugin: (String) -> Unit,
@@ -410,6 +411,7 @@ private fun MainDashboardScreen(
                 onViewModFiles = actions.onViewModFiles,
                 onOpenOverwriteFolder = actions.onOpenOverwriteFolder,
                 onSetModsEnabled = actions.onSetModsEnabled,
+                onAddEmptyMod = actions.onAddEmptyMod,
                 enabled = uiEnabled
             )
 

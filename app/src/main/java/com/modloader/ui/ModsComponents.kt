@@ -122,6 +122,7 @@ fun ModsCard(
     onUpdateMod: (Mod) -> Unit = {},
     onOpenOverwriteFolder: () -> Unit,
     onSetModsEnabled: (List<String>, Boolean) -> Unit = { _, _ -> },
+    onAddEmptyMod: () -> Unit = {},
     foreignGames: Map<String, String> = emptyMap(),
     enabled: Boolean = true
 ) {
@@ -334,6 +335,13 @@ fun ModsCard(
                     )
                 }
             }
+
+            Ml2Buttons.Secondary(
+                text = stringResource(R.string.btn_add_empty_mod),
+                onClick = onAddEmptyMod,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

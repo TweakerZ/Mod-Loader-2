@@ -22,6 +22,7 @@ import com.modloader.engine.model.ModType
 import com.modloader.engine.rules.DeployFileClassifier
 import com.modloader.engine.util.BoundedParallel
 import java.io.File
+import java.io.IOException
 import com.modloader.engine.install.InstallReplacementRecovery
 import com.modloader.engine.install.InstallReplacementRecoveryResult
 import com.modloader.engine.install.InstallCancellationSignal
@@ -434,6 +435,39 @@ internal class ModLibraryService(
         return buildModFromInstalledFolder(modDir, priority, enabled)
     }
 
+
+    fun createEmptyMod(
+        priority: Int,
+        enabled: Boolean = true,
+        baseName: String = "Empty Mod"
+    ): Mod {
+        if (!modsDir.exists() && !modsDir.mkdirs()) {
+            throw IOException("Could not create the mods folder: ${modsDir.absolutePath}")
+        }
+        val taken = HashSet<String>()
+        modsDir.listFiles()?.forEach { taken.add(it.name.lowercase()) }
+        loadMods().forEach { taken.add(it.id.lowercase()) }
+
+        var index = 1
+        var candidate = baseName
+        while (candidate.lowercase() in taken || File(modsDir, candidate).exists()) {
+            index++
+            candidate = "$baseName $index"
+        }
+        val modDir = File(modsDir, candidate)
+        if (!modDir.mkdirs()) {
+            throw IOException("Could not create empty mod folder: ${modDir.absolutePath}")
+        }
+        writeInstalledModRecord(
+            modDir = modDir,
+            sourceType = "empty",
+            sourceArchiveName = null,
+            chosenName = candidate
+        )
+        return buildModFromInstalledFolder(modDir, priority, enabled).copy(
+            modType = ModType.LOOSE
+        )
+    }
 
     fun loadInstalledModRecord(mod: Mod): InstalledModRecord? {
         val modDir = File(mod.installPath)

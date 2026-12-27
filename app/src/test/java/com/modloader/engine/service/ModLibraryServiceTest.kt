@@ -131,6 +131,24 @@ class ModLibraryServiceTest {
     }
 
     @Test
+    fun `createEmptyMod makes unique folders with saved display records`() {
+        val fixture = fixture("empty-mod")
+
+        val first = fixture.service.createEmptyMod(priority = 1)
+        val second = fixture.service.createEmptyMod(priority = 2)
+
+        assertEquals("Empty Mod", first.id)
+        assertEquals("Empty Mod", first.name)
+        assertEquals("Empty Mod 2", second.id)
+        assertEquals(ModType.LOOSE, first.modType)
+        assertTrue(File(first.installPath).isDirectory)
+        assertEquals(listOf(".ml2_mod.json"), File(first.installPath).list()?.toList())
+        assertTrue(File(second.installPath).isDirectory)
+        assertEquals("Empty Mod", fixture.service.loadInstalledModRecord(first)?.displayName)
+        assertEquals("Empty Mod 2", fixture.service.loadInstalledModRecord(second)?.displayName)
+    }
+
+    @Test
     fun `scanMods scans mods in parallel but preserves deterministic ordering`() {
         val fixture = fixture("parallel-scan")
         val modIds = listOf("zeta", "alpha", "middle", "beta", "gamma", "delta")

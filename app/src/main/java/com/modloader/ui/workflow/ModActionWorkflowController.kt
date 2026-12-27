@@ -12,8 +12,15 @@ internal class ModActionWorkflowController(
     private val onSetModsEnabled: (List<String>, Boolean) -> Unit = { _, _ -> },
     private val onRequestDeleteMod: (Mod) -> Unit,
     private val onViewModFiles: (String) -> Unit,
-    private val onApplyModOrder: (List<String>) -> Unit
+    private val onApplyModOrder: (List<String>) -> Unit,
+    private val onAddEmptyMod: () -> Unit = {}
 ) {
+
+    fun addEmptyMod() {
+        runInBackground {
+            onAddEmptyMod()
+        }
+    }
 
     fun toggleMod(modId: String) {
         runInBackground {

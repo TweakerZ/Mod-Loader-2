@@ -152,6 +152,13 @@ fun EspCard(
                     enabled = enabled && orderedPlugins.size > 1,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                Ml2Buttons.Primary(
+                    text = stringResource(R.string.btn_save_esp_order),
+                    onClick = onSaveEspOrder,
+                    enabled = enabled && hasPendingChanges,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             HorizontalDivider()
@@ -172,14 +179,6 @@ fun EspCard(
                 }
             }
 
-            Spacer(Modifier.height(4.dp))
-
-            Ml2Buttons.Primary(
-                text = stringResource(R.string.btn_save_esp_order),
-                onClick = onSaveEspOrder,
-                enabled = enabled && hasPendingChanges,
-                modifier = Modifier.fillMaxWidth()
-            )
         }
     }
 

@@ -1423,6 +1423,11 @@ internal class SessionViewModel @JvmOverloads constructor(
                 runTrackedOperation("Applying mod order…", "Mod order applied.") {
                     modManagementWorkflow.applyModOrder(orderedModIds)
                 }
+            },
+            onAddEmptyMod = {
+                runTrackedOperation("Adding empty mod…", "Empty mod added.") {
+                    modManagementWorkflow.addEmptyMod()
+                }
             }
         )
     }

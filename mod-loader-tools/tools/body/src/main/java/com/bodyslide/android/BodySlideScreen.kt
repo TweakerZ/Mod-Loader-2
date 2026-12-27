@@ -165,10 +165,6 @@ fun BodySlideScreen(
     onPresetSelect: (Int) -> Unit,
     presetHeader: String?,
     presetRows: List<PresetValueRow>,
-    modName: String,
-    onModNameChange: (String) -> Unit,
-    packageZip: Boolean,
-    onPackageZipChange: (Boolean) -> Unit,
     logText: String,
     logExpanded: Boolean,
     onToggleLog: () -> Unit,
@@ -359,26 +355,6 @@ fun BodySlideScreen(
             onRefreshMeshes = onRefreshMeshes,
             onInspectMesh = onInspectMesh
         )
-
-        SuiteCard {
-            Text(
-                text = stringResource(R.string.label_mod_package),
-                style = MaterialTheme.typography.titleMedium
-            )
-            SuiteTextField(
-                value = modName,
-                onValueChange = onModNameChange,
-                label = stringResource(R.string.hint_mod_name),
-                enabled = !busy
-            )
-            SuiteToggleRow(
-                title = stringResource(R.string.label_package_zip),
-                checked = packageZip,
-                onCheckedChange = onPackageZipChange,
-                subtitle = stringResource(R.string.hint_mod_package),
-                enabled = !busy
-            )
-        }
 
         SuiteLogCard(
             title = stringResource(R.string.dialog_logs_title),
